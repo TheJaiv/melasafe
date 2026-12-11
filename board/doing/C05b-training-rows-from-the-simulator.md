@@ -33,4 +33,11 @@ Turn events into proven training examples: for each event, a generated venue, it
 - To reach 1,000 rows: `ai/data/batch_in_more.jsonl` (venues v4 to v6 of every event, 1,497 lines, made with `npx tsx ai/make_batch_in.ts --venues 4-6 --out ai/data/batch_in_more.jsonl`) runs after the main batch: `npx tsx scripts/sim-batch.ts ai/data/batch_in_more.jsonl ai/data/batch_out_more.jsonl`, about 2 h.
 - Then `ai/.venv/bin/python ai/build_rows.py` (reads all batch files), commit `ai/data/rows.jsonl` and `ai/data/heldout.jsonl`.
 
+From lane A (Fri 11 Dec, 22:30), for the next run:
+
+- **No need to restart the run in progress.** The simulator is faster now (2.5 times over 41 of the old uncapped venues, up to 4 times on the jammed ones; not measured on the capped ones) and gives exactly the same numbers, so its rows stay valid.
+- Pull before any later run, such as the v2 events. `--shard 1/3`, `2/3` and `3/3` split a file over three laptops (see the top of `scripts/sim-batch.ts`), then `cat` the parts together and match lines by `id`.
+- Each output line is `{ id, before, beforeScore, fixes: [{ fix, metrics, score }] }` or `{ id, error }`. Lower scores are safer; `fixes` is best first and can be `[]`.
+- `batch_out.jsonl` is git-ignored, so a pull does not bring it. Aditya's Mac has no copy: its full run was held, and its `batch_in.jsonl` is the old uncapped one.
+
 ## Result

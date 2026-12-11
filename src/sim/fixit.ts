@@ -1,4 +1,4 @@
-import type { Fix, FixResult, Layout, LayoutElement, RoadSegment, Scenario, Vec2 } from '../shared/types'
+import type { Fix, FixResult, Layout, LayoutElement, RoadSegment, Scenario, SimResult, Vec2 } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
 import { score } from './score'
@@ -275,9 +275,15 @@ export function applyFix(layout: Layout, fix: Fix): Layout {
 /** Tries every candidate change and returns the `k` safest, best first. Only
  * changes that beat the layout as it is are returned, so the list may be short
  * or empty, and no two are of the same kind. A change that leaves more people or cars with no way through is
- * skipped, since that would only hide them. */
-export function findBestFixes(layout: Layout, scenario: Scenario, k = 3, onProgress?: (fraction: number) => void): FixResult[] {
-  const before = runSimulation(layout, scenario, FAST)
+ * skipped, since that would only hide them. `before` is a fast run of the layout
+ * as it is, if there already is one. */
+export function findBestFixes(
+  layout: Layout,
+  scenario: Scenario,
+  k = 3,
+  onProgress?: (fraction: number) => void,
+  before: SimResult = runSimulation(layout, scenario, FAST),
+): FixResult[] {
   const baseline = score(before.metrics)
   const problems = before.warnings?.length ?? 0
   const results: FixResult[] = []

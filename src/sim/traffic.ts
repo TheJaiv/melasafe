@@ -21,6 +21,8 @@ const KEEP_LEFT_M = 2 // how far left of the middle of the road cars are drawn
 
 /** Heading out of the map, rather than to a stop. */
 const LEAVING = -1
+/** The link of a vehicle that is not on one. */
+const OFF_ROAD = -1
 
 /** One direction of a road. A two-way road has two, with half the lanes each. */
 interface Link {
@@ -45,6 +47,7 @@ interface Vehicle {
   people: number
   /** Index into `stops`, or LEAVING. */
   stop: number
+  /** Index into `links`, or OFF_ROAD. */
   link: number
   /** Metres along the link. */
   pos: number
@@ -239,7 +242,7 @@ function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
     units,
     people: isTwoWheeler ? traffic.peoplePerTwoWheeler : traffic.peoplePerCar,
     stop,
-    link: -1,
+    link: OFF_ROAD,
     pos: 0,
     stopAt: Infinity,
     holdUntil: -1,
@@ -256,7 +259,7 @@ function moveAlong(traffic: Traffic, index: number, dt: number, blocked: Set<str
   const isCrowded = !isShort(link) && link.used / link.capacity > SLOW_LOAD
   const speed = isBlocked ? 0 : isCrowded ? SLOW_SPEED : FREE_SPEED
   const wholeLanes = Math.max(1, Math.floor(link.lanes))
-  link.cars.sort((a, b) => b.pos - a.pos) // cars can pass one that is unloading
+  sortByPos(link.cars) // cars can pass one that is unloading
   let limit = link.length
   let unloading = 0
 
@@ -280,11 +283,21 @@ function moveAlong(traffic: Traffic, index: number, dt: number, blocked: Set<str
       if (v.holdUntil > traffic.tSec && ++unloading < wholeLanes) continue // others can pass
     } else if (v.pos >= link.length && !isBlocked) {
       leaveLink(traffic, v, speed * dt - moved, blocked)
-      if (v.link !== index) driven += v.pos
+      if (v.link >= 0 && v.link !== index) driven += v.pos
     }
     v.queueing = driven < QUEUE_SPEED * dt
     traffic.delaySec += dt - driven / FREE_SPEED
-    if (link.cars.includes(v)) limit = Math.min(limit, v.pos - gap)
+    if (v.link === index) limit = Math.min(limit, v.pos - gap)
+  }
+}
+
+/** Furthest along first. They nearly always are already, which is much quicker to check than to sort. */
+function sortByPos(cars: Vehicle[]): void {
+  for (let i = 1; i < cars.length; i++) {
+    if (cars[i].pos > cars[i - 1].pos) {
+      cars.sort((a, b) => b.pos - a.pos)
+      return
+    }
   }
 }
 
@@ -350,6 +363,7 @@ function enter(traffic: Traffic, v: Vehicle, index: number, pos: number): void {
 
 function removeFrom(link: Link, v: Vehicle): void {
   link.cars.splice(link.cars.indexOf(v), 1)
+  v.link = OFF_ROAD
   link.used = link.cars.length === 0 ? 0 : link.used - v.units
 }
 

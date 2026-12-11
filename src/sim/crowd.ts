@@ -14,6 +14,9 @@ const SEES_TARGET_M = 30 // this close, people head for their own spot if they c
 const FAN_OUT = 0.8 // how far people stray from the shortest way: up to 0.32 rad, 18 degrees
 const START_PER_M2 = 4 // exit-all: how tightly people stand at the start
 
+const NOT_WAITING = -1 // values of waitTo
+const SETTLED = -2
+
 /** Index into the `fields` array given to stepCrowd. */
 export const GOAL_TARGET = 0
 export const GOAL_EXIT = 1
@@ -47,8 +50,19 @@ export interface Crowd {
   spot: Int32Array // the target cell this person heads for once inside the target
   seesSpot: Uint8Array
   leaveAt: Float32Array
+  turnCos: Float64Array // the personal angle they stray by, see FAN_OUT
+  turnSin: Float64Array
+  // Someone waiting at a full cell does not need working out again until a cell around them changes.
+  waitTo: Int32Array // the full cell they wait at, SETTLED on their spot, or NOT_WAITING
+  waitSince: Uint32Array // `changes` of their cell when they began to wait
   // Internal: per cell.
   inCell: Uint16Array
+  changes: Uint32Array // how often the number of people in the 3 x 3 cells around has changed
+  nearGate: Uint8Array // 1 in the 3 x 3 cells around a gate cell
+  // Who is standing still, one per cell and goal (index: cell * 2 + goal), in which step.
+  stopped: Int32Array
+  stoppedStep: Int32Array
+  step: number
   openArea: Float32Array // walkable m² in the 3 x 3 cells around each cell
   gatePass: Float32Array // people each gate cell can still let in; NaN away from gates
   // Internal: arrivals.
@@ -101,7 +115,16 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     spot: new Int32Array(n),
     seesSpot: new Uint8Array(n),
     leaveAt: new Float32Array(n),
+    turnCos: new Float64Array(n),
+    turnSin: new Float64Array(n),
+    waitTo: new Int32Array(n),
+    waitSince: new Uint32Array(n),
     inCell: new Uint16Array(grid.w * grid.h),
+    changes: new Uint32Array(grid.w * grid.h),
+    nearGate: new Uint8Array(grid.w * grid.h),
+    stopped: new Int32Array(grid.w * grid.h * 2),
+    stoppedStep: new Int32Array(grid.w * grid.h * 2),
+    step: 0,
     openArea: openAreas(grid),
     gatePass: new Float32Array(grid.w * grid.h).fill(NaN),
     exitAll,
@@ -113,7 +136,10 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     kerbAreas: new Map(),
     rng,
   }
-  for (const c of grid.gateFlow.keys()) crowd.gatePass[c] = 1
+  for (const c of grid.gateFlow.keys()) {
+    crowd.gatePass[c] = 1
+    for (const n of cellsAround(grid.w, grid.h, c)) crowd.nearGate[n] = 1
+  }
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
     for (const c of startingCells(grid, exitField, n)) addPerson(crowd, grid, c, LEAVING)
@@ -142,9 +168,14 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
   const { w, h, cell: size, origin } = grid
   const limit = cellLimit(grid)
   const { inCell } = crowd
-  // Who is standing still this step, one per cell and goal (key: cell * 2 + goal).
-  const stopped = new Map<number, number>()
-  const { gatePass } = crowd
+  const { gatePass, changes, nearGate, stopped, stoppedStep } = crowd
+  const slopes = fields.map((field) => slopeOf(field, w, h))
+  const step = ++crowd.step
+  const stop = (i: number) => {
+    const key = crowd.cell[i] * 2 + crowd.goal[i]
+    stopped[key] = i
+    stoppedStep[key] = step
+  }
   for (const [c, rate] of grid.gateFlow) gatePass[c] = Math.min(Math.max(1, rate * dt), gatePass[c] + rate * dt)
   /** Stepping into a gate from outside it takes one pass; gates only give out so many a second. */
   const canPass = (from: number, to: number) => !(gatePass[to] < 1) || grid.gateFlow.has(from)
@@ -154,6 +185,17 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     if (crowd.state[i] === DWELLING && crowd.tSec >= crowd.leaveAt[i]) {
       crowd.state[i] = LEAVING
       crowd.goal[i] = GOAL_EXIT
+      crowd.waitTo[i] = NOT_WAITING
+    }
+    const waitTo = crowd.waitTo[i]
+    if (waitTo !== NOT_WAITING) {
+      // Nothing around has changed and nobody has come the other way: still waiting.
+      const stays = waitTo === SETTLED || (crowd.waitSince[i] === changes[here] && stoppedStep[waitTo * 2 + 1 - crowd.goal[i]] !== step)
+      if (stays) {
+        stop(i)
+        continue
+      }
+      crowd.waitTo[i] = NOT_WAITING
     }
     const dwelling = crowd.state[i] === DWELLING
     const field = fields[crowd.goal[i]]
@@ -172,7 +214,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
         crowd.state[i] = DWELLING
         crowd.leaveAt[i] = crowd.tSec + DWELL_SEC
       } else {
-        remove(crowd, i)
+        remove(crowd, grid, i)
         i-- // the last person now sits at i and still has to move
       }
       continue
@@ -195,11 +237,11 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
         uy = (crowd.spot[i] - spotCol) / w - row
       } else {
         // Straight down the slope, give or take a personal angle so people fan out.
-        const sx = drop(field, w, h, distance, col + 1, row) - drop(field, w, h, distance, col - 1, row)
-        const sy = drop(field, w, h, distance, col, row + 1) - drop(field, w, h, distance, col, row - 1)
-        const turn = crowd.offX[i] * FAN_OUT
-        ux = sx * Math.cos(turn) - sy * Math.sin(turn)
-        uy = sx * Math.sin(turn) + sy * Math.cos(turn)
+        const { x: slopeX, y: slopeY } = slopes[crowd.goal[i]]
+        const cos = crowd.turnCos[i]
+        const sin = crowd.turnSin[i]
+        ux = slopeX[here] * cos - slopeY[here] * sin
+        uy = slopeX[here] * sin + slopeY[here] * cos
       }
       const length = Math.hypot(ux, uy) || 1
       ux /= length
@@ -254,8 +296,6 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     }
     if (next < 0) continue
 
-    const crowding = Math.max(0, around(inCell, w, h, col, row) - 1) / crowd.openArea[here]
-    const speed = WALK_SPEED * Math.min(1, Math.max(SLOWEST, 1 - crowding / MAX_PER_M2))
     let dx = ux
     let dy = uy
     if (next !== straightOn || next === crowd.spot[i]) {
@@ -269,9 +309,12 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     }
     const away = Math.hypot(dx, dy)
     if (away < 1e-3) {
-      stopped.set(here * 2 + crowd.goal[i], i)
+      if (dwelling && here === crowd.spot[i]) crowd.waitTo[i] = SETTLED
+      stop(i)
       continue
     }
+    const crowding = Math.max(0, around(inCell, w, h, col, row) - 1) / crowd.openArea[here]
+    const speed = WALK_SPEED * Math.min(1, Math.max(SLOWEST, 1 - crowding / MAX_PER_M2))
     const onSpot = dwelling && next === crowd.spot[i]
     const k = onSpot ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
 
@@ -294,25 +337,32 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       // Full. If someone there is going the other way and stuck too, the two
       // squeeze past each other. Otherwise wait.
       const theirGoal = 1 - crowd.goal[i]
-      const other = stopped.get(to * 2 + theirGoal)
+      const key = to * 2 + theirGoal
+      const other = stoppedStep[key] === step ? stopped[key] : undefined
       const theirs = fields[theirGoal]
       if (other === undefined || !canPass(here, to) || !(theirs[here] < theirs[to] || theirs[here] === 0)) {
-        stopped.set(here * 2 + crowd.goal[i], i)
+        // Gates let people in as time passes, so there the wait can end with no change around.
+        if (!nearGate[here]) {
+          crowd.waitTo[i] = to
+          crowd.waitSince[i] = changes[here]
+        }
+        stop(i)
         continue
       }
-      stopped.delete(to * 2 + theirGoal)
+      stoppedStep[key] = 0
+      crowd.waitTo[other] = NOT_WAITING
       crowd.x[other] = crowd.x[i]
       crowd.y[other] = crowd.y[i]
       crowd.cell[other] = here
-      inCell[here]++
-      inCell[to]--
+      changeCount(crowd, w, h, here, 1)
+      changeCount(crowd, w, h, to, -1)
       if (!grid.gateFlow.has(to)) gatePass[here]--
     }
     crowd.x[i] = nx
     crowd.y[i] = ny
     if (to !== here) {
-      inCell[here]--
-      inCell[to]++
+      changeCount(crowd, w, h, here, -1)
+      changeCount(crowd, w, h, to, 1)
       if (!grid.gateFlow.has(here)) gatePass[to]--
       crowd.cell[i] = to
       if (crowd.state[i] === WALKING_IN && !crowd.seesSpot[i] && field[to] < SEES_TARGET_M) {
@@ -321,6 +371,55 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       }
     }
   }
+}
+
+/** Counts one more or one fewer person in cell `c`. */
+function changeCount(crowd: Crowd, w: number, h: number, c: number, by: 1 | -1): void {
+  crowd.inCell[c] += by
+  const col = c % w
+  const row = (c - col) / w
+  const left = col > 0 ? col - 1 : 0
+  const right = col < w - 1 ? col + 1 : col
+  for (let r = row > 0 ? row - 1 : 0; r <= row + 1 && r < h; r++) {
+    for (let k = r * w + left; k <= r * w + right; k++) crowd.changes[k]++
+  }
+}
+
+/** The 3 x 3 cells around cell `c`. */
+function cellsAround(w: number, h: number, c: number): number[] {
+  const col = c % w
+  const row = (c - col) / w
+  const cells: number[] = []
+  for (let r = Math.max(0, row - 1); r <= Math.min(h - 1, row + 1); r++) {
+    for (let k = Math.max(0, col - 1); k <= Math.min(w - 1, col + 1); k++) cells.push(r * w + k)
+  }
+  return cells
+}
+
+interface Slope {
+  x: Float64Array
+  y: Float64Array
+}
+
+const slopesKnown = new WeakMap<Float32Array, Slope>()
+
+/** Which way is downhill on a distance field, by cell. Worked out once per field. */
+function slopeOf(field: Float32Array, w: number, h: number): Slope {
+  let slope = slopesKnown.get(field)
+  if (!slope) {
+    slope = { x: new Float64Array(w * h), y: new Float64Array(w * h) }
+    for (let row = 0; row < h; row++) {
+      for (let col = 0; col < w; col++) {
+        const c = row * w + col
+        const distance = field[c]
+        if (distance === Infinity) continue // nobody walks from here
+        slope.x[c] = drop(field, w, h, distance, col + 1, row) - drop(field, w, h, distance, col - 1, row)
+        slope.y[c] = drop(field, w, h, distance, col, row + 1) - drop(field, w, h, distance, col, row - 1)
+      }
+    }
+    slopesKnown.set(field, slope)
+  }
+  return slope
 }
 
 /** How far the distance field falls from `distance` at (c, r), or 0 off the grid. */
@@ -406,6 +505,9 @@ export function addPerson(crowd: Crowd, grid: Grid, c: number, state: number): v
   const i = crowd.count++
   crowd.offX[i] = (crowd.rng() - 0.5) * 0.8
   crowd.offY[i] = (crowd.rng() - 0.5) * 0.8
+  const turn = crowd.offX[i] * FAN_OUT
+  crowd.turnCos[i] = Math.cos(turn)
+  crowd.turnSin[i] = Math.sin(turn)
   const centre = cellCentre(grid, c)
   crowd.x[i] = centre.x + crowd.offX[i] * grid.cell
   crowd.y[i] = centre.y + crowd.offY[i] * grid.cell
@@ -415,26 +517,29 @@ export function addPerson(crowd: Crowd, grid: Grid, c: number, state: number): v
   crowd.spot[i] = crowd.targetCells.length > 0 ? pick(crowd.targetCells, crowd.rng) : c
   crowd.seesSpot[i] = 0
   crowd.leaveAt[i] = 0
-  crowd.inCell[c]++
+  crowd.waitTo[i] = NOT_WAITING
+  changeCount(crowd, grid.w, grid.h, c, 1)
 }
 
 /** Every array that holds one value per person. */
-const PER_PERSON = ['x', 'y', 'goal', 'state', 'cell', 'offX', 'offY', 'spot', 'seesSpot', 'leaveAt'] as const
+const PER_PERSON = ['x', 'y', 'goal', 'state', 'cell', 'offX', 'offY', 'spot', 'seesSpot', 'leaveAt', 'turnCos', 'turnSin', 'waitTo', 'waitSince'] as const
 
-function remove(crowd: Crowd, i: number): void {
-  crowd.inCell[crowd.cell[i]]--
+function remove(crowd: Crowd, grid: Grid, i: number): void {
+  changeCount(crowd, grid.w, grid.h, crowd.cell[i], -1)
   const last = --crowd.count
   for (const key of PER_PERSON) crowd[key][i] = crowd[key][last]
 }
 
 function grow(crowd: Crowd): void {
   const size = Math.max(64, crowd.x.length * 2)
-  const copy = <T extends Float32Array | Uint8Array | Int32Array>(from: T, to: T): T => {
+  const copy = <T extends Float32Array | Float64Array | Uint8Array | Int32Array | Uint32Array>(from: T, to: T): T => {
     to.set(from)
     return to
   }
   for (const key of ['goal', 'state', 'seesSpot'] as const) crowd[key] = copy(crowd[key], new Uint8Array(size))
-  for (const key of ['cell', 'spot'] as const) crowd[key] = copy(crowd[key], new Int32Array(size))
+  for (const key of ['cell', 'spot', 'waitTo'] as const) crowd[key] = copy(crowd[key], new Int32Array(size))
+  crowd.waitSince = copy(crowd.waitSince, new Uint32Array(size))
+  for (const key of ['turnCos', 'turnSin'] as const) crowd[key] = copy(crowd[key], new Float64Array(size))
   for (const key of ['x', 'y', 'offX', 'offY', 'leaveAt'] as const) {
     crowd[key] = copy(crowd[key], new Float32Array(size))
   }
