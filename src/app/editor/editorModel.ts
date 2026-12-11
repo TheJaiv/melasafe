@@ -1,6 +1,6 @@
 // Pure editor logic (no React, no MapLibre) so it runs in Node tests.
 import { toLatLng } from '../../shared/geo'
-import type { ElementKind, Layout, LayoutElement, RoadNetwork, Vec2 } from '../../shared/types'
+import type { ElementKind, GateRole, Layout, LayoutElement, RoadNetwork, Vec2 } from '../../shared/types'
 
 export const KIND_INFO: Record<ElementKind, { label: string; shape: 'line' | 'polygon' | 'point'; hint: string }> = {
   gate: { label: 'Gate', shape: 'line', hint: 'Tap both sides of the opening.' },
@@ -14,6 +14,13 @@ export const KIND_INFO: Record<ElementKind, { label: string; shape: 'line' | 'po
 }
 
 export const KINDS = Object.keys(KIND_INFO) as ElementKind[]
+
+/** How each gate use is drawn on the map (colour, plus a dashed line for exits so it does not rely on colour alone) and explained in the legend. */
+export const GATE_STYLE: Record<GateRole, { label: string; meaning: string; color: string; dashed: boolean }> = {
+  entry: { label: 'Entry gate', meaning: 'People walk in here only.', color: '#6b4c9a', dashed: false },
+  exit: { label: 'Exit gate', meaning: 'People walk out here only.', color: '#9a5b13', dashed: true },
+  both: { label: 'In and out gate', meaning: 'Used both ways.', color: '#2f6690', dashed: false },
+}
 
 const MIN_POINTS = { line: 2, polygon: 3, point: 1 }
 
@@ -178,7 +185,7 @@ type Geometry =
 
 export type ElementFeature = {
   type: 'Feature'
-  properties: { id: string; kind: ElementKind; selected: boolean; label: string }
+  properties: { id: string; kind: ElementKind; selected: boolean; label: string; role: GateRole | '' }
   geometry: Geometry
 }
 
@@ -200,7 +207,7 @@ export function layoutToFeatures(layout: Layout, selectedId: string | null) {
           : { type: 'LineString', coordinates: coords }
     features.push({
       type: 'Feature',
-      properties: { id: el.id, kind: el.kind, selected: el.id === selectedId, label: el.label ?? '' },
+      properties: { id: el.id, kind: el.kind, selected: el.id === selectedId, label: el.label ?? '', role: el.kind === 'gate' ? (el.role ?? 'both') : '' },
       geometry,
     })
   }

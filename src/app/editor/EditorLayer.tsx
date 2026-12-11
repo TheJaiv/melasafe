@@ -1,9 +1,9 @@
 import type { MapLayerMouseEvent, MapLayerTouchEvent, Map as MapLibreMap } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import { toLocal } from '../../shared/geo'
-import type { Vec2 } from '../../shared/types'
+import type { GateRole, Vec2 } from '../../shared/types'
 import { useMap } from '../MapView'
-import { draftToFeatures, hitTest, layoutToFeatures } from './editorModel'
+import { draftToFeatures, GATE_STYLE, hitTest, layoutToFeatures } from './editorModel'
 import type { Editor } from './useEditor'
 
 export const LAYOUT_SRC = 'layout'
@@ -31,13 +31,29 @@ export function addLayers(map: MapLibreMap) {
     id: 'layout-line',
     type: 'line',
     source: LAYOUT_SRC,
-    filter: ['!=', ['geometry-type'], 'Point'],
+    filter: ['all', ['!=', ['geometry-type'], 'Point'], ['!=', ['get', 'kind'], 'gate']] as never,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': ['match', ['get', 'kind'], 'gate', '#2f6690', 'barrier', '#55554f', 'target', '#55554f', '#1a1a1a'],
-      'line-width': ['case', ['get', 'selected'], 6, ['match', ['get', 'kind'], 'gate', 5, 'wall', 4, 'barrier', 3, 1.5]],
+      'line-color': ['match', ['get', 'kind'], 'barrier', '#55554f', 'target', '#55554f', '#1a1a1a'],
+      'line-width': ['case', ['get', 'selected'], 6, ['match', ['get', 'kind'], 'wall', 4, 'barrier', 3, 1.5]],
     },
   })
+  // Gates: one layer per use (entry, exit, both), since a dash pattern cannot depend on the feature.
+  for (const role of ['both', 'entry', 'exit'] as GateRole[]) {
+    const style = GATE_STYLE[role]
+    map.addLayer({
+      id: `layout-gate-${role}`,
+      type: 'line',
+      source: LAYOUT_SRC,
+      filter: ['all', ['==', ['get', 'kind'], 'gate'], ['==', ['get', 'role'], role]] as never,
+      layout: { 'line-cap': style.dashed ? 'butt' : 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': style.color,
+        'line-width': ['case', ['get', 'selected'], 7, 5],
+        ...(style.dashed ? { 'line-dasharray': [1.6, 1] } : {}),
+      },
+    })
+  }
   map.addLayer({
     id: 'layout-point',
     type: 'circle',

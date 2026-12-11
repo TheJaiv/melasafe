@@ -4,6 +4,7 @@ import type { Layout } from '../../shared/types'
 import {
   finishShape,
   hitTest,
+  GATE_STYLE,
   layoutToFeatures,
   loadLayout,
   moveElement,
@@ -109,6 +110,15 @@ describe('save, load, export and import', () => {
     const s = memoryStorage()
     s.setItem('melasafe.layout.v1', '{oops')
     expect(loadLayout(s)).toBeNull()
+  })
+})
+
+describe('gate roles on the map', () => {
+  it('gives each gate use its own colour and the feature carries the role (default both)', () => {
+    expect(new Set(Object.values(GATE_STYLE).map((g) => g.color)).size).toBe(3)
+    const layout = { ...exampleTemple, elements: [{ id: 'g1', kind: 'gate' as const, points: [{ x: 0, y: 0 }, { x: 3, y: 0 }], role: 'exit' as const }, { id: 'g2', kind: 'gate' as const, points: [{ x: 5, y: 0 }, { x: 8, y: 0 }] }] }
+    const roles = layoutToFeatures(layout, null).features.map((f) => f.properties.role)
+    expect(roles).toEqual(['exit', 'both'])
   })
 })
 

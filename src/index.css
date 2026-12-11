@@ -183,3 +183,13 @@ button { font: inherit; color: inherit; }
 @media (max-width: 720px) {
   .map-key { bottom: auto; top: 10px; max-width: calc(100% - 70px); }
 }
+
+/* Back and Next buttons, icons */
+.step-nav {
+  position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 8px; padding: 10px 20px;
+  background: #fff; border-top: 1px solid #e2e2dc;
+}
+.step-nav .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.step-nav .btn-main { flex: 1; }
+.icon { vertical-align: -3px; flex: none; }
+.step-num { width: 1.2em; }

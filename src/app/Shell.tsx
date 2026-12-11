@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { STEPS, Steps, type StepId } from './Steps'
+import { STEPS, Steps, StepNav, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
 export function Shell({
@@ -27,6 +27,7 @@ export function Shell({
           <p className="muted">{info.hint}</p>
           {panel?.(step)}
         </section>
+        <StepNav current={step} onChange={onStep} />
         <footer className="side-foot">
           <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
           <a href="/demos">Demos</a> · <a href="/status">Build status</a>

@@ -2,6 +2,7 @@ import { Marker } from 'maplibre-gl'
 import { useEffect, useMemo } from 'react'
 import { toLatLng } from '../shared/geo'
 import type { Layout } from '../shared/types'
+import { GATE_STYLE } from './editor/editorModel'
 import { gateRoles, shortLabel, spawnTags } from './legend'
 import { useMap } from './MapView'
 import { roadLoadColor } from './playback'
@@ -17,24 +18,27 @@ export function MapLegend({ layout, running }: { layout: Layout; running: boolea
   const roles = gateRoles(layout)
   const targets = layout.elements.filter((e) => e.kind === 'target')
   const has = (kind: string) => layout.elements.some((e) => e.kind === kind)
-  const gateCount = roles.both + roles.entry + roles.exit
-  const gateText =
-    roles.entry + roles.exit === 0
-      ? 'Blue line: gate, the way in and the way out'
-      : [roles.both && `${roles.both} for in and out`, roles.entry && `${roles.entry} in only`, roles.exit && `${roles.exit} out only`]
-          .filter(Boolean)
-          .join(', ')
+  const mixedGates = roles.entry + roles.exit > 0
   const startOpen = typeof window === 'undefined' || window.innerWidth > 720
 
   return (
     <details className="map-key" open={startOpen}>
       <summary>Map key</summary>
       <ul>
-        {gateCount > 0 && (
+        {!mixedGates && roles.both > 0 && (
           <li>
-            <Swatch kind="line" color="#2f6690" /> {roles.entry + roles.exit === 0 ? gateText : `Gate (blue): ${gateText}`}
+            <Swatch kind="line" color={GATE_STYLE.both.color} /> Blue line: gate, the way in and the way out
           </li>
         )}
+        {mixedGates &&
+          (['entry', 'exit', 'both'] as const)
+            .filter((r) => roles[r] > 0)
+            .map((r) => (
+              <li key={r}>
+                <Swatch kind={GATE_STYLE[r].dashed ? 'dashed' : 'line'} color={GATE_STYLE[r].color} /> {GATE_STYLE[r].label} ({roles[r]}):{' '}
+                {GATE_STYLE[r].meaning.toLowerCase()}
+              </li>
+            ))}
         {spawns.length > 0 && (
           <li>
             <Swatch kind="ring" color="#1a1a1a" /> Black dots, where people come from: {spawns.map((s) => s.label).join(', ')}
