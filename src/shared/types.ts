@@ -140,7 +140,10 @@ export interface Metrics {
 
 export interface SimResult {
   metrics: Metrics
+  /** Empty when `SimOptions.fast` is set. */
   frames: Frame[]
+  /** Plain-English problems to show the user, e.g. people who had no way through. */
+  warnings?: string[]
 }
 
 // ---------------------------------------------------------------- fixes

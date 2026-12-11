@@ -126,6 +126,27 @@ describe('crowd', () => {
     expect(crowd.count).toBe(0)
   })
 
+  it('lets 82 people a minute through each metre of gate', () => {
+    const elements = exampleTemple.elements.filter((e) => e.kind !== 'gate')
+    for (const width of [2, 4]) {
+      const gate: LayoutElement = { id: 'g', kind: 'gate', role: 'both', width, points: [{ x: -2, y: -20 }, { x: 2, y: -20 }] }
+      const walls: LayoutElement = { id: 'w2', kind: 'wall', points: [{ x: -2, y: -20 }, { x: 2, y: -20 }] }
+      const spawn: LayoutElement = { id: 's', kind: 'spawn', points: [{ x: 0, y: -30 }] }
+      const grid = buildGrid({ ...exampleTemple, elements: [...elements.filter((e) => e.kind === 'wall' || e.kind === 'target'), walls, spawn, gate] }, 1)
+      const s = scenario({ walkers: 100 * width, arrivalEndMin: 0 })
+      const inside = (c: Crowd) => Array.from({ length: c.count }, (_, i) => c.y[i]).filter((y) => y > -19).length
+      let at60 = 0
+      let at30 = 0
+      run(grid, s, 120, (c) => {
+        if (c.tSec === 30) at30 = inside(c)
+        if (c.tSec === 60) at60 = inside(c)
+      })
+      const perMetrePerMin = ((at60 - at30) * 2) / width
+      expect(perMetrePerMin).toBeLessThanOrEqual(86)
+      expect(perMetrePerMin).toBeGreaterThan(40)
+    }
+  })
+
   it('brings 60% of a rush in the middle fifth of the window', () => {
     const grid = corridor(60, 20, 20)
     const s = scenario({ mode: 'rush', walkers: 500, arrivalEndMin: 50 })

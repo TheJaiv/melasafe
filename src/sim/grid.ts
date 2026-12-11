@@ -13,6 +13,8 @@ export interface Grid {
   /** 1 = wall, barrier or stall. */
   blocked: Uint8Array
   gateCells: Record<string, number[]>
+  /** People per second each gate cell lets through. */
+  gateFlow: Map<number, number>
   targetCells: number[]
   spawnCells: number[]
   /** Cells of gates people may come in by (role `entry` or `both`). */
@@ -20,6 +22,10 @@ export interface Grid {
   /** Cells of gates people may leave by (role `exit` or `both`). */
   exitCells: number[]
 }
+
+/** People per second through each metre of a gate, both ways together: 82 a minute,
+ * the most the UK Guide to Safety at Sports Grounds (Green Guide) allows on level ground. */
+const GATE_FLOW_PER_M = 82 / 60
 
 /** A gate drawn this many metres off its wall still opens the wall. */
 const GATE_SNAP_M = 1
@@ -33,6 +39,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     origin: { ...min },
     blocked: new Uint8Array(0),
     gateCells: {},
+    gateFlow: new Map(),
     targetCells: [],
     spawnCells: [],
     entryCells: [],
@@ -55,6 +62,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
   for (const { e, opening } of gates) {
     for (const c of opening.line) grid.blocked[c] = 0
     grid.gateCells[e.id] = opening.line
+    for (const c of opening.line) grid.gateFlow.set(c, (GATE_FLOW_PER_M * opening.width) / opening.line.length)
     if (e.role !== 'exit') grid.entryCells.push(...opening.line)
     if (e.role !== 'entry') grid.exitCells.push(...opening.line)
   }
@@ -88,7 +96,7 @@ function nearestCell(grid: Grid, p: Vec2): number {
 
 /** Every cell the segment passes through. Moves one cell sideways or up at a
  * time, never diagonally, so a sloped wall has no corner gaps to slip through. */
-function lineCells(grid: Grid, a: Vec2, b: Vec2): number[] {
+export function lineCells(grid: Grid, a: Vec2, b: Vec2): number[] {
   const ax = (a.x - grid.origin.x) / grid.cell
   const ay = (a.y - grid.origin.y) / grid.cell
   const bx = (b.x - grid.origin.x) / grid.cell
@@ -158,14 +166,14 @@ function insidePolygon(p: Vec2, points: Vec2[]): boolean {
 }
 
 /** `line`: the cells people walk through. `near`: the cells within GATE_SNAP_M of it. */
-function gateOpening(grid: Grid, gate: LayoutElement): { line: number[]; near: number[] } {
-  if (gate.points.length === 0) return { line: [], near: [] }
+function gateOpening(grid: Grid, gate: LayoutElement): { line: number[]; near: number[]; width: number } {
+  if (gate.points.length === 0) return { line: [], near: [], width: 0 }
   const first = gate.points[0]
   const last = gate.points[gate.points.length - 1]
   const drawn = Math.hypot(last.x - first.x, last.y - first.y)
   if (drawn === 0) {
     const line = [cellAt(grid, first)].filter((c) => c >= 0)
-    return { line, near: line }
+    return { line, near: line, width: gate.width ?? grid.cell }
   }
   // Stretch or shrink the drawn line about its middle to the gate's width.
   const width = gate.width ?? drawn
@@ -197,5 +205,5 @@ function gateOpening(grid: Grid, gate: LayoutElement): { line: number[]; near: n
       if (off <= reach + grid.cell / 2 && isAcross(c)) near.push(c)
     }
   }
-  return { line, near }
+  return { line, near, width }
 }

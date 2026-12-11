@@ -11,7 +11,7 @@ function gridOf(...rows: string[]): Grid {
   rows.forEach((text, i) => {
     for (let col = 0; col < w; col++) if (text[col] === '#') blocked[(h - 1 - i) * w + col] = 1
   })
-  return { w, h, cell: 1, origin: { x: 0, y: 0 }, blocked, gateCells: {}, targetCells: [], spawnCells: [], entryCells: [], exitCells: [] }
+  return { w, h, cell: 1, origin: { x: 0, y: 0 }, blocked, gateCells: {}, gateFlow: new Map(), targetCells: [], spawnCells: [], entryCells: [], exitCells: [] }
 }
 
 describe('distanceField', () => {
@@ -24,6 +24,15 @@ describe('distanceField', () => {
   it('charges 1.414 for a diagonal step', () => {
     const field = distanceField(gridOf('...', '...', '...'), [0])
     expect(field[8]).toBeCloseTo(2 * Math.SQRT2, 2)
+  })
+
+  it('is close to the straight-line distance in open ground', () => {
+    const grid = gridOf(...Array.from({ length: 41 }, () => '.'.repeat(101)))
+    const field = distanceField(grid, [0])
+    for (const [col, row] of [[100, 10], [100, 40], [50, 20], [30, 30]]) {
+      const straight = Math.hypot(col, row)
+      expect(Math.abs(field[row * 101 + col] - straight) / straight).toBeLessThan(0.03)
+    }
   })
 
   it('measures metres, not cells', () => {

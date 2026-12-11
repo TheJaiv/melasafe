@@ -24,8 +24,10 @@ export function distanceField(grid: Grid, goals: number[]): Float32Array {
       for (let dc = -1; dc <= 1; dc++) {
         if ((dr === 0 && dc === 0) || !canStep(grid, col, row, dc, dr)) continue
         const n = i + dr * w + dc
-        // fround keeps the queued value equal to the stored one.
-        const d = Math.fround(distance + (dr !== 0 && dc !== 0 ? Math.SQRT2 : 1) * cell)
+        const diagonal = dr !== 0 && dc !== 0
+        let d = distance + (diagonal ? Math.SQRT2 : 1) * cell
+        if (!diagonal) d = Math.min(d, straightLine(field, w, h, col + dc, row + dr, cell))
+        d = Math.fround(d) // so the queued value equals the stored one
         if (d < field[n]) {
           field[n] = d
           heap.push(n, d)
@@ -34,6 +36,17 @@ export function distanceField(grid: Grid, goals: number[]): Float32Array {
     }
   }
   return field
+}
+
+/** Distance at a cell if the goal's wavefront reaches it as a straight line from
+ * its side and vertical neighbours (the eikonal equation). Eight-way steps alone
+ * overestimate by up to 8%, and people would walk in L-shapes. */
+function straightLine(field: Float32Array, w: number, h: number, col: number, row: number, cell: number): number {
+  const i = row * w + col
+  const a = Math.min(col > 0 ? field[i - 1] : Infinity, col < w - 1 ? field[i + 1] : Infinity)
+  const b = Math.min(row > 0 ? field[i - w] : Infinity, row < h - 1 ? field[i + w] : Infinity)
+  if (!(Math.abs(a - b) < cell)) return Infinity
+  return (a + b + Math.sqrt(2 * cell * cell - (a - b) ** 2)) / 2
 }
 
 /** True when a person can step one cell by (dc, dr) without cutting a blocked corner. */

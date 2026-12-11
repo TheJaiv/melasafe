@@ -1,6 +1,6 @@
 import type { Scenario } from '../shared/types'
 import { distanceField } from './field'
-import { cellCentre, type Grid } from './grid'
+import { cellCentre, lineCells, type Grid } from './grid'
 
 // People on foot. Each person steps towards their goal down a distance field,
 // slows down as the space around them fills, and waits when the next cell is full.
@@ -10,6 +10,8 @@ export const MAX_PER_M2 = 8 // no more people fit in a square metre
 const SLOWEST = 0.05 // share of WALK_SPEED kept in a packed crowd
 const DWELL_SEC = 5 * 60 // time spent at the target
 const SPAWN_SPREAD_M = 3 // visitors appear within this distance of a spawn point
+const SEES_TARGET_M = 30 // this close, people head for their own spot if they can see it
+const FAN_OUT = 0.8 // how far people stray from the shortest way: up to 0.32 rad, 18 degrees
 const START_PER_M2 = 4 // exit-all: how tightly people stand at the start
 
 /** Index into the `fields` array given to stepCrowd. */
@@ -43,10 +45,12 @@ export interface Crowd {
   offX: Float32Array // where in a cell this person aims, so dots don't line up
   offY: Float32Array
   spot: Int32Array // the target cell this person heads for once inside the target
+  seesSpot: Uint8Array
   leaveAt: Float32Array
   // Internal: per cell.
   inCell: Uint16Array
   openArea: Float32Array // walkable m² in the 3 x 3 cells around each cell
+  gatePass: Float32Array // people each gate cell can still let in; NaN away from gates
   // Internal: arrivals.
   exitAll: boolean
   arrivals: Float64Array // seconds, sorted
@@ -91,9 +95,11 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     offX: new Float32Array(n),
     offY: new Float32Array(n),
     spot: new Int32Array(n),
+    seesSpot: new Uint8Array(n),
     leaveAt: new Float32Array(n),
     inCell: new Uint16Array(grid.w * grid.h),
     openArea: openAreas(grid),
+    gatePass: new Float32Array(grid.w * grid.h).fill(NaN),
     exitAll,
     arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n),
     nextArrival: 0,
@@ -101,6 +107,7 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     targetCells: grid.targetCells,
     rng,
   }
+  for (const c of grid.gateFlow.keys()) crowd.gatePass[c] = 1
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
     for (const c of startingCells(grid, exitField, n)) addPerson(crowd, grid, c, LEAVING)
@@ -131,6 +138,10 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
   const { inCell } = crowd
   // Who is standing still this step, one per cell and goal (key: cell * 2 + goal).
   const stopped = new Map<number, number>()
+  const { gatePass } = crowd
+  for (const [c, rate] of grid.gateFlow) gatePass[c] = Math.min(Math.max(1, rate * dt), gatePass[c] + rate * dt)
+  /** Stepping into a gate from outside it takes one pass; gates only give out so many a second. */
+  const canPass = (from: number, to: number) => !(gatePass[to] < 1) || grid.gateFlow.has(from)
 
   for (let i = 0; i < crowd.count; i++) {
     const here = crowd.cell[i]
@@ -164,13 +175,38 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     const col = here % w
     const row = (here - col) / w
     let next = -1
-    if (dwelling) {
-      next = crowd.spot[i]
+    let ux = 0 // the way this person wants to go
+    let uy = 0
+    let straightOn = -1 // the neighbour in that direction
+    if (dwelling && here === crowd.spot[i]) {
+      next = here
     } else {
-      // Pick the neighbour that gets us closer fastest: downhill, and not too full.
-      let best = -1
-      let nearest = distance
+      // Walk downhill on the distance field, or straight to a spot in plain sight.
+      const direct = dwelling || (crowd.state[i] === WALKING_IN && crowd.seesSpot[i] === 1)
+      if (direct) {
+        const spotCol = crowd.spot[i] % w
+        ux = spotCol - col
+        uy = (crowd.spot[i] - spotCol) / w - row
+      } else {
+        // Straight down the slope, give or take a personal angle so people fan out.
+        const drop = (c: number, r: number) =>
+          c < 0 || r < 0 || c >= w || r >= h ? 0 : Math.max(0, distance - field[r * w + c])
+        const sx = drop(col + 1, row) - drop(col - 1, row)
+        const sy = drop(col, row + 1) - drop(col, row - 1)
+        const turn = crowd.offX[i] * FAN_OUT
+        ux = sx * Math.cos(turn) - sy * Math.sin(turn)
+        uy = sx * Math.sin(turn) + sy * Math.cos(turn)
+      }
+      const length = Math.hypot(ux, uy) || 1
+      ux /= length
+      uy /= length
+      // Pick the neighbour that gets us closer fastest and is not too full.
+      let best = 0
+      let nearest = 0
+      let straightest = 0
       let fallback = -1
+      let sidestep = -1
+      let emptiest = inCell[here] - 1 // only worth it if clearly emptier than here
       for (let dr = -1; dr <= 1; dr++) {
         const r = row + dr
         if (r < 0 || r >= h) continue
@@ -178,39 +214,62 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
           const c = col + dc
           if (c < 0 || c >= w) continue
           const n = r * w + c
-          const gain = distance - field[n]
-          if (!(gain > 0)) continue
+          if (field[n] === Infinity || (dwelling && field[n] !== 0)) continue
           const diagonal = dr !== 0 && dc !== 0
+          const stepLength = diagonal ? Math.SQRT2 : 1
+          const ahead = dc * ux + dr * uy
+          const rise = field[n] - distance
+          if (!(ahead > 0) || (!direct && rise >= 0)) {
+            // Level ground, for spreading sideways along a gate or queue.
+            if (!direct && rise < size / 2 && !diagonal && inCell[n] < emptiest && canPass(here, n)) {
+              emptiest = inCell[n]
+              sidestep = n
+            }
+            continue
+          }
           if (diagonal && (field[row * w + c] === Infinity || field[r * w + col] === Infinity)) continue
-          if (field[n] < nearest) {
-            nearest = field[n]
+          // With nowhere free, push straight ahead: a diagonal would only
+          // press against the full cell beside us.
+          const push = diagonal ? ahead / 100 : ahead
+          if (push > nearest) {
+            nearest = push
             fallback = n
           }
-          const pull = (gain / (diagonal ? Math.SQRT2 : 1)) * (1 - inCell[n] / limit)
-          if (pull > best && inCell[n] < limit) {
+          if (ahead / stepLength > straightest) {
+            straightest = ahead / stepLength
+            straightOn = n
+          }
+          const pull = canPass(here, n) ? (ahead / stepLength) * (1 - inCell[n] / limit) : 0
+          if (pull > best) {
             best = pull
             next = n
           }
         }
       }
-      if (next < 0) next = fallback
+      if (next < 0) next = sidestep >= 0 ? sidestep : fallback
     }
     if (next < 0) continue
 
     const crowding = Math.max(0, around(inCell, w, h, col, row) - 1) / crowd.openArea[here]
     const speed = WALK_SPEED * Math.min(1, Math.max(SLOWEST, 1 - crowding / MAX_PER_M2))
-    const nextCol = next % w
-    const nextRow = (next - nextCol) / w
-    // Walkers aim at the far side of the next cell, so a long step is never cut short.
-    const past = dwelling ? 0 : 0.5
-    const dx = origin.x + (nextCol + 0.5 + crowd.offX[i] + past * (nextCol - col)) * size - crowd.x[i]
-    const dy = origin.y + (nextRow + 0.5 + crowd.offY[i] + past * (nextRow - row)) * size - crowd.y[i]
+    let dx = ux
+    let dy = uy
+    if (next !== straightOn || next === crowd.spot[i]) {
+      // Stepping aside, or onto our own spot: aim at that cell. Walkers aim at
+      // its far side, so a long step is never cut short.
+      const nextCol = next % w
+      const nextRow = (next - nextCol) / w
+      const past = dwelling ? 0 : 0.5
+      dx = origin.x + (nextCol + 0.5 + crowd.offX[i] + past * (nextCol - col)) * size - crowd.x[i]
+      dy = origin.y + (nextRow + 0.5 + crowd.offY[i] + past * (nextRow - row)) * size - crowd.y[i]
+    }
     const away = Math.hypot(dx, dy)
     if (away < 1e-3) {
       stopped.set(here * 2 + crowd.goal[i], i)
       continue
     }
-    const k = dwelling ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
+    const onSpot = dwelling && next === crowd.spot[i]
+    const k = onSpot ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
 
     // Straight on; failing that, slide along one axis.
     const mayEnter = (to: number) => to >= 0 && (dwelling ? field[to] === 0 : field[to] !== Infinity)
@@ -228,13 +287,13 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       }
     }
 
-    if (to !== here && inCell[to] >= limit) {
+    if (to !== here && (inCell[to] >= limit || !canPass(here, to))) {
       // Full. If someone there is going the other way and stuck too, the two
       // squeeze past each other. Otherwise wait.
       const theirGoal = 1 - crowd.goal[i]
       const other = stopped.get(to * 2 + theirGoal)
       const theirs = fields[theirGoal]
-      if (other === undefined || !(theirs[here] < theirs[to] || theirs[here] === 0)) {
+      if (other === undefined || !canPass(here, to) || !(theirs[here] < theirs[to] || theirs[here] === 0)) {
         stopped.set(here * 2 + crowd.goal[i], i)
         continue
       }
@@ -244,13 +303,19 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       crowd.cell[other] = here
       inCell[here]++
       inCell[to]--
+      if (!grid.gateFlow.has(to)) gatePass[here]--
     }
     crowd.x[i] = nx
     crowd.y[i] = ny
     if (to !== here) {
       inCell[here]--
       inCell[to]++
+      if (!grid.gateFlow.has(here)) gatePass[to]--
       crowd.cell[i] = to
+      if (crowd.state[i] === WALKING_IN && !crowd.seesSpot[i] && field[to] < SEES_TARGET_M) {
+        const sightLine = lineCells(grid, { x: nx, y: ny }, cellCentre(grid, crowd.spot[i]))
+        if (sightLine.every((c) => field[c] !== Infinity)) crowd.seesSpot[i] = 1
+      }
     }
   }
 }
@@ -292,11 +357,13 @@ export function addPerson(crowd: Crowd, grid: Grid, c: number, state: number): v
   crowd.state[i] = state
   crowd.goal[i] = state === LEAVING ? GOAL_EXIT : GOAL_TARGET
   crowd.spot[i] = crowd.targetCells.length > 0 ? pick(crowd.targetCells, crowd.rng) : c
+  crowd.seesSpot[i] = 0
+  crowd.leaveAt[i] = 0
   crowd.inCell[c]++
 }
 
 /** Every array that holds one value per person. */
-const PER_PERSON = ['x', 'y', 'goal', 'state', 'cell', 'offX', 'offY', 'spot', 'leaveAt'] as const
+const PER_PERSON = ['x', 'y', 'goal', 'state', 'cell', 'offX', 'offY', 'spot', 'seesSpot', 'leaveAt'] as const
 
 function remove(crowd: Crowd, i: number): void {
   crowd.inCell[crowd.cell[i]]--
@@ -310,7 +377,7 @@ function grow(crowd: Crowd): void {
     to.set(from)
     return to
   }
-  for (const key of ['goal', 'state'] as const) crowd[key] = copy(crowd[key], new Uint8Array(size))
+  for (const key of ['goal', 'state', 'seesSpot'] as const) crowd[key] = copy(crowd[key], new Uint8Array(size))
   for (const key of ['cell', 'spot'] as const) crowd[key] = copy(crowd[key], new Int32Array(size))
   for (const key of ['x', 'y', 'offX', 'offY', 'leaveAt'] as const) {
     crowd[key] = copy(crowd[key], new Float32Array(size))
