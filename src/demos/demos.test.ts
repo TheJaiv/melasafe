@@ -3,9 +3,10 @@ import { normalizeScenario } from '../app/scenario'
 import { DEMOS, findDemo } from './demos'
 
 describe('demos', () => {
-  it('has six demos with their own ids', () => {
-    expect(DEMOS).toHaveLength(6)
-    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(6)
+  it('has seven demos with their own ids, the society first', () => {
+    expect(DEMOS).toHaveLength(7)
+    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(7)
+    expect(DEMOS[0].id).toBe('society')
   })
 
   it('loads every venue with a gate, a target and a spawn', async () => {

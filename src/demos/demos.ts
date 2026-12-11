@@ -1,5 +1,6 @@
 import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
+import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
 import { generateVenue, type VenueParams } from '../sim/generate'
 
@@ -35,6 +36,14 @@ function generated(
 }
 
 export const DEMOS: Demo[] = [
+  {
+    id: 'society',
+    title: 'Shanti Vihar society, New Year evening (made-up)',
+    source: 'A made-up housing society: 4 towers, an event lawn, 2 parking lots for 70 cars, and 120 cars coming. Shown as a plan, without the real map.',
+    kind: 'example',
+    scenario: newYearEvening,
+    load: async () => shantiVihar,
+  },
   {
     id: 'pushkar',
     title: 'Brahma Temple, Pushkar Mela',
