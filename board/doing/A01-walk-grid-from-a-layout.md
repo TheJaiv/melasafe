@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/grid.ts, src/sim/grid.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent)
+- Started: 11 Dec 20:04 IST
 
 ## Goal
 
