@@ -3,8 +3,8 @@
 - Lane: A (simulation); lane C takes it now (see DECISIONS.md, Sat 00:15)
 - Depends on: none
 - Files: src/sim/crowd.ts, src/sim/field.ts, src/sim/grid.ts, src/sim/crowd.test.ts (or a new test file)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook), per DECISIONS Sat 00:15
+- Started: Sat 12 Dec 00:13 IST
 
 ## Goal
 
