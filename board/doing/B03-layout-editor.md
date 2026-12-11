@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B02
 - Files: src/app/editor/*
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 20:53 IST
 
 ## Goal
 
