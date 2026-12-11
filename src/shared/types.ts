@@ -103,6 +103,8 @@ export interface Scenario {
   startClock?: string
   /** Share of cars that drop people off and leave instead of parking, 0 to 1. Default 0.6 (task A21). */
   dropoffShare?: number
+  /** Ordinary cars per hour driving through the area, not going to the event (task A25). Default 0. */
+  throughTrafficPerHour?: number
 }
 
 // ---------------------------------------------------------------- results
@@ -155,6 +157,8 @@ export interface SimResult {
   lots?: LotReport[]
   /** Vehicles that wanted to park but found every lot full (task A15). */
   overflowCars?: number
+  /** An ambulance sent from the nearest main road to the venue at the busiest moment (task A25). */
+  ambulance?: { fromNodeId: string; atMin: number; minutes: number; freeFlowMinutes: number }
 }
 
 export interface LotReport {
@@ -214,6 +218,10 @@ export interface SafetyPlan {
   signTexts?: { id: string; text: string }[]
   /** Duty card per PlanPost id, at most 2 short lines. */
   postCards?: { id: string; text: string }[]
+  /** Traffic advisory in the style police publish, when the request carries `trafficPlan` (task C15). */
+  trafficAdvisory?: string
+  /** One message per arrival slot, when the request carries `slots` (task C15). */
+  slotMessages?: { fromMin: number; text: string }[]
 }
 
 /** Body of POST /api/advise. */
@@ -226,6 +234,52 @@ export interface AdviseRequest {
   language: Language
   /** When present, /api/advise also writes the messages, banner texts and duty cards (task C11). */
   eventPlan?: EventPlan
+  /** When present, /api/advise also writes the traffic advisory (task C15). */
+  trafficPlan?: TrafficPlan
+  /** Arrival slots from a stagger-arrivals fix, when the user picked one (task C15). */
+  slots?: ArrivalSlot[]
+}
+
+// ---------------------------------------------------------------- traffic plan (tasks A25, A26)
+// The advisory police publish before big events: closed roads, one-way loops,
+// diversions, remote parking with a shuttle, and a lane kept clear for ambulances.
+
+export interface TrafficNumbers {
+  maxJamLengthM: number
+  /** Average delay of cars coming to the event. */
+  avgCarDelayMin: number
+  /** Average delay of through traffic (not coming to the event). */
+  throughDelayMin: number
+  /** Ambulance from the main road to the venue at the busiest moment; null if it cannot get there. */
+  ambulanceMin: number | null
+}
+
+export interface TrafficPlan {
+  /** RoadSegment ids closed to vehicles (a walking zone). */
+  closedSegments: string[]
+  /** One-way streets: segment id and the node traffic leaves from. */
+  oneWay: { segmentId: string; fromNodeId: string }[]
+  /** Segments where roadside parking is banned, so they keep their full width. */
+  noParking: string[]
+  /** Ordered segment ids kept clear for ambulances, from the main road to the venue. */
+  emergencyRoute: string[]
+  /** Where through traffic is sent instead, as ordered segment ids with a plain label. */
+  diversions: { label: string; via: string[] }[]
+  /** Parking away from the venue, with a shuttle to a stop near it. */
+  remoteParking?: { nodeId: string; label: string; shuttleStop: Vec2; shuttleEveryMin: number }
+  before: TrafficNumbers
+  after: TrafficNumbers
+}
+
+/** One arrival slot sent to a group of guests or devotees (task C15). */
+export interface ArrivalSlot {
+  /** Minutes from the start of the run. */
+  fromMin: number
+  toMin: number
+  gateId: string
+  /** Parking element id, when the slot is for people coming by car. */
+  lotId?: string
+  people: number
 }
 
 // ---------------------------------------------------------------- event plan

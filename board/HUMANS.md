@@ -11,7 +11,7 @@
 
 Once B14, B16 and B17 are live, plan your real society event end to end: upload your plan or a Google Maps screenshot, line it up, mark the lawn and parking, set guests and cars, run, and print. Do not commit the plan or screenshots. Write everything that confused you or was missing under "Questions for humans" in `board/DECISIONS.md`, so the agents fix it before the video.
 
-## H08 Vercel owner: add a free Upstash Redis store (for D04)
+## H08 (dropped Sat 00:20 with D04; nothing to do)
 
 In the Vercel dashboard for the melasafe project: Storage (or Marketplace), add Upstash Redis on the free plan and connect it to the project, so `KV_REST_API_URL` and `KV_REST_API_TOKEN` appear in its environment variables. Never paste the token in chat or git.
 
@@ -21,5 +21,5 @@ In the Vercel dashboard, Firewall: add a rate-limit rule for paths starting with
 
 ## H10 Fourth teammate: run a lane D agent
 
-Open Claude Code in your own clone and paste the start prompt from README.md with lane D. Lane D owns `src/live/`, `api/live.py`, `src/shared/backtest.ts` and `docs/` (see AGENTS.md).
+Open Claude Code in your own clone and paste the start prompt from README.md with lane D. Lane D does the back-test, then the traffic plan with lane A, then the deck and video (see AGENTS.md and DECISIONS.md).
 - [ ] **H09 Vercel Firewall rate limit (C14):** the AI endpoints cap themselves in memory, but a fresh Vercel instance starts from zero, so add the outer cap. Vercel dashboard, project melasafe, Firewall, Configure, New Rule. Name "AI endpoints". If: Request Path, Starts with, `/api/`. Then: Rate Limit, Fixed Window, 10 minutes, 30 requests, key IP Address, action Deny (429). Save, then Review Changes and Publish. Hobby allows exactly one rate-limit rule per project, keyed by IP, window 10 s to 10 min. To switch the AI off completely (for example after Demo Day), set the environment variable `AI_ENABLED` to `0` and redeploy.

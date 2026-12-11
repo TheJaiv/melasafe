@@ -11,6 +11,25 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- 2026-12-12 00:20 - **The event-day control room (D04) is dropped (Jaiv: "the event day control room is not a great idea").** Jaiv asked instead for "a broder idea of maanging events and a feature to control trafic". Replacement:
+  - **Traffic plan:** the advisory police publish before big events, drafted and tested by the simulator, with the ambulance time as the headline (A25, A26, B21, C15).
+  - **Arrival slots:** staggered arrivals sent to groups as slots (part of B21 and C15).
+  - Processions were considered and left out for time.
+  - H08 (Upstash) is no longer needed.
+- 2026-12-12 00:20 - **Scope is frozen.** No new features after this list.
+  - **Sat 10:00:** A14, A21, A22, B14 and B16 done; the training batch running on the fixed engine.
+  - **Sat 18:00:** feature freeze. Everything not done by then is cut, except the deck and video.
+  - **Sun:** fixes, real numbers everywhere, README, video, deck. Submit by Sun 16:00.
+- 2026-12-12 00:20 - **Priority additions** (to the 00:10 order):
+  - Lane A, after A23: A25, A26.
+  - Lane B, after B20: B21.
+  - Lane C, after C05c is running: C15.
+  - Lane D, if it runs: D03 first, then A25 and A26 (cross-lane, files listed in each task), then D02 and D01.
+- 2026-12-12 00:20 - **Demo story** (replaces the 00:10 one):
+  1. The back-test.
+  2. Pushkar: the crowd plan with ranges and a fix marked Safer, then the traffic plan with the ambulance time.
+  3. It works small too: the Shanti Vihar print pack.
+  4. The Adaption comparison table.
 - 2026-12-12 00:10 - **Target 9/10 (Jaiv): "we need a 10/10 or atleadt 9/10".** An outside review (fresh agent, read the repo and ran the live demos) scored us about 6.3/10 on the judging weights, credibility 2.5/10, Best Use of Adaption 4/10. Its points, in short: numbers nobody can check, hidden constants, peak stuck at the model's ceiling, fixes that are building work, roads that only load for cached venues, training rows built on the bug A20 fixed, and AI endpoints anyone can use to spend our credits. Jaiv: "fix all of them". The plan:
   1. **Credibility:** constants become inputs (A21), ranges instead of one number (A22), validation against lab data (A24), a back-test on a real past crush (D03), and "How we got this" on every number (B19).
   2. **Things organisers can do:** staggered arrivals (A19), entry metering, holding areas, road closure with shuttles (A23), with the safe limit as the headline (A14).
