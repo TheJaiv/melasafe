@@ -113,7 +113,7 @@ function Summary({ sim, stale, mode }: { sim: Extract<SimState, { status: 'done'
     <div className="editor-box">
       {isMockMetrics(m) && (
         <p className="mock-label">
-          <strong>Mock data:</strong> the real simulator is not connected yet, so these numbers are placeholders.
+          <strong>Mock data:</strong> these numbers come from the placeholder simulator, not from a real run.
         </p>
       )}
       {stale && <p className="muted small">The layout or scenario changed since this run. Run again to update.</p>}

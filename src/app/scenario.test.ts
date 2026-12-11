@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { exampleEveningRush } from '../shared/examples'
+import { exampleEveningRush, exampleTemple } from '../shared/examples'
 import type { Metrics } from '../shared/types'
+import { mockSimulate } from '../sim/mock'
 import { clockAt, densityBand, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
 
 describe('PRESETS', () => {
@@ -41,15 +42,19 @@ describe('isMockMetrics', () => {
   const m: Metrics = {
     peakDensity: 6,
     peakDensityAt: { x: 0, y: 0 },
-    peakDensityAtSec: 0,
-    minutesAboveDanger: 0,
+    peakDensityAtSec: 2400,
+    minutesAboveDanger: 12,
     maxJamLengthM: 400,
-    avgCarDelayMin: 0,
-    timeToClearMin: 0,
+    avgCarDelayMin: 9,
+    timeToClearMin: 75,
   }
-  it('spots the mock signature from the task', () => {
+  it('spots the numbers mockSimulate returns', () => {
     expect(isMockMetrics(m)).toBe(true)
+    expect(isMockMetrics(mockSimulate(exampleTemple, exampleEveningRush).metrics)).toBe(true)
+  })
+  it('does not call a real run mock because two numbers match', () => {
     expect(isMockMetrics({ ...m, peakDensity: 5.9 })).toBe(false)
+    expect(isMockMetrics({ ...m, minutesAboveDanger: 0, timeToClearMin: 40 })).toBe(false)
   })
 })
 

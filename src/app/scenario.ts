@@ -89,9 +89,17 @@ export function clockAt(startClock: string | undefined, atMin: number): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-/** The mock sim always returns this pair (see src/sim/mock.ts and task B04). */
+/** True only for the exact numbers `mockSimulate` returns (src/sim/mock.ts). The app runs the real simulator now, so this
+ * should never be true; it checks every figure, so a real run that happens to hit 6 and 400 is not called mock. */
 export function isMockMetrics(m: Metrics): boolean {
-  return m.peakDensity === 6 && m.maxJamLengthM === 400
+  return (
+    m.peakDensity === 6 &&
+    m.maxJamLengthM === 400 &&
+    m.peakDensityAtSec === 2400 &&
+    m.minutesAboveDanger === 12 &&
+    m.avgCarDelayMin === 9 &&
+    m.timeToClearMin === 75
+  )
 }
 
 export type Band = { key: 'green' | 'amber' | 'red' | 'darkred'; label: string; color: string }

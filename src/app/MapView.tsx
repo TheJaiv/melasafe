@@ -87,12 +87,14 @@ export function MapView({
     }
   }, [])
 
-  // Move the box and fly there whenever the place changes.
+  // Move the box and the camera whenever the place changes. fitBounds would fly there (flyTo), and a demo
+  // far from the last place is hundreds of km away: the flight takes about 10 s and the venue is a dot
+  // meanwhile, so plan view looks empty until the map is touched. Jump instead.
   useEffect(() => {
     if (!map) return
     const source = map.getSource(WALK_SOURCE) as unknown as { setData(d: unknown): void } | undefined
     source?.setData(walkAreaFeature(origin, walkArea))
-    map.fitBounds(boundsOf(origin, walkArea), { padding: 40, maxZoom: 18 })
+    map.fitBounds(boundsOf(origin, walkArea), { padding: 40, maxZoom: 18, animate: false })
   }, [map, origin, walkArea])
 
   // Plan view: hide the real map's layers, keep ours.

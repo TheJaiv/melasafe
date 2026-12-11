@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { FirstRunHint } from './FirstRunHint'
 import { STEPS, Steps, StepNav, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
@@ -25,6 +26,7 @@ export function Shell({
         <section className="panel">
           <h2>{info.label}</h2>
           <p className="muted">{info.hint}</p>
+          <FirstRunHint step={step} />
           {panel?.(step)}
         </section>
         <StepNav current={step} onChange={onStep} />

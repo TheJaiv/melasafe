@@ -1,0 +1,44 @@
+/* Phones and keyboard focus (B11). Loaded after index.css, so these rules win at equal weight.
+   Nothing here changes the desktop look; the only rule outside the phone block is the keyboard focus ring. */
+
+/* Keyboard focus: a dark ring set off from the control, so it also shows on the dark buttons. Only when
+   focus comes from the keyboard; mouse and touch clicks show nothing. */
+.btn:focus-visible,
+.tool:focus-visible,
+.step:focus-visible,
+.plan-item:focus-visible,
+.link-button:focus-visible,
+.place-search button:focus-visible,
+.place-results button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #1a1a1a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  /* Run timeline: the scrubber gets its own row, so Play, the clock and the speeds fit on one row below it. */
+  .timeline { left: 8px; right: 8px; gap: 6px 8px; padding: 6px 8px; }
+  .timeline input[type='range'] { order: -1; flex: 1 1 100%; min-width: 0; margin: 0; }
+  .timeline .clock { flex: 1 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; text-align: center; }
+  .timeline .tool, .timeline .btn { min-height: 40px; padding: 4px 8px; }
+
+  /* Compare (Fix it): the timeline takes its own row under the two maps instead of covering the lower one. */
+  .compare { grid-template-rows: 1fr 1fr auto; bottom: max(0px, calc(62px - 8vh)); } /* clear of the Back/Next bar, which covers the foot of the 92vh map area */
+  .compare .timeline {
+    position: static; grid-column: 1; margin: 0; border-width: 1px 0 0; border-radius: 0;
+  }
+  .compare-label { font-size: 12px; }
+
+  /* Map key and plan-view note: one column in the top-left corner, so they can never sit on top of each other
+     (the key opens downwards, the note moves down with it). */
+  .map-area { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 56px 0 10px; }
+  .map-area > .map-key,
+  .map-area > .map-note {
+    position: relative; z-index: 2; top: auto; left: auto; right: auto; bottom: auto;
+  }
+  .map-area > .map-key { order: 1; max-width: 100%; max-height: 45%; }
+  .map-area > .map-note { order: 2; align-self: stretch; max-width: none; }
+}
