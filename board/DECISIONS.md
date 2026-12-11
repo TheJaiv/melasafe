@@ -8,6 +8,7 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- 2026-12-11 20:35 - Safety plan model: `gemma-4-31b-it` (Adaption hosted). In a Hindi JSON test it answered in 2.7 s with valid JSON and good Hindi. Backup: `gemma-4-26b-a4b-it` (2.4 s, also valid). Not `deepseek-v4-flash`, `qwen3.5-397b`, `qwen3.8-27b` or `glm-5.2`: they think first, took 9 to 34 s and returned empty or cut-off text at 1,200 output tokens. (lane C, C02)
 - 2026-12-11 19:50 - Map: MapLibre with OpenFreeMap tiles and OpenStreetMap roads, not Google Maps (free, no billing, roads come as data).
 - 2026-12-11 19:50 - The simulation runs in the browser (Web Worker). There is no simulation server.
 - 2026-12-11 19:50 - The AI runs as Python serverless functions in `api/` on Vercel, and the app runs on Adaption hosted models until our trained advisor is ready.
