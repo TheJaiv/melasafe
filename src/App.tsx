@@ -1,12 +1,27 @@
+import { useEffect, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
 import { PlaceSearch } from './app/PlaceSearch'
+import { normalizeScenario, PRESETS } from './app/scenario'
+import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Shell } from './app/Shell'
-import { exampleEveningRush, exampleTemple } from './shared/examples'
-import { simulate } from './sim'
+import { useSimulation } from './app/useSimulation'
+import type { Scenario } from './shared/types'
 import { StatusPage } from './status/StatusPage'
+
+const SCENARIO_KEY = 'melasafe.scenario.v1'
+
+function loadScenario(): Scenario {
+  try {
+    const s = JSON.parse(localStorage.getItem(SCENARIO_KEY) ?? 'null') as Scenario | null
+    if (s && typeof s.walkers === 'number' && typeof s.mode === 'string') return normalizeScenario(s)
+  } catch {
+    // ignore broken storage
+  }
+  return PRESETS[1].scenario
+}
 
 export default function App() {
   if (location.pathname.replace(/\/+$/, '') === '/status') return <StatusPage />
@@ -16,6 +31,17 @@ export default function App() {
 function Main() {
   const editor = useEditor()
   const { layout } = editor
+  const [scenario, setScenario] = useState<Scenario>(loadScenario)
+  const sim = useSimulation()
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCENARIO_KEY, JSON.stringify(scenario))
+    } catch {
+      // storage blocked: fine, it just won't survive a reload
+    }
+  }, [scenario])
+
   return (
     <Shell
       map={(step) => (
@@ -26,18 +52,19 @@ function Main() {
       panel={(step) => {
         if (step === 'place') return <PlaceSearch onPick={(p) => editor.setOrigin({ lat: p.lat, lng: p.lng })} />
         if (step === 'draw') return <EditorPanel editor={editor} />
-        if (step === 'run') return <MockRun />
+        if (step === 'scenario') return <ScenarioPanel scenario={scenario} onChange={setScenario} />
+        if (step === 'run')
+          return (
+            <RunPanel
+              layout={layout}
+              scenario={scenario}
+              sim={sim.state}
+              onRun={() => sim.run(layout, normalizeScenario(scenario))}
+              onCancel={sim.cancel}
+            />
+          )
         return null
       }}
     />
-  )
-}
-
-function MockRun() {
-  const { metrics } = simulate(exampleTemple, exampleEveningRush)
-  return (
-    <p className="muted">
-      Example run (mock data): peak {metrics.peakDensity} people/m², road jam {metrics.maxJamLengthM} m.
-    </p>
   )
 }

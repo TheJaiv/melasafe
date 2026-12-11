@@ -1,0 +1,81 @@
+// Scenario presets and checks for the Scenario and Run steps (pure, tested).
+import { exampleEveningRush } from '../shared/examples'
+import { DENSITY_AMBER, DENSITY_CRITICAL, DENSITY_DANGER, type Metrics, type Scenario } from '../shared/types'
+
+export const PRESETS: { label: string; hint: string; scenario: Scenario }[] = [
+  {
+    label: 'Normal day',
+    hint: 'People arrive spread over two hours.',
+    scenario: {
+      name: 'Normal day',
+      mode: 'normal',
+      walkers: 1500,
+      cars: 150,
+      twoWheelers: 250,
+      peoplePerCar: 3,
+      arrivalStartMin: 0,
+      arrivalEndMin: 120,
+      durationMin: 150,
+      seed: 42,
+    },
+  },
+  {
+    label: 'Sudden rush',
+    hint: 'Everyone comes in one hour, like the evening aarti.',
+    scenario: { ...exampleEveningRush, name: 'Sudden rush' },
+  },
+  {
+    label: 'Everyone leaves',
+    hint: 'The event ends and the whole crowd heads for the exits at once.',
+    scenario: {
+      name: 'Everyone leaves',
+      mode: 'exit-all',
+      walkers: 2500,
+      cars: 300,
+      twoWheelers: 400,
+      peoplePerCar: 3,
+      arrivalStartMin: 0,
+      arrivalEndMin: 0,
+      durationMin: 60,
+      seed: 42,
+    },
+  },
+]
+
+const MAX_COUNT = 200_000
+const MAX_MIN = 24 * 60
+
+function count(n: number, max = MAX_COUNT): number {
+  return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : 0
+}
+
+/** Make typed-in values safe: whole, non-negative counts; arrivals inside the run. */
+export function normalizeScenario(s: Scenario): Scenario {
+  const arrivalStartMin = count(s.arrivalStartMin, MAX_MIN)
+  const arrivalEndMin = Math.max(arrivalStartMin, count(s.arrivalEndMin, MAX_MIN))
+  return {
+    ...s,
+    walkers: count(s.walkers),
+    cars: count(s.cars),
+    twoWheelers: count(s.twoWheelers),
+    peoplePerCar: Math.max(1, count(s.peoplePerCar, 20)),
+    arrivalStartMin,
+    arrivalEndMin,
+    durationMin: Math.max(arrivalEndMin, 1, count(s.durationMin, MAX_MIN)),
+    seed: count(s.seed, 2 ** 31 - 1),
+  }
+}
+
+/** The mock sim always returns this pair (see src/sim/mock.ts and task B04). */
+export function isMockMetrics(m: Metrics): boolean {
+  return m.peakDensity === 6 && m.maxJamLengthM === 400
+}
+
+export type Band = { key: 'green' | 'amber' | 'red' | 'darkred'; label: string; color: string }
+
+export function densityBand(d: number): Band {
+  if (d >= DENSITY_CRITICAL) return { key: 'darkred', label: 'very dangerous', color: '#7a0010' }
+  if (d >= DENSITY_DANGER) return { key: 'red', label: 'crush risk', color: '#d0021b' }
+  if (d >= DENSITY_AMBER) return { key: 'amber', label: 'crowded', color: '#e8a400' }
+  return { key: 'green', label: 'comfortable', color: '#2e8540' }
+}

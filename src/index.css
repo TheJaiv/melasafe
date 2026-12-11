@@ -79,3 +79,13 @@ button { font: inherit; color: inherit; }
   font: inherit; padding: 6px 8px; border: 1px solid #c9c9c2; border-radius: 4px; background: #fff; min-width: 0;
 }
 .disclaimer { margin: 0 0 6px; color: #444; }
+
+/* Scenario and Run (B04) */
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 8px 0; }
+.btn-main { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-main:hover { background: #333; }
+.btn-main:disabled { background: #666; border-color: #666; color: #fff; }
+.progress { height: 8px; background: #e8e8e2; border-radius: 4px; overflow: hidden; margin: 4px 0 12px; }
+.progress-bar { height: 100%; background: #1a1a1a; transition: width 0.2s; }
+.band { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.mock-label { background: #fff; border: 1px dashed #999; padding: 6px 8px; border-radius: 4px; font-size: 14px; }
