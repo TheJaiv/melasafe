@@ -19,9 +19,9 @@ The first batch ran from 22:20 to 23:35 on the engine from before the stuck-at-w
 
 ## Done when
 
-- [ ] 1,000+ kept rows from the fixed engine, with the event details mapped in
-- [ ] the kind mix is in DECISIONS.md, and no single kind is over 40% (if one is, say why)
-- [ ] `rows.jsonl` and `heldout.jsonl` committed
+- [x] 1,000+ kept rows from the fixed engine, with the event details mapped in
+- [x] the kind mix is in DECISIONS.md, and no single kind is over 40% (if one is, say why)
+- [x] `rows.jsonl` and `heldout.jsonl` committed
 
 ## Handoff
 
@@ -33,4 +33,8 @@ The first batch ran from 22:20 to 23:35 on the engine from before the stuck-at-w
 - Sat 00:28: A27 and A21 are done (lane C did both), and A24's bottleneck test passes at 1.0 m. Batch started on Jaiv's MacBook at 00:28 (background, caffeinate): 2,497 venues from all 999 events, on commit ed8adf3. Expect about 3 h (a 20-venue smoke test took 42 s of CPU per venue). If this session stops, rerun `caffeinate -i npx tsx scripts/sim-batch.ts ai/data/batch_in.jsonl ai/data/batch_out.jsonl` (outputs are git-ignored and only on this Mac).
 - Smoke test: 13 of 20 kept, and widen-gate won 11 of them. Expect widen-gate above 40 %. Reason (A24): the model's gates pass about 1 person/s per 1 m grid cell, 26 to 46 % below lab experiments, so in the model widening a gate is unusually strong. This will be stated in DECISIONS with the final mix; the real fix is gate flow in the engine (lane A). The runner-up fixes in `batch_out.jsonl` (up to 3 kinds per venue) give C07 its rejected answers for preference pairs.
 
+- Sat 04:40: batch finished at about 04:39 (15,050 s on 10 cores), 0 errors. `build_rows.py` kept 1,417 venues: 1,291 rows in `ai/data/rows.jsonl`, 126 in `ai/data/heldout.jsonl` (585 and 59 events, no overlap). Kind mix and the widen-gate explanation are in DECISIONS (04:40). `batch_in.jsonl` and `batch_out.jsonl` stay git-ignored on Jaiv's MacBook; `batch_out.jsonl` holds up to 3 scored fixes per venue, which C07 uses for rejected answers.
+
 ## Result
+
+Done Sat 04:40. A20's fix is commit b642c9f; the batch ran on ed8adf3 (A20, A27 and A21 in). 1,417 rows kept (1,291 training, 126 held out); widen-gate is 65% of them because the engine's gates pass about half the lab flow (see DECISIONS 04:40).
