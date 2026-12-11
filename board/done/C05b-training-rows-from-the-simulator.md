@@ -42,5 +42,8 @@ From lane A (Fri 11 Dec, 22:30), for the next run:
 - Fri 22:47: lane C agent stopped (usage limit). Both batches keep running in the background on Jaiv's MacBook: main (`ai/data/batch_out.jsonl`, about 400 of 1,247 done, ends about 23:40), then v2 (`ai/data/batch_out_v2.jsonl`, 1,250 lines, starts by itself, ends about 01:15). These files are git-ignored, so only Jaiv's MacBook has them.
 - Next step (on Jaiv's MacBook, once `wc -l ai/data/batch_out_v2.jsonl` shows 1250): `ai/.venv/bin/python ai/build_rows.py`, check rows.jsonl has 1,000 or more, commit `ai/data/rows.jsonl` and `ai/data/heldout.jsonl`, tick the boxes, move to done. Then C06 (estimate first, ask Jaiv before spending credits). C11 is next in the new priority list.
 - Fri 23:32: lane C agent back. Preview on the first 1,150 venues: 682 kept (59 %), 36 with no fix, 432 with a fix under 5 %. Fix kinds: widen-gate 294, add-exit 158, one-way-road 89, split-entry-exit 60, move-dropoff 43, move-parking 34. Both batches together should give about 1,450 rows. `ai/adapt_rows.py` (C06) is written and waits for rows.jsonl.
+- Sat 00:02: superseded by C05c (DECISIONS 00:10). Batch 1 (all 1,247 venues, 0 errors) ran on the engine from before the A20 stuck-at-wall fix, and the v2 batch was stopped at about 100 lines. No rows were committed; C05c rebuilds them on the fixed engine with the event details mapped in. `ai/build_rows.py` and `ai/make_batch_in.ts` carry over.
 
 ## Result
+
+Superseded by C05c before any rows were committed (rows from batch 1 would lean on the A20 bug). The row builder and batch input script it produced are used by C05c.

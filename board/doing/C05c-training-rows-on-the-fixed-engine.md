@@ -3,8 +3,8 @@
 - Lane: C (AI)
 - Depends on: A20 (the stuck-at-wall fix must be in the working tree before any batch starts)
 - Files: ai/make_batch_in.ts, ai/build_rows.py, ai/README.md, ai/data/ (outputs stay out of git except rows and heldout)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Sat 12 Dec 00:02 IST
 
 ## Goal
 
