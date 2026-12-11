@@ -12,6 +12,32 @@ import type { Scenario } from '../src/shared/types'
 const IN = 'ai/data/events.jsonl'
 const OUT = 'ai/data/batch_in.jsonl'
 
+// Invented crowds are for the whole event; a generated venue is one compound, lane or ghat.
+// Above these numbers the darshan area simply fills up, no Fix it change can help, and the
+// run is slow. So scenarios are capped per venue type (C05b, Fri 11 Dec).
+const MAX_WALKERS: Record<VenueParams['template'], number> = {
+  'lane-pandal': 2500,
+  'temple-compound': 5000,
+  ghat: 6000,
+  'mela-ground': 8000,
+}
+const MAX_CARS = 800
+const MAX_TWO_WHEELERS = 2000
+const MAX_ARRIVAL_MIN = 90
+const MAX_DURATION_MIN = 120
+
+function capped(s: EventRow['event']['scenario'], template: VenueParams['template']): Omit<Scenario, 'name' | 'seed'> {
+  const arrivalEndMin = Math.min(s.arrivalEndMin, MAX_ARRIVAL_MIN)
+  return {
+    ...s,
+    walkers: Math.min(s.walkers, MAX_WALKERS[template]),
+    cars: Math.min(s.cars, MAX_CARS),
+    twoWheelers: Math.min(s.twoWheelers, MAX_TWO_WHEELERS),
+    arrivalEndMin,
+    durationMin: Math.min(Math.max(s.durationMin, arrivalEndMin + 30), MAX_DURATION_MIN),
+  }
+}
+
 interface EventRow {
   id: string
   description: string
@@ -53,7 +79,7 @@ for (const row of events) {
       continue
     }
     const scenario: Scenario = {
-      ...row.event.scenario,
+      ...capped(row.event.scenario, row.event.venue.template),
       name: [row.event.festival, row.event.place].filter(Boolean).join(', ') || row.id,
       seed,
     }
