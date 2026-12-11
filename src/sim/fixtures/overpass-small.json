@@ -1,0 +1,17 @@
+{
+  "elements": [
+    { "type": "way", "id": 100, "nodes": [1, 2, 3, 4], "tags": { "highway": "secondary", "name": "Main Road" } },
+    { "type": "way", "id": 101, "nodes": [3, 5], "tags": { "highway": "residential", "oneway": "yes" } },
+    { "type": "way", "id": 102, "nodes": [3, 6], "tags": { "highway": "residential", "oneway": "-1" } },
+    { "type": "way", "id": 103, "nodes": [6, 7, 99], "tags": { "highway": "service", "lanes": "3" } },
+    { "type": "way", "id": 104, "nodes": [2, 8], "tags": { "highway": "footway" } },
+    { "type": "node", "id": 1, "lat": 0, "lon": -0.003 },
+    { "type": "node", "id": 2, "lat": 0, "lon": -0.001 },
+    { "type": "node", "id": 3, "lat": 0, "lon": 0 },
+    { "type": "node", "id": 4, "lat": 0, "lon": 0.003 },
+    { "type": "node", "id": 5, "lat": 0.002, "lon": 0 },
+    { "type": "node", "id": 6, "lat": -0.002, "lon": 0 },
+    { "type": "node", "id": 7, "lat": -0.002, "lon": 0.003 },
+    { "type": "node", "id": 8, "lat": 0.001, "lon": -0.001 }
+  ]
+}
