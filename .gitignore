@@ -37,3 +37,5 @@ public/status.json
 .pytest_cache/
 ai/data/batch_in*.jsonl
 ai/data/batch_out*.jsonl
+ai/data/rows_upload.jsonl
+ai/data/adapted_raw.jsonl
