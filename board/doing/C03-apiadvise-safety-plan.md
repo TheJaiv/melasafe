@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C02
 - Files: api/advise.py, api/plan_prompt.py, api/fallback.py, requirements.txt, ai/test_advise.py
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 20:37 IST
 
 ## Goal
 
