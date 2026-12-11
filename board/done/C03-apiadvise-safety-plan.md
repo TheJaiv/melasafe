@@ -31,7 +31,7 @@ Turn simulation results into a calm safety plan in Hindi or English.
 - Fallback templates are English and Hindi. mr, gu, ta and bn get the English template with `language: "en"`; the model path handles all six.
 - To check after the Vercel deploy: `ADAPTION_API_KEY` set in Vercel, then POST the fixture with `"language": "hi"` and `"en"` to `<live>/api/advise` and look for `model: "adaption:gemma-4-31b-it"`. If it says `fallback`, read the function log line `advise: fallback after ...`.
 
-- Fri 21:12: live check. `POST https://melasafe-woad.vercel.app/api/advise` with the fixture returns 200 in under 0.5 s in Hindi and English, `model: "fallback"` because `ADAPTION_API_KEY` is not in Vercel yet. Once it is, re-check for `model: "adaption:gemma-4-31b-it"`.
+- Fri 21:07: live check. `POST https://melasafe-woad.vercel.app/api/advise` with the fixture returns 200 in under 0.5 s in Hindi and English, `model: "fallback"` because `ADAPTION_API_KEY` is not in Vercel yet. Once it is, re-check for `model: "adaption:gemma-4-31b-it"`.
 
 ## Result
 
