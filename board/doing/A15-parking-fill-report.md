@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/traffic.ts, src/sim/engine.ts, src/sim/traffic.test.ts (or a new test file)
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 23:08 IST
 
 ## Goal
 
