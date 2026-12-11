@@ -3,8 +3,8 @@
 - Lane: C (cross-lane: also adds src/shared/society.ts and edits src/demos/; say so in the handoff)
 - Depends on: none
 - Files: src/shared/society.ts (new), src/shared/society.test.ts (new), src/demos/demos.ts, public/demos/society-plan.png (new)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 22:40 IST
 
 ## Goal
 
