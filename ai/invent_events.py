@@ -5,6 +5,7 @@ Run from the repo root with ai/.venv/bin/python:
     ai/invent_events.py                      price it only (estimate=True, costs nothing)
     ai/invent_events.py --launch --job v2    start a generation (costs credits); saves its id in ai/data/invent_job_v2.json
     ai/invent_events.py --download --job v2  wait for that job, download it, then rebuild events.jsonl
+    ai/invent_events.py --launch --job s03 --rows 50   a small batch with its own focus (see FOCUS)
 
 Each job is downloaded to ai/data/events_raw_<job>.jsonl. events.jsonl is rebuilt from every
 raw file there, keeping the rows whose JSON is valid, one event per line:
@@ -25,6 +26,21 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "ai" / "data"
 OUT_FILE = DATA / "events.jsonl"
 ROWS = 500
+
+
+# Small batches (s01..s10) each get their own focus, so ten 50-row runs do not repeat each other.
+FOCUS = {
+    "s01": "temple festivals in South Indian temple towns (Tamil Nadu, Kerala, Karnataka, Andhra): car festivals, Pongal, Onam, Vaikunta Ekadasi",
+    "s02": "large melas and snan days on river grounds in North India: Magh mela, Kartik purnima, Sonepur, Pushkar",
+    "s03": "Ganesh Chaturthi pandals in narrow city lanes of Maharashtra and Goa, including immersion processions",
+    "s04": "Durga Puja and Kali Puja pandals in Bengal, Assam and Odisha, including pandal-hopping nights",
+    "s05": "ghat aartis and holy dips on the Ganga, Narmada, Godavari and Kaveri",
+    "s06": "dargah urs, Eid prayers and Muharram processions",
+    "s07": "gurpurab processions, gurdwara langar days and Hola Mohalla",
+    "s08": "rath yatras, palkhi and kanwar yatra halts, and other processions that end at a temple",
+    "s09": "village jatras, cattle fairs and small-town fairs with tractors, buses and two-wheelers",
+    "s10": "busy city temples on festival days in metros: Navratri, Janmashtami, Shivratri, New Year darshan",
+}
 
 
 def job_file(job):
@@ -92,19 +108,22 @@ def client():
     return Adaption(timeout=120)
 
 
-def invent(c, estimate: bool, job: str):
+def invent(c, estimate: bool, job: str, rows: int = ROWS):
+    prompt = DATASET_PROMPT
+    if job in FOCUS:
+        prompt += f"\n\nThis batch covers only: {FOCUS[job]}."
     return c.datasets.invent(
         name=f"melasafe-events-{job}",
         training_type="instruction_dataset",
         subdomains=SUBDOMAINS,
-        rows=ROWS,
-        dataset_prompt=DATASET_PROMPT,
+        rows=rows,
+        dataset_prompt=prompt,
         estimate=estimate,
         idempotency_key=None if estimate else f"melasafe-c04-events-{job}",
     )
 
 
-def wait(c, dataset_id, every_s=60, max_hours=4):
+def wait(c, dataset_id, every_s=60, max_hours=4.0):
     """Poll until the dataset is finished. Survives network blips (the SDK's own poller does not)."""
     from adaption import APIConnectionError, APITimeoutError, InternalServerError
 
@@ -118,7 +137,7 @@ def wait(c, dataset_id, every_s=60, max_hours=4):
         except (APIConnectionError, APITimeoutError, InternalServerError) as e:
             print(f"{datetime.now().strftime('%H:%M')} {type(e).__name__}, retrying", flush=True)
         if time.monotonic() > deadline:
-            sys.exit(f"still not finished after {max_hours} h; run --download again later")
+            sys.exit(f"still not finished after {max_hours * 60:.0f} min; run --download again later")
         time.sleep(every_s)
 
 
@@ -193,13 +212,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--launch", action="store_true", help="start the generation (costs credits)")
     ap.add_argument("--download", action="store_true", help="wait for the job, download it and rebuild events.jsonl")
-    ap.add_argument("--job", default="v1", help="job name: v1, v2, ... (default v1)")
+    ap.add_argument("--job", default="v1", help="job name: v1, v2, s01..s10 (default v1)")
+    ap.add_argument("--rows", type=int, default=ROWS, help=f"rows to generate (default {ROWS})")
+    ap.add_argument("--max-minutes", type=float, default=240, help="give up waiting after this long (default 240)")
     args = ap.parse_args()
     c = client()
 
     if args.download:
         job = json.loads(job_file(args.job).read_text())
-        status = wait(c, job["dataset_id"])
+        status = wait(c, job["dataset_id"], max_hours=args.max_minutes / 60)
         print(f"{args.job}: status {status.status}, rows {status.row_count}")
         body = c.datasets.download(job["dataset_id"], file_format="jsonl").read().decode("utf-8")
         raw_file(args.job).write_text(body)
@@ -208,7 +229,7 @@ def main():
 
     if args.launch and job_file(args.job).exists():
         sys.exit(f"{job_file(args.job).relative_to(ROOT)} exists: that job was launched already")
-    r = invent(c, estimate=not args.launch, job=args.job)
+    r = invent(c, estimate=not args.launch, job=args.job, rows=args.rows)
     print(f"estimate: {r.estimate}, rows: {r.rows}, estimated credits: {r.estimated_credits}, available credits: {r.available_credits}")
     print(f"domains: {r.domains}, subdomains: {r.subdomains}")
     if args.launch:
