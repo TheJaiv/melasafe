@@ -3,8 +3,8 @@
 - Lane: C (AI)
 - Depends on: C13 (for the sample image)
 - Files: ai/advisor/sketch.py, api/sketch.py, ai/test_sketch.py, src/app/sketch.ts (lane B's file, to parse `roads`; say so in the handoff)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 23:19 IST
 
 ## Goal
 
