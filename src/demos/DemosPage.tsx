@@ -1,0 +1,49 @@
+import type { Scenario } from '../shared/types'
+import { DEMOS, type Demo } from './demos'
+import './demos.css'
+
+// /demos: ready-made venues, one click each to open and run in the main app (task B13).
+
+const KIND_LABEL: Record<Demo['kind'], string> = {
+  real: 'Real venue',
+  example: 'Sample venue',
+  generated: 'Generated venue',
+}
+
+const MODE_LABEL: Record<Scenario['mode'], string> = {
+  normal: 'Normal day',
+  rush: 'Festival rush',
+  'exit-all': 'Everyone leaves at once',
+}
+
+function scenarioLine(s: Scenario): string {
+  const n = (v: number) => v.toLocaleString('en-IN')
+  return `${MODE_LABEL[s.mode]}: ${n(s.walkers)} on foot, ${n(s.cars)} cars, ${n(s.twoWheelers)} two-wheelers, arriving over ${s.arrivalEndMin - s.arrivalStartMin} min.`
+}
+
+export function DemosPage() {
+  return (
+    <main className="demos">
+      <p>
+        <a href="/">Back to MelaSafe</a>
+      </p>
+      <h1>Demos</h1>
+      <p className="muted">Pick a venue. It opens on the map and the simulation starts right away; you can then change the layout or the crowd and run it again.</p>
+      <ul className="demo-list">
+        {DEMOS.map((d) => (
+          <li key={d.id} className="demo-card">
+            <p className="demo-kind muted small">{KIND_LABEL[d.kind]}</p>
+            <h2>{d.title}</h2>
+            <p>{scenarioLine(d.scenario)}</p>
+            <p className="muted small">{d.source}</p>
+            <a className="btn btn-main" href={`/?demo=${d.id}`}>
+              Open and run
+            </a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+
+export default DemosPage

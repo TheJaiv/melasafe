@@ -1,0 +1,90 @@
+import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
+import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
+import type { Layout, Scenario } from '../shared/types'
+import { generateVenue, type VenueParams } from '../sim/generate'
+
+// Ready-made demos for /demos (task B13). Each opens in the main app at /?demo=<id>.
+
+export interface Demo {
+  id: string
+  title: string
+  /** One line on where the venue and the numbers come from. */
+  source: string
+  kind: 'real' | 'example' | 'generated'
+  scenario: Scenario
+  load: () => Promise<Layout>
+}
+
+/** A venue made by the generator (A11) from one invented event (C04). Same seed as `<eventId>-v1` in the training data. */
+function generated(
+  id: string,
+  eventId: string,
+  title: string,
+  params: VenueParams,
+  scenario: Omit<Scenario, 'name' | 'seed'>,
+  seed: number,
+): Demo {
+  return {
+    id,
+    title,
+    source: `Made-up layout from our training data (event ${eventId}, invented with Adaption). The map under it is only for scale.`,
+    kind: 'generated',
+    scenario: { ...scenario, name: title, seed },
+    load: async () => ({ ...generateVenue(params, seed), name: `${title} (generated)` }),
+  }
+}
+
+export const DEMOS: Demo[] = [
+  {
+    id: 'pushkar',
+    title: 'Brahma Temple, Pushkar Mela',
+    source: 'Real venue traced from OpenStreetMap. Kartik Purnima morning crowd is an estimate.',
+    kind: 'real',
+    scenario: kartikPurnimaMorning,
+    load: async () => exampleWithRoads(await fetchExampleRoads()),
+  },
+  {
+    id: 'example-temple',
+    title: 'Example temple, evening aarti',
+    source: 'Simple sample temple with one gate for entry and exit, and cars dropping people at the gate.',
+    kind: 'example',
+    scenario: exampleEveningRush,
+    load: async () => exampleTemple,
+  },
+  generated(
+    'rath-yatra-temple',
+    'evt-0006',
+    'Rath Yatra at a temple compound, Puri',
+    { template: 'temple-compound', gates: 2, gateWidthM: 3, stalls: 15, roadPattern: 'single-road', parkingLots: 2 },
+    { mode: 'rush', walkers: 8000, cars: 200, twoWheelers: 1500, peoplePerCar: 4, arrivalStartMin: 0, arrivalEndMin: 120, durationMin: 180 },
+    1124083818,
+  ),
+  generated(
+    'durga-visarjan-ground',
+    'evt-0003',
+    'Durga Visarjan on a community ground',
+    { template: 'mela-ground', gates: 3, gateWidthM: 5, stalls: 35, roadPattern: 'grid', parkingLots: 3 },
+    { mode: 'rush', walkers: 6000, cars: 400, twoWheelers: 800, peoplePerCar: 4, arrivalStartMin: 0, arrivalEndMin: 120, durationMin: 180 },
+    1174416675,
+  ),
+  generated(
+    'durga-puja-lane',
+    'evt-0040',
+    'Durga Puja pandal in a Kolkata lane',
+    { template: 'lane-pandal', gates: 2, gateWidthM: 4.5, stalls: 8, roadPattern: 'crossroads', parkingLots: 1 },
+    { mode: 'rush', walkers: 5000, cars: 100, twoWheelers: 50, peoplePerCar: 4, arrivalStartMin: 0, arrivalEndMin: 60, durationMin: 120 },
+    673963064,
+  ),
+  generated(
+    'ganga-aarti-ghat',
+    'evt-0078',
+    'Ganga Aarti at a river ghat',
+    { template: 'ghat', gates: 1, gateWidthM: 6, stalls: 15, roadPattern: 'single-road', parkingLots: 2 },
+    { mode: 'rush', walkers: 8000, cars: 400, twoWheelers: 1200, peoplePerCar: 4, arrivalStartMin: 0, arrivalEndMin: 90, durationMin: 180 },
+    908996825,
+  ),
+]
+
+export function findDemo(id: string | null): Demo | undefined {
+  return id ? DEMOS.find((d) => d.id === id) : undefined
+}

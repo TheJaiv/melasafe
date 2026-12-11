@@ -29,7 +29,7 @@ export function Shell({
         </section>
         <footer className="side-foot">
           <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
-          <a href="/status">Build status</a>
+          <a href="/demos">Demos</a> · <a href="/status">Build status</a>
         </footer>
       </aside>
       <div className="map-area">{map?.(step) ?? <div className="map-empty muted">Map goes here.</div>}</div>

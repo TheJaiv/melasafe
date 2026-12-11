@@ -12,6 +12,8 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { useSimulation } from './app/useSimulation'
+import { findDemo } from './demos/demos'
+import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
 import type { Layout, Scenario } from './shared/types'
 import { StatusPage } from './status/StatusPage'
@@ -29,7 +31,9 @@ function loadScenario(): Scenario {
 }
 
 export default function App() {
-  if (location.pathname.replace(/\/+$/, '') === '/status') return <StatusPage />
+  const path = location.pathname.replace(/\/+$/, '')
+  if (path === '/status') return <StatusPage />
+  if (path === '/demos') return <DemosPage />
   return <Main />
 }
 
@@ -40,12 +44,21 @@ function Main() {
   const sim = useSimulation()
   const [step, setStep] = useState<StepId>('place')
 
-  function openDemo(demo: Layout) {
+  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning) {
     editor.replaceLayout(demo)
-    setScenario(kartikPurnimaMorning)
+    setScenario(demoScenario)
     setStep('run')
-    sim.run(demo, kartikPurnimaMorning)
+    sim.run(demo, demoScenario)
   }
+
+  // /?demo=<id> from the /demos page (B13): open that demo and run it. The URL is cleared first,
+  // so a reload (or StrictMode's second effect run) does not open it twice.
+  useEffect(() => {
+    const demo = findDemo(new URLSearchParams(location.search).get('demo'))
+    if (!demo) return
+    history.replaceState(null, '', '/')
+    void demo.load().then((l) => openDemo(l, demo.scenario))
+  }, [])
 
   useEffect(() => {
     try {

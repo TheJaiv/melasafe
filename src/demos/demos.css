@@ -1,0 +1,8 @@
+.demos { max-width: 920px; padding: 32px 24px 64px; }
+.demos h1 { margin: 0 0 4px; font-size: 26px; }
+.demo-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.demo-card { border: 1px solid #e2e2dc; border-radius: 6px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+.demo-card h2 { margin: 0; font-size: 17px; }
+.demo-card p { margin: 0; }
+.demo-card .btn { margin-top: auto; align-self: flex-start; text-decoration: none; }
+.demo-kind { text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
