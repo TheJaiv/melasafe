@@ -141,8 +141,10 @@ export const CORRIDOR_DENSITIES = [0.5, 1, 1.5, 2, 3, 4, 5]
 
 /** What A24 recorded (Sat 12 Dec). The test fails if a change moves these by more than 15%. */
 export const RECORDED = {
-  specificFlow: {} as Record<string, number>,
-  speed: {} as Record<string, number>,
+  /** People per metre per second, by opening width. 0.8 and 1.0 m jam (engine bug, DECISIONS.md), so they are not guarded. */
+  specificFlow: { '1.2': 1.111, '1.6': 1.25, '2': 1, '2.5': 0.8 } as Record<string, number>,
+  /** Walking speed in m/s, by density per m². */
+  speed: { '0.5': 1.212, '1': 1.155, '1.5': 1.058, '2': 0.977, '3': 0.799, '4': 0.626, '5': 0.452 } as Record<string, number>,
 }
 
 function round(v: number, digits: number): number {
