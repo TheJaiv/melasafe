@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: none
 - Files: src/App.tsx, src/app/Shell.tsx, src/app/Steps.tsx, src/index.css
-- Owner:
-- Started:
+- Owner: Riya (lane B agent)
+- Started: Fri 11 Dec 20:09 IST
 
 ## Goal
 
