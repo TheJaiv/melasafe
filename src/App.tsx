@@ -12,7 +12,7 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { useSimulation } from './app/useSimulation'
-import { exampleEveningRush } from './shared/examples'
+import { kartikPurnimaMorning } from './shared/examples'
 import type { Layout, Scenario } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 
@@ -42,9 +42,9 @@ function Main() {
 
   function openDemo(demo: Layout) {
     editor.replaceLayout(demo)
-    setScenario(exampleEveningRush)
+    setScenario(kartikPurnimaMorning)
     setStep('run')
-    sim.run(demo, exampleEveningRush)
+    sim.run(demo, kartikPurnimaMorning)
   }
 
   useEffect(() => {

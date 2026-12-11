@@ -2,6 +2,10 @@ import { useCallback, useRef, useState } from 'react'
 import { DEFAULT_SIM_OPTIONS, type Layout, type Scenario, type SimOptions, type SimResult } from '../shared/types'
 import { simulate } from '../sim'
 
+/** One playback frame every 10 s instead of 2 s: the Pushkar demo drops from 55 MB to 11 MB of frames
+ * (phones), the metrics stay the same, and playback glides between frames. */
+export const APP_SIM_OPTIONS: SimOptions = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 10 }
+
 type RunInWorker = (
   layout: Layout,
   scenario: Scenario,
@@ -46,13 +50,13 @@ export function useSimulation() {
       const runner = await loadRunner()
       let result: SimResult
       if (runner) {
-        result = await runner(layout, scenario, DEFAULT_SIM_OPTIONS, (p) => {
+        result = await runner(layout, scenario, APP_SIM_OPTIONS, (p) => {
           if (runId.current === id) setState({ status: 'running', progress: Math.max(0, Math.min(1, p)) })
         })
       } else {
         // No worker yet: run on this thread after letting the progress bar paint.
         await new Promise((r) => setTimeout(r, 50))
-        result = simulate(layout, scenario, DEFAULT_SIM_OPTIONS)
+        result = simulate(layout, scenario, APP_SIM_OPTIONS)
       }
       if (runId.current === id) setState({ status: 'done', result, inputKey: key, worker: !!runner })
     } catch (e) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { exampleTemple } from '../../shared/examples'
+import { pushkarTemple } from '../../shared/examples'
 import type { GateRole } from '../../shared/types'
 import { canFinish, KIND_INFO, KINDS, parseLayoutJson, serializeLayout } from './editorModel'
 import type { Editor } from './useEditor'
@@ -156,7 +156,7 @@ export function EditorPanel({ editor }: { editor: Editor }) {
           className="btn"
           onClick={() => {
             if (!confirmReset) return setConfirmReset(true)
-            editor.replaceLayout({ ...exampleTemple, origin: layout.origin })
+            editor.replaceLayout(pushkarTemple)
             setConfirmReset(false)
             setMessage('Started again from the example.')
           }}

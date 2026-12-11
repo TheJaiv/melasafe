@@ -2,7 +2,7 @@
 
 - Lane: B (app)
 - Depends on: A06, B08
-- Files: public/venues/example.roads.json
+- Files: public/venues/pushkar.roads.json
 - Owner:
 - Started:
 
@@ -13,7 +13,7 @@ Split from B08: replace the hand-drawn roads of the Pushkar demo venue with real
 ## Interfaces
 
 - Consumes: `fetchRoads` (A06), `pushkarTemple` in `src/shared/examples.ts`
-- Produces: `public/venues/example.roads.json` for the Pushkar origin; the demo button already loads it when it parses (B07).
+- Produces: `public/venues/pushkar.roads.json` (1.5 km around the Brahma Temple, `node scripts/cache-roads.ts 26.4873527 74.5488305`); the demo button loads it when it parses and snaps the drop-off onto it (B08). Until then the demo uses the roads within about 0.6 km embedded in `pushkarTemple`. Overpass was rate-limiting on 11 Dec evening.
 
 ## Done when
 

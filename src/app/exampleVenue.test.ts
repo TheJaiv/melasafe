@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exampleTemple } from '../shared/examples'
+import { pushkarTemple } from '../shared/examples'
 import { exampleWithRoads, parseRoads } from './exampleVenue'
 
 const roads = {
@@ -24,9 +24,15 @@ describe('parseRoads', () => {
 
 describe('exampleWithRoads', () => {
   it('uses cached roads when given, else the built-in ones', () => {
-    expect(exampleWithRoads(null)).toEqual(exampleTemple)
+    expect(exampleWithRoads(null)).toEqual(pushkarTemple)
     const withCache = exampleWithRoads(parseRoads(roads))
     expect(withCache.roads).toEqual(roads)
-    expect(withCache.elements).toEqual(exampleTemple.elements)
+    expect(withCache.elements.filter((e) => e.kind !== 'dropoff')).toEqual(pushkarTemple.elements.filter((e) => e.kind !== 'dropoff'))
+  })
+
+  it('moves drop-offs onto the cached roads', () => {
+    const d = exampleWithRoads(parseRoads(roads)).elements.find((e) => e.kind === 'dropoff')!
+    expect(d.roadId).toBe('s1')
+    expect(d.points[0].y).toBeCloseTo(0)
   })
 })

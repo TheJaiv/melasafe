@@ -1,9 +1,11 @@
 // The one-click demo venue (pure parts, tested).
-import { exampleTemple } from '../shared/examples'
+import { pushkarTemple } from '../shared/examples'
 import type { Layout, RoadNetwork } from '../shared/types'
+import { nearestRoadPoint } from './editor/editorModel'
 
-/** Cached OpenStreetMap roads for the example (written by task A06), if that file exists. */
-export const EXAMPLE_ROADS_URL = '/venues/example.roads.json'
+/** Cached OpenStreetMap roads for the Pushkar demo (task B08a), if that file exists. Named for the place,
+ * so roads cached for another venue are never laid over this one. */
+export const EXAMPLE_ROADS_URL = '/venues/pushkar.roads.json'
 
 /** A usable road network, or null. Dev servers answer a missing file with the HTML page, so check the shape. */
 export function parseRoads(data: unknown): RoadNetwork | null {
@@ -16,8 +18,15 @@ export function parseRoads(data: unknown): RoadNetwork | null {
   return okSeg && okNode ? (r as RoadNetwork) : null
 }
 
+/** The demo venue, with cached roads when given; drop-offs are snapped onto those roads. */
 export function exampleWithRoads(roads: RoadNetwork | null): Layout {
-  return roads ? { ...exampleTemple, roads } : exampleTemple
+  if (!roads) return pushkarTemple
+  const elements = pushkarTemple.elements.map((e) => {
+    if (e.kind !== 'dropoff' || !e.points.length) return e
+    const snap = nearestRoadPoint(e.points[0], roads)
+    return snap ? { ...e, points: [snap.p], roadId: snap.roadId } : e
+  })
+  return { ...pushkarTemple, roads, elements }
 }
 
 export async function fetchExampleRoads(timeoutMs = 3000): Promise<RoadNetwork | null> {

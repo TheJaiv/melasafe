@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Layout } from '../shared/types'
 import { exampleWithRoads, fetchExampleRoads } from './exampleVenue'
 
-/** One click: load the example temple and its evening rush, then run it. For the demo and for judges. */
+/** One click: load the Brahma Temple at Pushkar and its Kartik Purnima morning, then run it. For the demo and for judges. */
 export function ExampleButton({ onLoad }: { onLoad: (layout: Layout) => void }) {
   const [loading, setLoading] = useState(false)
   return (
@@ -20,7 +20,7 @@ export function ExampleButton({ onLoad }: { onLoad: (layout: Layout) => void }) 
       >
         {loading ? 'Opening the demo' : 'Open the temple demo'}
       </button>
-      <p className="muted small">A ready-made temple with an evening aarti rush. Replaces what is drawn now.</p>
+      <p className="muted small">Brahma Temple, Pushkar Mela, on Kartik Purnima morning (estimated crowd). Replaces what is drawn now.</p>
     </div>
   )
 }

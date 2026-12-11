@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { exampleTemple } from '../../shared/examples'
+import { pushkarTemple } from '../../shared/examples'
 import type { ElementKind, LatLng, Layout, LayoutElement, Vec2 } from '../../shared/types'
 import { draftIsFull, finishShape, loadLayout, moveElement, saveLayout } from './editorModel'
 
@@ -16,7 +16,7 @@ function dedupe(points: Vec2[]): Vec2[] {
 export function useEditor() {
   const [layout, setLayout] = useState<Layout>(() => {
     const s = storage()
-    return (s && loadLayout(s)) || exampleTemple
+    return (s && loadLayout(s)) || pushkarTemple
   })
   const [tool, setToolState] = useState<ElementKind | null>(null)
   const [draft, setDraft] = useState<Vec2[]>([])
