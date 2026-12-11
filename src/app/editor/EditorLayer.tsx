@@ -6,13 +6,13 @@ import { useMap } from '../MapView'
 import { draftToFeatures, hitTest, layoutToFeatures } from './editorModel'
 import type { Editor } from './useEditor'
 
-const LAYOUT_SRC = 'layout'
+export const LAYOUT_SRC = 'layout'
 const DRAFT_SRC = 'layout-draft'
 const TAP_PX = 14 // how close a tap must be to pick an element
 
 type SetData = { setData(d: unknown): void }
 
-function addLayers(map: MapLibreMap) {
+export function addLayers(map: MapLibreMap) {
   const empty = { type: 'FeatureCollection', features: [] } as const
   map.addSource(LAYOUT_SRC, { type: 'geojson', data: empty })
   map.addSource(DRAFT_SRC, { type: 'geojson', data: empty })

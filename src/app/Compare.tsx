@@ -1,0 +1,87 @@
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { useEffect, useRef, useState } from 'react'
+import type { Layout, SimResult } from '../shared/types'
+import { addLayers, LAYOUT_SRC } from './editor/EditorLayer'
+import { layoutToFeatures } from './editor/editorModel'
+import { MapView, useMap } from './MapView'
+import { endOf, PlaybackCanvas, usePlaybackClock } from './PlaybackLayer'
+
+type SetData = { setData(d: unknown): void }
+
+/** Shows a layout on the map, read only, with one element outlined (the one the fix changes). */
+function LayoutLayer({ layout, highlightId }: { layout: Layout; highlightId?: string }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!map) return
+    if (!map.getSource(LAYOUT_SRC)) addLayers(map)
+    ;(map.getSource(LAYOUT_SRC) as unknown as SetData | undefined)?.setData(layoutToFeatures(layout, highlightId ?? null))
+  }, [map, layout, highlightId])
+  return null
+}
+
+function Register({ onMap }: { onMap: (map: MapLibreMap | null) => void }) {
+  const map = useMap()
+  useEffect(() => {
+    onMap(map)
+    return () => onMap(null)
+  }, [map, onMap])
+  return null
+}
+
+export type Side = {
+  label: string
+  layout: Layout
+  result: SimResult
+  highlightId?: string
+}
+
+/** Before and after side by side (stacked on phones): synced cameras, one clock, each playing its run. */
+export function Compare({ before, after, plain }: { before: Side; after: Side; plain: boolean }) {
+  const end = Math.max(endOf(before.result), endOf(after.result))
+  const { t, timeline } = usePlaybackClock(end, after.result)
+  const [maps, setMaps] = useState<[MapLibreMap | null, MapLibreMap | null]>([null, null])
+  const onMap = useRef([(m: MapLibreMap | null) => setMaps((p) => [m, p[1]]), (m: MapLibreMap | null) => setMaps((p) => [p[0], m])]).current
+
+  // Moving either map moves the other to the same view.
+  useEffect(() => {
+    const [a, b] = maps
+    if (!a || !b) return
+    let syncing = false
+    const follow = (from: MapLibreMap, to: MapLibreMap) => () => {
+      if (syncing) return
+      syncing = true
+      to.jumpTo({
+        center: from.getCenter(),
+        zoom: from.getZoom(),
+        bearing: from.getBearing(),
+        pitch: from.getPitch(),
+      })
+      syncing = false
+    }
+    const ab = follow(a, b)
+    const ba = follow(b, a)
+    a.on('move', ab)
+    b.on('move', ba)
+    ab()
+    return () => {
+      a.off('move', ab)
+      b.off('move', ba)
+    }
+  }, [maps])
+
+  return (
+    <div className="compare">
+      {[before, after].map((side, i) => (
+        <section key={i} className="compare-pane" aria-label={side.label}>
+          <MapView origin={side.layout.origin} walkArea={side.layout.walkArea} plain={plain}>
+            <Register onMap={onMap[i]} />
+            <LayoutLayer layout={side.layout} highlightId={side.highlightId} />
+            <PlaybackCanvas result={side.result} layout={side.layout} t={t} />
+          </MapView>
+          <p className="compare-label small">{side.label}</p>
+        </section>
+      ))}
+      {timeline}
+    </div>
+  )
+}

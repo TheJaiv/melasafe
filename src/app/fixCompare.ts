@@ -1,0 +1,117 @@
+// Fix it wording and the "is it really safer?" rule (pure, tested). AI or search proposes, the full
+// simulation verifies: a fix is only called safer when the full run of it passes this rule.
+import type { Metrics } from '../shared/types'
+import { score } from '../sim/score'
+
+const MAX_PER_M2 = 8 // the simulation never packs more than this into a square metre
+
+/** A fix counts as safer when peak crowding or time at crush risk falls by `minDrop` or more,
+ * and everyone does not take more than `maxClearRise` longer to clear. */
+export type SaferRule = { minDrop: number; maxClearRise: number }
+export const SAFER_RULE: SaferRule = { minDrop: 0.1, maxClearRise: 0.1 }
+
+export type Verdict = { kind: 'safer' | 'small' | 'worse'; text: string }
+
+const fell = (before: number, after: number, by: number) => before > 0 && after <= before * (1 - by) + 1e-9
+
+export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER_RULE): Verdict {
+  const pct = Math.round(rule.minDrop * 100)
+  if (score(after) >= score(before))
+    return {
+      kind: 'worse',
+      text: 'Not safer: in the full run this layout did no better than yours.',
+    }
+  const slower = after.timeToClearMin > before.timeToClearMin * (1 + rule.maxClearRise)
+  if (slower)
+    return {
+      kind: 'small',
+      text: `Some gain, but people take more than ${Math.round(rule.maxClearRise * 100)}% longer to clear, so it is not marked safer.`,
+    }
+  if (fell(before.peakDensity, after.peakDensity, rule.minDrop) || fell(before.minutesAboveDanger, after.minutesAboveDanger, rule.minDrop))
+    return {
+      kind: 'safer',
+      text: `Safer: checked with a full run, crowding or time at crush risk falls by ${pct}% or more.`,
+    }
+  const stuck = after.peakDensity >= MAX_PER_M2 - 0.05
+  return {
+    kind: 'small',
+    text: stuck
+      ? `Small gain only. The worst spot is still packed full, so this change is not enough on its own.`
+      : `Small gain only: neither crowding nor time at crush risk falls by ${pct}%.`,
+  }
+}
+
+export type MetricChange = {
+  label: string
+  text: string
+  direction: 'better' | 'worse' | 'same'
+}
+
+type Row = {
+  label: string
+  value: (m: Metrics) => number
+  format: (v: number) => string
+  unit: string
+  same: number
+}
+
+const ROWS: Row[] = [
+  {
+    label: 'Peak crowding',
+    value: (m) => m.peakDensity,
+    format: (v) => v.toFixed(1),
+    unit: 'people/m²',
+    same: 0.05,
+  },
+  {
+    label: 'Time at crush risk',
+    value: (m) => m.minutesAboveDanger,
+    format: (v) => String(Math.round(v)),
+    unit: 'min',
+    same: 0.5,
+  },
+  {
+    label: 'Longest car queue',
+    value: (m) => m.maxJamLengthM,
+    format: (v) => String(Math.round(v)),
+    unit: 'm',
+    same: 1,
+  },
+  {
+    label: 'Average car delay',
+    value: (m) => m.avgCarDelayMin,
+    format: (v) => v.toFixed(1),
+    unit: 'min',
+    same: 0.05,
+  },
+  {
+    label: 'Time to clear',
+    value: (m) => m.timeToClearMin,
+    format: (v) => String(Math.round(v)),
+    unit: 'min',
+    same: 0.5,
+  },
+]
+
+/** "peak 6.0 to 2.8 people/m²" style lines; lower is better for every number. */
+export function metricChanges(before: Metrics, after: Metrics): MetricChange[] {
+  return ROWS.map((r) => {
+    const a = r.value(before)
+    const b = r.value(after)
+    const direction = Math.abs(b - a) < r.same ? 'same' : b < a ? 'better' : 'worse'
+    return {
+      label: r.label,
+      text: `${r.format(a)} to ${r.format(b)} ${r.unit}`,
+      direction,
+    }
+  })
+}
+
+/** Score change in words, for the list of fixes (lower score is safer). */
+export function scoreChange(before: number, after: number): string {
+  if (before <= 0 || Math.abs(after - before) < 1e-9) return 'no change'
+  const pct = ((before - after) / before) * 100
+  const word = pct > 0 ? 'lower' : 'higher'
+  const size = Math.abs(pct)
+  return size < 1 ? `under 1% ${word}` : `${Math.round(size)}% ${word}`
+}

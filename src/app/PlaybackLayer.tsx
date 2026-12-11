@@ -8,23 +8,17 @@ import { Timeline } from './Timeline'
 
 const PERSON_M = 0.45 // drawn size of a person in metres (kept between 1.2 and 4 px)
 
-/** Plays a SimResult over the map: a canvas for people, cars and road load, plus the timeline. */
-export function Playback({ result, layout }: { result: SimResult; layout: Layout }) {
-  const map = useMap()
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const frames = result.frames
-  const endSec = frames.length ? frames[frames.length - 1].tSec : 0
+/** Playback clock: time in sim seconds, play/pause and speed. Starts again whenever `restartOn` changes. */
+export function usePlaybackClock(endSec: number, restartOn: unknown) {
   const [t, setT] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState<number>(4)
 
-  // New result: start again from the beginning.
   useEffect(() => {
     setT(0)
     setPlaying(true)
-  }, [result])
+  }, [restartOn])
 
-  // Clock.
   useEffect(() => {
     if (!playing) return
     let last = performance.now()
@@ -40,6 +34,46 @@ export function Playback({ result, layout }: { result: SimResult; layout: Layout
     })
     return () => cancelAnimationFrame(raf)
   }, [playing, speed, endSec])
+
+  const timeline = (
+    <Timeline
+      t={t}
+      endSec={endSec}
+      playing={playing}
+      speed={speed}
+      onPlay={() => {
+        if (t >= endSec) setT(0)
+        setPlaying(true)
+      }}
+      onPause={() => setPlaying(false)}
+      onSpeed={setSpeed}
+      onSeek={(v) => {
+        setPlaying(false)
+        setT(v)
+      }}
+    />
+  )
+  return { t, timeline }
+}
+
+export const endOf = (result: SimResult) => (result.frames.length ? result.frames[result.frames.length - 1].tSec : 0)
+
+/** Plays a SimResult over the map: a canvas for people, cars and road load, plus the timeline. */
+export function Playback({ result, layout }: { result: SimResult; layout: Layout }) {
+  const { t, timeline } = usePlaybackClock(endOf(result), result)
+  return (
+    <>
+      <PlaybackCanvas result={result} layout={layout} t={t} />
+      {timeline}
+    </>
+  )
+}
+
+/** Draws one run at time `t` on a canvas over the map from useMap(). */
+export function PlaybackCanvas({ result, layout, t }: { result: SimResult; layout: Layout; t: number }) {
+  const map = useMap()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const frames = result.frames
 
   // Draw now, and again whenever the map moves.
   const drawRef = useRef<() => void>(() => {})
@@ -129,25 +163,5 @@ export function Playback({ result, layout }: { result: SimResult; layout: Layout
     }
   }, [map])
 
-  return (
-    <>
-      <canvas ref={canvas} className="playback-canvas" aria-hidden="true" />
-      <Timeline
-        t={t}
-        endSec={endSec}
-        playing={playing}
-        speed={speed}
-        onPlay={() => {
-          if (t >= endSec) setT(0)
-          setPlaying(true)
-        }}
-        onPause={() => setPlaying(false)}
-        onSpeed={setSpeed}
-        onSeek={(v) => {
-          setPlaying(false)
-          setT(v)
-        }}
-      />
-    </>
-  )
+  return <canvas ref={canvas} className="playback-canvas" aria-hidden="true" />
 }

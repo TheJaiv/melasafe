@@ -119,3 +119,31 @@ button { font: inherit; color: inherit; }
 /* Plan view note (made-up venues, real map hidden) */
 .map-note { position: absolute; top: 10px; left: 10px; right: 56px; z-index: 2; margin: 0; padding: 6px 10px; background: #fff; border: 1px solid #e2e2dc; border-radius: 4px; max-width: 420px; }
 .link-button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* Fix it and compare (B09) */
+.fix-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.fix-item { border: 1px solid #e2e2dc; border-radius: 4px; padding: 8px 10px; background: #fff; }
+.fix-open { border-color: #1a1a1a; }
+.fix-desc { margin: 0 0 2px; font-weight: 600; }
+.fix-item .muted.small { margin: 0 0 6px; }
+.fix-check { margin-top: 6px; }
+.verdict { margin: 0 0 6px; padding: 4px 0 4px 8px; border-left: 4px solid #999; }
+.verdict-safer { border-left-color: #2e8540; }
+.verdict-small { border-left-color: #e8a400; }
+.verdict-worse { border-left-color: #d0021b; }
+.changes { list-style: none; padding: 0; margin: 0 0 8px; font-size: 14px; display: grid; gap: 2px; }
+.change { font-size: 13px; color: #555; }
+.change-better { color: #1f6b40; }
+.change-worse { color: #a12020; }
+.compare { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: #c9c9c2; }
+.compare-pane { position: relative; overflow: hidden; background: #eeeee8; }
+.compare-pane .map-note { display: none; }
+.compare-label {
+  position: absolute; top: 10px; left: 10px; right: 50px; z-index: 2; margin: 0; padding: 4px 8px;
+  background: #fff; border: 1px solid #e2e2dc; border-radius: 4px; width: fit-content; max-width: calc(100% - 60px);
+}
+.compare .timeline { z-index: 3; }
+@media (max-width: 720px) {
+  .compare { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  .map-area:has(> .compare) { height: 92vh; }
+}
