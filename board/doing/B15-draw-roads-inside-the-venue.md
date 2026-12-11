@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: none
 - Files: src/app/editor/editorModel.ts, src/app/editor/EditorPanel.tsx, src/app/editor/EditorLayer.tsx, src/app/editor/useEditor.ts, src/app/editor/editorModel.test.ts
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 00:55 IST (B16 waits on A18)
 
 ## Goal
 
