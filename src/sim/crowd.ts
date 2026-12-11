@@ -365,9 +365,11 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       changeCount(crowd, w, h, to, 1)
       if (!grid.gateFlow.has(here)) gatePass[to]--
       crowd.cell[i] = to
-      if (crowd.state[i] === WALKING_IN && !crowd.seesSpot[i] && field[to] < SEES_TARGET_M) {
+      if (crowd.state[i] === WALKING_IN && field[to] < SEES_TARGET_M) {
+        // Checked on every new cell, not just until first seen: someone nudged to the far side
+        // of a wall must stop walking straight at their spot, or they press on the wall for ever.
         const sightLine = lineCells(grid, { x: nx, y: ny }, cellCentre(grid, crowd.spot[i]))
-        if (sightLine.every((c) => field[c] !== Infinity)) crowd.seesSpot[i] = 1
+        crowd.seesSpot[i] = sightLine.every((c) => field[c] !== Infinity) ? 1 : 0
       }
     }
   }

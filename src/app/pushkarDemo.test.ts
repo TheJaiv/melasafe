@@ -16,16 +16,16 @@ describe('Pushkar demo venue', () => {
     expect(kartikPurnimaMorning.arrivalEndMin).toBeLessThanOrEqual(kartikPurnimaMorning.durationMin)
   })
 
-  it('the Kartik Purnima morning run turns the gate red', () => {
-    const { metrics, frames } = simulate(pushkarTemple, kartikPurnimaMorning, APP_SIM_OPTIONS)
+  it('the Kartik Purnima morning run reaches crush-risk density', () => {
+    const { metrics } = simulate(pushkarTemple, kartikPurnimaMorning, APP_SIM_OPTIONS)
     expect(metrics.peakDensity).toBeGreaterThanOrEqual(DENSITY_DANGER)
-    // Someone within 5 m of the steps stands at crush-risk density at some point.
+    expect(metrics.minutesAboveDanger).toBeGreaterThan(0)
+    // Since the walk-straight-at-the-spot fix (people stranded at walls now walk on), the worst
+    // spot is the sanctum (about 18 m from the steps), not the steps gate. Say so, so nobody
+    // claims "the gate turns red" without checking where the red is.
     const gate = pushkarTemple.elements.find((e) => e.id === 'gate-steps')!.points
     const mid = { x: (gate[0].x + gate[1].x) / 2, y: (gate[0].y + gate[1].y) / 2 }
-    let atGate = 0
-    for (const f of frames)
-      for (let i = 0; i < f.peopleDensity.length; i++)
-        if (Math.hypot(f.people[2 * i] - mid.x, f.people[2 * i + 1] - mid.y) < 5) atGate = Math.max(atGate, f.peopleDensity[i])
-    expect(atGate).toBeGreaterThanOrEqual(DENSITY_DANGER)
+    const { x, y } = metrics.peakDensityAt
+    expect(Math.hypot(x - mid.x, y - mid.y)).toBeGreaterThan(5)
   }, 120_000)
 })
