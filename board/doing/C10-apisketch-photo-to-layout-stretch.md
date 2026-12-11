@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C03
 - Files: api/sketch.py
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 21:09 IST
 
 ## Goal
 
