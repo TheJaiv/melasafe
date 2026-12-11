@@ -11,6 +11,31 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- 2026-12-12 00:10 - **Target 9/10 (Jaiv): "we need a 10/10 or atleadt 9/10".** An outside review (fresh agent, read the repo and ran the live demos) scored us about 6.3/10 on the judging weights, credibility 2.5/10, Best Use of Adaption 4/10. Its points, in short: numbers nobody can check, hidden constants, peak stuck at the model's ceiling, fixes that are building work, roads that only load for cached venues, training rows built on the bug A20 fixed, and AI endpoints anyone can use to spend our credits. Jaiv: "fix all of them". The plan:
+  1. **Credibility:** constants become inputs (A21), ranges instead of one number (A22), validation against lab data (A24), a back-test on a real past crush (D03), and "How we got this" on every number (B19).
+  2. **Things organisers can do:** staggered arrivals (A19), entry metering, holding areas, road closure with shuttles (A23), with the safe limit as the headline (A14).
+  3. **The day itself:** an event-day control room (D04).
+  4. **Any place works:** roads from the map's own tiles (B20).
+  5. **Adaption:** rows rebuilt on the fixed engine, using the invented details (C05c). C07 trains on simulator-verified preference pairs (chosen = the simulator's best fix, rejected = a worse fix it scored for the same venue), with DPO if AutoScientist offers it, otherwise SFT. C08 compares, on held-out venues, the base model, our model, gemma-4-31b-it, the rule "widen the narrowest gate" and the full search, on fix success rate and on simulations needed (the advisor picks the top 3 to check instead of about 20).
+  6. **Front page and three steps (B18),** the flow concept Jaiv approved.
+- 2026-12-12 00:10 - **Urgent, before anything else in lane C:** C14 (cap the AI endpoints) and C05c (rows on the fixed engine). C06 must not spend credits until C05c is done.
+- 2026-12-12 00:10 - **Priority until Sat 18:00** (replaces the 22:45 priority):
+  - Lane A: finish A16 (keep banners simple: straight, left or right, nothing cleverer), then A20, A21, A14, A22, A19, A23, A18, A17.
+  - Lane B: finish B14 and B16, then B18, B19, B20, then B11.
+  - Lane C: C14, C05c, then C06 (estimate shown to Jaiv first), C07, C08; A24 while jobs run.
+  - Lane D (new, the fourth teammate's agent): D03, D04, then D02 and D01. If nobody runs lane D, lane C takes D03 and lane B takes D04 after B20.
+- 2026-12-12 00:10 - **Cuts:**
+  - C09 becomes an offline evaluation only, unless Adaption can host our fine-tuned model behind one API call.
+  - No new languages beyond Hindi and English.
+  - Demo cards: keep three (back-test, Pushkar, Shanti Vihar); hide the rest.
+  - No visual restyle until B18 and B19 are done (Jaiv may restyle after).
+- 2026-12-12 00:10 - **Demo story** (replaces the 22:45 one):
+  1. The back-test: the tool flags where a real crush happened.
+  2. Pushkar: the plan, its ranges, and an on-the-day fix that the full run marks Safer.
+  3. The event-day control room.
+  4. It works small too: the Shanti Vihar print pack.
+  5. The Adaption comparison table.
+- 2026-12-12 00:10 - **Honesty rules:** every number on screen shows its range or its arithmetic. Assumptions are labelled. The back-test is "an approximate reconstruction from public reports", and we never claim we would have prevented anything.
 - 2026-12-11 22:45 - **Product focus: the event plan (Jaiv).** Jaiv rated the app 2/10 on real-world use: "how would a real user use it or how is it helpful irl ... looks like just a show off with no use". Jaiv's own case is the test: "i have an event at my society soon ... i would like to know where should i tell people to park in society where should i put banner to tell path where baricates and all". So the main output becomes an `EventPlan` (new types in `src/shared/types.ts`): how many people the place holds, where cars park and how many will not fit, where banners go and which way each arrow points, where barricades and volunteers go, and a timeline. All of it is printable and shareable on WhatsApp. The simulation stays the engine; the animation becomes "See the crowd". New tasks: A14 to A18, B14 to B17, C11 to C13.
 - 2026-12-11 22:45 - **Priority until Sat 14:00** (overrides the lowest-number rule): lane A does A14, A15, A16, A17, A18, then A06a and A13. Lane B finishes B05a, then does B16 (start with the fixture), B15, B14, B17, then B11 and B08a. Lane C keeps the training chain C05b to C09 moving (the Adaption prize), and while jobs run does C13 first (everyone tests on it), then C11 and C12.
 - 2026-12-11 22:45 - **Demo story (Jaiv):** no interviews with outside users ("leave the real opnion as it is not possible"). Instead, a full demo: a society secretary plans a New Year evening at the made-up Shanti Vihar society. Upload the plan, line it up, run, get the event plan, print banners, share the WhatsApp message. Pushkar follows as proof the same tool scales to a mela.

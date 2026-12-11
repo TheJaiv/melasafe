@@ -15,6 +15,7 @@ Work is split into three lanes, so agents rarely edit the same files. A lane bel
 | A | Simulation: crowd, traffic, score, Fix it, generator | `src/sim/`, `scripts/` |
 | B | App: map, editor, playback, score card, compare, plan panel | `src/app/`, `src/App.tsx`, `src/index.css`, `src/main.tsx`, `index.html`, `public/` |
 | C | AI, Adaption and status: advisor API, datasets, training, status page | `ai/`, `api/`, `src/status/`, `requirements.txt` |
+| D | Proof and the day itself: back-test, event-day control room, validation page data, deck and video | `src/live/`, `api/live.py`, `src/shared/backtest.ts`, `docs/` |
 
 **Shared files** are `src/shared/`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig*.json`, `AGENTS.md` and `board/README.md`. Change them only when your task says so. Keep each change small, and push it within 5 minutes so other agents build against it quickly. Never rename or remove a field in `src/shared/types.ts`. Add new fields as optional.
 

@@ -35,6 +35,9 @@ export interface LayoutElement {
   role?: GateRole
   /** parking only: number of cars. */
   capacity?: number
+  /** target only: people served per minute (darshan, ticket check). When set, people queue to get in
+   * instead of everyone entering at once (task A21). */
+  throughputPerMin?: number
   /** dropoff only: id of the RoadSegment it sits on. */
   roadId?: string
   label?: string
@@ -98,6 +101,8 @@ export interface Scenario {
   seed: number
   /** Local clock time the run starts, "HH:MM" 24-hour, e.g. "19:00". Used only to show plan times. */
   startClock?: string
+  /** Share of cars that drop people off and leave instead of parking, 0 to 1. Default 0.6 (task A21). */
+  dropoffShare?: number
 }
 
 // ---------------------------------------------------------------- results
@@ -295,4 +300,18 @@ export interface EventPlan {
   barricades: PlanBarricade[]
   posts: PlanPost[]
   timeline: PlanTimeItem[]
+  /** Spread over several runs (task A22). Absent until computed. */
+  range?: RunRange
+}
+
+/** How much the answer moves across seeds and a +-20% crowd (task A22). Show this, not one exact number. */
+export interface RunRange {
+  runs: number
+  /** Runs with at least 1 minute at or above DENSITY_DANGER somewhere. */
+  crushRuns: number
+  minutesAboveDanger: { min: number; max: number }
+  maxJamLengthM: { min: number; max: number }
+  timeToClearMin: { min: number; max: number }
+  /** Some run hit the model's density ceiling: show "8 or more (model limit)", never "8.0". */
+  peakAtCap: boolean
 }
