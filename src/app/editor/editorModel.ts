@@ -1,6 +1,6 @@
 // Pure editor logic (no React, no MapLibre) so it runs in Node tests.
 import { toLatLng } from '../../shared/geo'
-import type { ElementKind, GateRole, Layout, LayoutElement, RoadNetwork, Vec2 } from '../../shared/types'
+import type { ElementKind, GateRole, Layout, LayoutElement, RoadNetwork, Vec2, RoadNode, RoadSegment } from '../../shared/types'
 
 export const KIND_INFO: Record<ElementKind, { label: string; shape: 'line' | 'polygon' | 'point'; hint: string }> = {
   gate: { label: 'Gate', shape: 'line', hint: 'Tap both sides of the opening.' },
@@ -15,6 +15,18 @@ export const KIND_INFO: Record<ElementKind, { label: string; shape: 'line' | 'po
 
 export const KINDS = Object.keys(KIND_INFO) as ElementKind[]
 
+/** Drawing tools: every element kind, plus roads inside the venue (B15). */
+export type Tool = ElementKind | 'road'
+export const TOOL_INFO: Record<Tool, { label: string; shape: 'line' | 'polygon' | 'point'; hint: string }> = {
+  ...KIND_INFO,
+  road: {
+    label: 'Road inside',
+    shape: 'line',
+    hint: 'Tap along a road the map is missing, then Done. Its ends join the roads they touch.',
+  },
+}
+export const isDrawnRoad = (id: string) => id.startsWith('drawn-road-')
+
 /** How each gate use is drawn on the map (colour, plus a dashed line for exits so it does not rely on colour alone) and explained in the legend. */
 export const GATE_STYLE: Record<GateRole, { label: string; meaning: string; color: string; dashed: boolean }> = {
   entry: { label: 'Entry gate', meaning: 'People walk in here only.', color: '#6b4c9a', dashed: false },
@@ -25,12 +37,12 @@ export const GATE_STYLE: Record<GateRole, { label: string; meaning: string; colo
 const MIN_POINTS = { line: 2, polygon: 3, point: 1 }
 
 /** True once the draft has as many points as this kind can take (gates and points finish by themselves). */
-export function draftIsFull(kind: ElementKind, count: number): boolean {
-  return (kind === 'gate' && count >= 2) || (KIND_INFO[kind].shape === 'point' && count >= 1)
+export function draftIsFull(kind: Tool, count: number): boolean {
+  return (kind === 'gate' && count >= 2) || (TOOL_INFO[kind].shape === 'point' && count >= 1)
 }
 
-export function canFinish(kind: ElementKind, count: number): boolean {
-  return count >= MIN_POINTS[KIND_INFO[kind].shape]
+export function canFinish(kind: Tool, count: number): boolean {
+  return count >= MIN_POINTS[TOOL_INFO[kind].shape]
 }
 
 function uniqueId(kind: ElementKind, existing: { id: string }[]): string {
@@ -207,15 +219,30 @@ export function layoutToFeatures(layout: Layout, selectedId: string | null) {
           : { type: 'LineString', coordinates: coords }
     features.push({
       type: 'Feature',
-      properties: { id: el.id, kind: el.kind, selected: el.id === selectedId, label: el.label ?? '', role: el.kind === 'gate' ? (el.role ?? 'both') : '' },
+      properties: {
+        id: el.id,
+        kind: el.kind,
+        selected: el.id === selectedId,
+        label: el.label ?? '',
+        role: el.kind === 'gate' ? (el.role ?? 'both') : '',
+      },
       geometry,
+    })
+  }
+  // Roads the user drew inside the venue (B15), so they can be seen, picked and deleted.
+  for (const seg of layout.roads.segments) {
+    if (!isDrawnRoad(seg.id) || seg.points.length < 2) continue
+    features.push({
+      type: 'Feature',
+      properties: { id: seg.id, kind: 'road' as ElementKind, selected: seg.id === selectedId, label: seg.name ?? '', role: '' },
+      geometry: { type: 'LineString', coordinates: seg.points.map(ll) },
     })
   }
   return { type: 'FeatureCollection' as const, features }
 }
 
 /** Draft points and the line joining them, for the shape being drawn. */
-export function draftToFeatures(layout: Layout, kind: ElementKind | null, points: Vec2[]) {
+export function draftToFeatures(layout: Layout, kind: Tool | null, points: Vec2[]) {
   const ll = (v: Vec2): [number, number] => {
     const p = toLatLng(v, layout.origin)
     return [p.lng, p.lat]
@@ -227,8 +254,113 @@ export function draftToFeatures(layout: Layout, kind: ElementKind | null, points
     geometry: { type: 'Point', coordinates: c },
   }))
   if (kind && coords.length >= 2) {
-    const line = KIND_INFO[kind].shape === 'polygon' ? [...coords, coords[0]] : coords
+    const line = TOOL_INFO[kind].shape === 'polygon' ? [...coords, coords[0]] : coords
     features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } })
   }
   return { type: 'FeatureCollection' as const, features }
+}
+
+// ---------------------------------------------------------------- drawn roads (B15)
+
+const NODE_SNAP_M = 10 // an end this close to a node joins it
+const SPLIT_SNAP_M = 8 // an end this close to a road splits it there
+const round1 = (v: number) => Math.round(v * 10) / 10
+
+function freeId(prefix: string, taken: Set<string>): string {
+  let n = 1
+  while (taken.has(`${prefix}${n}`)) n++
+  const id = `${prefix}${n}`
+  taken.add(id)
+  return id
+}
+
+/** Split a polyline at the point nearest `p`; returns both halves, each including the split point. */
+function splitPolyline(points: Vec2[], p: Vec2): [Vec2[], Vec2[]] {
+  let best = { i: 0, d: Infinity }
+  for (let i = 0; i + 1 < points.length; i++) {
+    const d = dist(p, closestOnSegment(p, points[i], points[i + 1]))
+    if (d < best.d) best = { i, d }
+  }
+  return [
+    [...points.slice(0, best.i + 1), p],
+    [p, ...points.slice(best.i + 1)],
+  ]
+}
+
+/** Add a road the user drew (inside a society or campus, where maps often have none). Ends join
+ * a node within 10 m, or split a road within 8 m, or get a new node. Service road, 1 lane. */
+export function addRoad(layout: Layout, points: Vec2[], opts: { name?: string; oneway?: boolean } = {}): Layout {
+  if (points.length < 2) return layout
+  const nodes = [...layout.roads.nodes]
+  let segments = [...layout.roads.segments]
+  let elements = layout.elements
+  const nodeIds = new Set(nodes.map((n) => n.id))
+  const segIds = new Set(segments.map((s) => s.id))
+
+  const attach = (p: Vec2): { id: string; p: Vec2 } => {
+    let near: RoadNode | null = null
+    for (const n of nodes) if (dist(n.p, p) <= NODE_SNAP_M && (!near || dist(n.p, p) < dist(near.p, p))) near = n
+    if (near) return { id: near.id, p: near.p }
+
+    const snap = nearestRoadPoint(p, { nodes, segments })
+    if (snap && dist(snap.p, p) <= SPLIT_SNAP_M) {
+      const at = { x: round1(snap.p.x), y: round1(snap.p.y) }
+      const seg = segments.find((s) => s.id === snap.roadId)!
+      const id = freeId('drawn-n', nodeIds)
+      nodes.push({ id, p: at })
+      const [a, b] = splitPolyline(seg.points, at)
+      const first = { ...seg, id: freeId(`${seg.id}-`, segIds), to: id, points: a }
+      const second = { ...seg, id: freeId(`${seg.id}-`, segIds), from: id, points: b }
+      const i = segments.indexOf(seg)
+      segments = [...segments.slice(0, i), first, second, ...segments.slice(i + 1)]
+      // Drop-offs on the old road move to whichever half they stand on.
+      elements = elements.map((e) => {
+        if (e.kind !== 'dropoff' || e.roadId !== seg.id || !e.points[0]) return e
+        const near = nearestRoadPoint(e.points[0], { nodes: [], segments: [first, second] })
+        return { ...e, roadId: near?.roadId ?? first.id }
+      })
+      return { id, p: at }
+    }
+
+    const id = freeId('drawn-n', nodeIds)
+    const at = { x: round1(p.x), y: round1(p.y) }
+    nodes.push({ id, p: at })
+    return { id, p: at }
+  }
+
+  const start = attach(points[0])
+  const end = attach(points[points.length - 1])
+  const road: RoadSegment = {
+    id: freeId('drawn-road-', segIds),
+    from: start.id,
+    to: end.id,
+    points: [start.p, ...points.slice(1, -1).map((p) => ({ x: round1(p.x), y: round1(p.y) })), end.p],
+    lanes: 1,
+    oneway: !!opts.oneway,
+    kind: 'service',
+    ...(opts.name ? { name: opts.name } : {}),
+  }
+  return { ...layout, elements, roads: { nodes, segments: [...segments, road] } }
+}
+
+/** Remove a road, and any drawn node that no road uses any more. Split roads stay split. */
+export function removeRoad(layout: Layout, segmentId: string): Layout {
+  const segments = layout.roads.segments.filter((s) => s.id !== segmentId)
+  if (segments.length === layout.roads.segments.length) return layout
+  const used = new Set(segments.flatMap((s) => [s.from, s.to]))
+  const nodes = layout.roads.nodes.filter((n) => used.has(n.id) || !n.id.startsWith('drawn-n'))
+  return { ...layout, roads: { nodes, segments } }
+}
+
+/** The drawn road nearest `p` within `toleranceM`, or null. */
+export function hitRoad(p: Vec2, layout: Layout, toleranceM: number): string | null {
+  let best: { id: string; d: number } | null = null
+  for (const seg of layout.roads.segments) {
+    if (!isDrawnRoad(seg.id)) continue
+    for (let i = 0; i + 1 < seg.points.length; i++) {
+      const d = dist(p, closestOnSegment(p, seg.points[i], seg.points[i + 1]))
+      if (d <= toleranceM && (!best || d < best.d)) best = { id: seg.id, d }
+    }
+  }
+  return best?.id ?? null
 }

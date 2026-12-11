@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { toLocal } from '../../shared/geo'
 import type { GateRole, Vec2 } from '../../shared/types'
 import { useMap } from '../MapView'
-import { draftToFeatures, GATE_STYLE, hitTest, layoutToFeatures } from './editorModel'
+import { draftToFeatures, GATE_STYLE, hitRoad, hitTest, layoutToFeatures } from './editorModel'
 import type { Editor } from './useEditor'
 
 export const LAYOUT_SRC = 'layout'
@@ -34,8 +34,13 @@ export function addLayers(map: MapLibreMap) {
     filter: ['all', ['!=', ['geometry-type'], 'Point'], ['!=', ['get', 'kind'], 'gate']] as never,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
-      'line-color': ['match', ['get', 'kind'], 'barrier', '#55554f', 'target', '#55554f', '#1a1a1a'],
-      'line-width': ['case', ['get', 'selected'], 6, ['match', ['get', 'kind'], 'wall', 4, 'barrier', 3, 1.5]],
+      'line-color': ['match', ['get', 'kind'], 'barrier', '#55554f', 'target', '#55554f', 'road', '#a3a39b', '#1a1a1a'],
+      'line-width': [
+        'case',
+        ['get', 'selected'],
+        ['match', ['get', 'kind'], 'road', 10, 6],
+        ['match', ['get', 'kind'], 'wall', 4, 'barrier', 3, 'road', 7, 1.5],
+      ],
     },
   })
   // Gates: one layer per use (entry, exit, both), since a dash pattern cannot depend on the feature.
@@ -112,7 +117,10 @@ export function EditorLayer({ editor, active }: { editor: Editor; active: boolea
       const { editor, active } = latest.current
       if (!active) return
       if (editor.tool) editor.addPoint(local(e))
-      else editor.select(hitTest(local(e), editor.layout.elements, tolerance()))
+      else {
+        const p = local(e)
+        editor.select(hitTest(p, editor.layout.elements, tolerance()) ?? hitRoad(p, editor.layout, tolerance()))
+      }
     }
     const onDblClick = (e: MapLayerMouseEvent) => {
       const { editor, active } = latest.current

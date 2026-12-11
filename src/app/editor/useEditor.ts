@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { pushkarTemple } from '../../shared/examples'
-import type { ElementKind, LatLng, Layout, LayoutElement, Vec2 } from '../../shared/types'
-import { draftIsFull, finishShape, loadLayout, moveElement, saveLayout } from './editorModel'
+import type { LatLng, Layout, LayoutElement, RoadSegment, Vec2 } from '../../shared/types'
+import { addRoad, draftIsFull, finishShape, isDrawnRoad, loadLayout, moveElement, removeRoad, saveLayout, type Tool } from './editorModel'
 
 function storage() {
   return typeof localStorage === 'undefined' ? null : localStorage
@@ -18,7 +18,7 @@ export function useEditor() {
     const s = storage()
     return (s && loadLayout(s)) || pushkarTemple
   })
-  const [tool, setToolState] = useState<ElementKind | null>(null)
+  const [tool, setToolState] = useState<Tool | null>(null)
   const [draft, setDraft] = useState<Vec2[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -27,20 +27,22 @@ export function useEditor() {
     if (s) saveLayout(s, layout)
   }, [layout])
 
-  const commit = useCallback(
-    (kind: ElementKind, points: Vec2[]) => {
-      setLayout((l) => {
-        const el = finishShape(kind, dedupe(points), l.elements, l.roads)
-        if (!el) return l
-        setSelectedId(el.id)
-        return { ...l, elements: [...l.elements, el] }
-      })
-      setDraft([])
-    },
-    [],
-  )
+  const commit = useCallback((kind: Tool, points: Vec2[]) => {
+    setLayout((l) => {
+      if (kind === 'road') {
+        const next = addRoad(l, dedupe(points))
+        if (next !== l) setSelectedId(next.roads.segments[next.roads.segments.length - 1].id)
+        return next
+      }
+      const el = finishShape(kind, dedupe(points), l.elements, l.roads)
+      if (!el) return l
+      setSelectedId(el.id)
+      return { ...l, elements: [...l.elements, el] }
+    })
+    setDraft([])
+  }, [])
 
-  const setTool = useCallback((kind: ElementKind | null) => {
+  const setTool = useCallback((kind: Tool | null) => {
     setToolState(kind)
     setDraft([])
     setSelectedId(null)
@@ -75,12 +77,16 @@ export function useEditor() {
     setLayout((l) => ({ ...l, elements: l.elements.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
   }, [])
 
+  const updateRoad = useCallback((id: string, patch: Partial<Pick<RoadSegment, 'name' | 'oneway'>>) => {
+    setLayout((l) => ({ ...l, roads: { ...l.roads, segments: l.roads.segments.map((r) => (r.id === id ? { ...r, ...patch } : r)) } }))
+  }, [])
+
   const move = useCallback((id: string, dx: number, dy: number) => {
     setLayout((l) => ({ ...l, elements: l.elements.map((e) => (e.id === id ? moveElement(e, dx, dy) : e)) }))
   }, [])
 
   const remove = useCallback((id: string) => {
-    setLayout((l) => ({ ...l, elements: l.elements.filter((e) => e.id !== id) }))
+    setLayout((l) => (isDrawnRoad(id) ? removeRoad(l, id) : { ...l, elements: l.elements.filter((e) => e.id !== id) }))
     setSelectedId(null)
   }, [])
 
@@ -92,7 +98,23 @@ export function useEditor() {
 
   const setOrigin = useCallback((origin: LatLng) => setLayout((l) => ({ ...l, origin })), [])
 
-  return { layout, tool, draft, selectedId, setTool, addPoint, finish, cancel, select: setSelectedId, update, move, remove, replaceLayout, setOrigin }
+  return {
+    layout,
+    tool,
+    draft,
+    selectedId,
+    setTool,
+    addPoint,
+    finish,
+    cancel,
+    select: setSelectedId,
+    update,
+    updateRoad,
+    move,
+    remove,
+    replaceLayout,
+    setOrigin,
+  }
 }
 
 export type Editor = ReturnType<typeof useEditor>

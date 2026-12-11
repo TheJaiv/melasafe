@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { pushkarTemple } from '../../shared/examples'
 import type { GateRole } from '../../shared/types'
-import { canFinish, KIND_INFO, KINDS, parseLayoutJson, serializeLayout } from './editorModel'
+import { canFinish, isDrawnRoad, KIND_INFO, KINDS, parseLayoutJson, serializeLayout, TOOL_INFO } from './editorModel'
 import type { Editor } from './useEditor'
 
 const ROLES: GateRole[] = ['entry', 'exit', 'both']
@@ -10,6 +10,7 @@ const ROLES: GateRole[] = ['entry', 'exit', 'both']
 export function EditorPanel({ editor }: { editor: Editor }) {
   const { layout, tool, draft, selectedId } = editor
   const selected = layout.elements.find((e) => e.id === selectedId) ?? null
+  const selectedRoad = selectedId && isDrawnRoad(selectedId) ? (layout.roads.segments.find((r) => r.id === selectedId) ?? null) : null
   const [message, setMessage] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -50,22 +51,43 @@ export function EditorPanel({ editor }: { editor: Editor }) {
   return (
     <div className="editor">
       <div className="tool-grid" role="toolbar" aria-label="Drawing tools">
-        <button type="button" className={tool === null ? 'tool tool-on' : 'tool'} aria-pressed={tool === null} onClick={() => editor.setTool(null)}>
+        <button
+          type="button"
+          className={tool === null ? 'tool tool-on' : 'tool'}
+          aria-pressed={tool === null}
+          onClick={() => editor.setTool(null)}
+        >
           Select / move
         </button>
         {KINDS.map((k) => (
-          <button type="button" key={k} className={tool === k ? 'tool tool-on' : 'tool'} aria-pressed={tool === k} onClick={() => editor.setTool(k)}>
+          <button
+            type="button"
+            key={k}
+            className={tool === k ? 'tool tool-on' : 'tool'}
+            aria-pressed={tool === k}
+            onClick={() => editor.setTool(k)}
+          >
             {KIND_INFO[k].label}
           </button>
         ))}
+        <button
+          type="button"
+          className={tool === 'road' ? 'tool tool-on' : 'tool'}
+          aria-pressed={tool === 'road'}
+          onClick={() => editor.setTool('road')}
+        >
+          {TOOL_INFO.road.label}
+        </button>
       </div>
 
       {tool && (
         <div className="editor-box">
           <p>
-            <strong>{KIND_INFO[tool].label}:</strong> {KIND_INFO[tool].hint}
+            <strong>{TOOL_INFO[tool].label}:</strong> {TOOL_INFO[tool].hint}
           </p>
-          <p className="muted small">Drag to move the map. {draft.length} point{draft.length === 1 ? '' : 's'} so far.</p>
+          <p className="muted small">
+            Drag to move the map. {draft.length} point{draft.length === 1 ? '' : 's'} so far.
+          </p>
           <div className="row">
             <button type="button" className="btn" disabled={!canFinish(tool, draft.length)} onClick={editor.finish}>
               Done
@@ -77,7 +99,32 @@ export function EditorPanel({ editor }: { editor: Editor }) {
         </div>
       )}
 
-      {!tool && !selected && <p className="muted small">Tap a shape on the map to change, move or delete it.</p>}
+      {!tool && selectedRoad && (
+        <div className="editor-box">
+          <p>
+            <strong>Road you drew</strong> <span className="muted small">({selectedRoad.id})</span>
+          </p>
+          <label className="field">
+            Name
+            <input
+              value={selectedRoad.name ?? ''}
+              onChange={(e) => editor.updateRoad(selectedRoad.id, { name: e.target.value || undefined })}
+            />
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={selectedRoad.oneway}
+              onChange={(e) => editor.updateRoad(selectedRoad.id, { oneway: e.target.checked })}
+            />{' '}
+            One-way, in the direction it was drawn
+          </label>
+          <button type="button" className="btn" onClick={() => editor.remove(selectedRoad.id)}>
+            Delete road
+          </button>
+        </div>
+      )}
+      {!tool && !selected && !selectedRoad && <p className="muted small">Tap a shape on the map to change, move or delete it.</p>}
 
       {!tool && selected && (
         <div className="editor-box">
@@ -114,7 +161,9 @@ export function EditorPanel({ editor }: { editor: Editor }) {
                   min={0.5}
                   step={0.5}
                   value={selected.width ?? ''}
-                  onChange={(e) => editor.update(selected.id, { width: e.target.value ? Math.max(0.5, Number(e.target.value)) : undefined })}
+                  onChange={(e) =>
+                    editor.update(selected.id, { width: e.target.value ? Math.max(0.5, Number(e.target.value)) : undefined })
+                  }
                 />
               </label>
             </>
@@ -132,7 +181,9 @@ export function EditorPanel({ editor }: { editor: Editor }) {
             </label>
           )}
           {selected.kind === 'dropoff' && (
-            <p className="muted small">{selected.roadId ? `On road ${selected.roadId}.` : 'Not on a road yet: roads load with the map data.'}</p>
+            <p className="muted small">
+              {selected.roadId ? `On road ${selected.roadId}.` : 'Not on a road yet: roads load with the map data.'}
+            </p>
           )}
           <button type="button" className="btn" onClick={() => editor.remove(selected.id)}>
             Delete
