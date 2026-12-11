@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { STEPS, Steps, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
-export function Shell({ map, panel }: { map?: ReactNode; panel?: (step: StepId) => ReactNode }) {
+export function Shell({ map, panel }: { map?: (step: StepId) => ReactNode; panel?: (step: StepId) => ReactNode }) {
   const [step, setStep] = useState<StepId>('place')
   const info = STEPS.find((s) => s.id === step)!
   return (
@@ -22,7 +22,7 @@ export function Shell({ map, panel }: { map?: ReactNode; panel?: (step: StepId) 
           <a href="/status">Build status</a>
         </footer>
       </aside>
-      <div className="map-area">{map ?? <div className="map-empty muted">Map goes here.</div>}</div>
+      <div className="map-area">{map?.(step) ?? <div className="map-empty muted">Map goes here.</div>}</div>
     </div>
   )
 }

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { EditorLayer } from './app/editor/EditorLayer'
+import { EditorPanel } from './app/editor/EditorPanel'
+import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
 import { PlaceSearch } from './app/PlaceSearch'
 import { Shell } from './app/Shell'
 import { exampleEveningRush, exampleTemple } from './shared/examples'
-import type { Layout } from './shared/types'
 import { simulate } from './sim'
 import { StatusPage } from './status/StatusPage'
 
@@ -13,12 +14,18 @@ export default function App() {
 }
 
 function Main() {
-  const [layout, setLayout] = useState<Layout>(exampleTemple)
+  const editor = useEditor()
+  const { layout } = editor
   return (
     <Shell
-      map={<MapView origin={layout.origin} walkArea={layout.walkArea} />}
+      map={(step) => (
+        <MapView origin={layout.origin} walkArea={layout.walkArea}>
+          <EditorLayer editor={editor} active={step === 'draw'} />
+        </MapView>
+      )}
       panel={(step) => {
-        if (step === 'place') return <PlaceSearch onPick={(p) => setLayout((l) => ({ ...l, origin: { lat: p.lat, lng: p.lng } }))} />
+        if (step === 'place') return <PlaceSearch onPick={(p) => editor.setOrigin({ lat: p.lat, lng: p.lng })} />
+        if (step === 'draw') return <EditorPanel editor={editor} />
         if (step === 'run') return <MockRun />
         return null
       }}
