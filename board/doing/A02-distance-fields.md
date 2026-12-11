@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A01
 - Files: src/sim/field.ts, src/sim/field.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent)
+- Started: 11 Dec 20:06 IST
 
 ## Goal
 
