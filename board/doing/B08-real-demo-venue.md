@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B07
 - Files: src/shared/examples.ts (shared), public/venues/*
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 21:35 IST
 
 ## Goal
 
