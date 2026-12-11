@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B09, C03
 - Files: src/app/PlanPanel.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 22:55 IST
 
 ## Goal
 
