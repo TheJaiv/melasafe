@@ -19,12 +19,18 @@
 
 ## Done when
 
-- [ ] tests: the 21st advise call from one IP in an hour gets the template; `AI_ENABLED=0` makes no Adaption call; a repeated body is served from cache
-- [ ] live check: two calls work, and the response says which model answered
-- [ ] `npm run check` passes
+- [x] tests: the 21st advise call from one IP in an hour gets the template; `AI_ENABLED=0` makes no Adaption call; a repeated body is served from cache (`ai/test_limits.py`, 10 tests, sketch's 6th call is a 429 too)
+- [x] live check: two calls work, and the response says which model answered (first `adaption:gemma-4-31b-it` in 5.9 s, the same body again from the cache in 0.6 s)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Sat 00:01: done. `ai/advisor/limits.py`: `ai_enabled()`, `client_ip()` (first x-forwarded-for), `Limiter` (sliding hour, per IP and per instance), `TTLCache`. Advise: cache first (identical body, 10 min, only real model answers are cached), then `AI_ENABLED=0` gives the template with `model: "template (AI paused)"`, then over the limit gives `model: "template (limit reached)"`. Sketch: 503 "paused" when off, 429 over 5 per IP per hour.
+- For lane B: the app can show those two model strings as they are; `modelLabel` passes unknown strings through.
+- H09 in board/HUMANS.md has the Vercel Firewall steps (Hobby allows one rate-limit rule, IP key, window up to 10 min). Not applied yet: that needs a human in the Vercel dashboard.
+
 ## Result
+
+/api/advise and /api/sketch are capped: kill switch, per-IP and per-instance hourly limits, and a 10-minute advise cache; live and tested.
