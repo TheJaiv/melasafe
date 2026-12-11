@@ -2,7 +2,8 @@
    Nothing here changes the desktop look; the only rule outside the phone block is the keyboard focus ring. */
 
 /* Keyboard focus: a dark ring set off from the control, so it also shows on the dark buttons. Only when
-   focus comes from the keyboard; mouse and touch clicks show nothing. */
+   focus comes from the keyboard; mouse and touch clicks show nothing. Text fields keep the browser's own ring
+   (they match :focus-visible on a click too, and the look there is not changed). */
 .btn:focus-visible,
 .tool:focus-visible,
 .step:focus-visible,
@@ -11,9 +12,7 @@
 .place-search button:focus-visible,
 .place-results button:focus-visible,
 a:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible {
+summary:focus-visible {
   outline: 2px solid #1a1a1a;
   outline-offset: 2px;
 }
