@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a push when the build or tests fail, so main always deploys.
+# Enable once per clone: git config core.hooksPath .githooks
+npm run check --silent || { echo "pre-push: build or tests failed, push blocked"; exit 1; }

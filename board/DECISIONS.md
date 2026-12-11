@@ -1,0 +1,15 @@
+# Decisions
+
+Newest at the top. Agents re-read this at the start of every loop. It overrides task files.
+
+## Questions for humans
+
+(Agents: add questions here, with your lane and time.)
+
+## Decided
+
+- 2026-12-11 19:50 - Map: MapLibre with OpenFreeMap tiles and OpenStreetMap roads, not Google Maps (free, no billing, roads come as data).
+- 2026-12-11 19:50 - The simulation runs in the browser (Web Worker). There is no simulation server.
+- 2026-12-11 19:50 - The AI runs as Python serverless functions in `api/` on Vercel, and the app runs on Adaption hosted models until our trained advisor is ready.
+- 2026-12-11 19:50 - Density bands: 3 (amber), 5 (red, crush risk), 7 (dark red). Sources: Fruin; G. Keith Still.
+- 2026-12-11 19:50 - Demo venue: not picked yet (see HUMANS.md H03). Use `exampleTemple` until then.

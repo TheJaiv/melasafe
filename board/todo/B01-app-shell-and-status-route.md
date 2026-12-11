@@ -1,0 +1,27 @@
+# B01 App shell and /status route
+
+- Lane: B (app)
+- Depends on: none
+- Files: src/App.tsx, src/app/Shell.tsx, src/app/Steps.tsx, src/index.css
+- Owner:
+- Started:
+
+## Goal
+
+The screen layout the whole app lives in, live on Vercel.
+
+## Interfaces
+
+- Produces: A left panel with the steps Place, Draw, Scenario, Run, Fix it, Plan, and a large map area on the right (stacked on phones). If `location.pathname === '/status'`, render `StatusPage` from `src/status/StatusPage.tsx` (lane C writes it; create a one-line placeholder if it does not exist yet). Add `vercel.json` with a rewrite of every path to `/index.html` except `/api/*`.
+
+## Done when
+
+- [ ] the live URL shows the shell (needs HUMANS.md H01 done; if not, check locally and note it)
+- [ ] `/status` shows the placeholder
+- [ ] `npm run check` passes
+
+## Handoff
+
+(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+## Result
