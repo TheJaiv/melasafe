@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B05, A08
 - Files: src/app/PlaybackLayer.tsx, src/app/Timeline.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 23:30 IST
 
 ## Goal
 
