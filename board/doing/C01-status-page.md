@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: none
 - Files: src/status/StatusPage.tsx, scripts/board-status.mjs, package.json (shared: add a prebuild script)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 20:05 IST
 
 ## Goal
 
