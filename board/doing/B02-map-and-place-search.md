@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B01
 - Files: src/app/MapView.tsx, src/app/PlaceSearch.tsx
-- Owner:
-- Started:
+- Owner: Riya (lane B agent)
+- Started: Fri 11 Dec 20:10 IST
 
 ## Goal
 
