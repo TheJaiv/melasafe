@@ -96,6 +96,8 @@ export interface Scenario {
   durationMin: number
   /** Same seed + same inputs must give the same result. */
   seed: number
+  /** Local clock time the run starts, "HH:MM" 24-hour, e.g. "19:00". Used only to show plan times. */
+  startClock?: string
 }
 
 // ---------------------------------------------------------------- results
@@ -144,6 +146,17 @@ export interface SimResult {
   frames: Frame[]
   /** Plain-English problems to show the user, e.g. people who had no way through. */
   warnings?: string[]
+  /** One entry per parking element: how full it got and when (task A15). */
+  lots?: LotReport[]
+  /** Vehicles that wanted to park but found every lot full (task A15). */
+  overflowCars?: number
+}
+
+export interface LotReport {
+  lotId: string // LayoutElement id of the parking polygon
+  carsParked: number
+  /** Seconds from the start of the run when the lot filled up; absent if it never did. */
+  fullAtSec?: number
 }
 
 // ---------------------------------------------------------------- fixes
@@ -187,6 +200,15 @@ export interface SafetyPlan {
   announcements: string[]
   /** Which model wrote it, e.g. "adaption:gemma-4-31b-it" or "melasafe-advisor-v1". */
   model: string
+  // The fields below are filled only when the request carries an `eventPlan` (task C11).
+  /** Message for guests to forward on WhatsApp: time, which gate, where to park. */
+  guestMessage?: string
+  /** Notice for residents or regular visitors: roads to keep clear, where not to park. */
+  residentMessage?: string
+  /** Banner text per PlanSign id, at most 4 words. Arrows are drawn by the app, never written. */
+  signTexts?: { id: string; text: string }[]
+  /** Duty card per PlanPost id, at most 2 short lines. */
+  postCards?: { id: string; text: string }[]
 }
 
 /** Body of POST /api/advise. */
@@ -197,4 +219,80 @@ export interface AdviseRequest {
   after?: Metrics
   fix?: Fix
   language: Language
+  /** When present, /api/advise also writes the messages, banner texts and duty cards (task C11). */
+  eventPlan?: EventPlan
+}
+
+// ---------------------------------------------------------------- event plan
+// What an organiser takes away from a run: where cars park, where banners and
+// barricades go, where volunteers stand, and when. Built by `buildEventPlan()`
+// (task A18) from a full run. Positions are local metres, like everything else.
+
+/** Arrow on a printed banner, as seen by the person walking or driving up to it. */
+export type SignArrow = 'straight' | 'left' | 'right'
+export type SignKind = 'event' | 'parking' | 'exit' | 'drop-off' | 'no-parking'
+
+export interface PlanSign {
+  id: string // "S1", "S2", ...
+  p: Vec2
+  /** Map direction the route goes on from here, degrees: 0 = north, 90 = east. */
+  headingDeg: number
+  arrow: SignArrow
+  audience: 'walk' | 'drive'
+  kind: SignKind
+  /** Short English text, e.g. "Parking B" or "Event lawn". */
+  label: string
+}
+
+export type BarricadeKind = 'queue' | 'split' | 'block' | 'crossing'
+
+export interface PlanBarricade {
+  id: string // "B1", ...
+  /** Polyline. */
+  points: Vec2[]
+  kind: BarricadeKind
+  /** Plain English, e.g. "Keeps people coming in apart from people leaving". */
+  reason: string
+}
+
+export interface PlanLot {
+  lotId: string // LayoutElement id of the parking polygon
+  label: string // "Parking A"
+  capacity: number
+  carsParked: number
+  /** Minutes from the start of the run when the lot filled up; absent if it never did. */
+  fullAtMin?: number
+  /** 1 = cars are sent here first. */
+  fillOrder: number
+}
+
+export interface PlanPost {
+  id: string // "V1", ...
+  p: Vec2
+  /** Volunteers or guards needed here. */
+  people: number
+  /** Plain English, e.g. "Close Parking A when full and send cars to Parking B". */
+  duty: string
+}
+
+export interface PlanTimeItem {
+  /** Minutes from the start of the run; the app shows clock times from `Scenario.startClock`. */
+  atMin: number
+  untilMin?: number
+  text: string
+}
+
+export interface EventPlan {
+  verdict: 'safe' | 'tight' | 'unsafe'
+  /** Everyone the run brings: walkers plus people arriving by car and two-wheeler. */
+  expectedPeople: number
+  /** Most people this layout holds with no area at crush risk (task A14); null until checked. */
+  safeLimit: number | null
+  parking: PlanLot[]
+  /** Vehicles that found no space in any lot. */
+  overflowCars: number
+  signs: PlanSign[]
+  barricades: PlanBarricade[]
+  posts: PlanPost[]
+  timeline: PlanTimeItem[]
 }

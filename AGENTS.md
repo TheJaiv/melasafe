@@ -2,7 +2,7 @@
 
 Read this whole file at the start of every session. It is the same for every agent and every person.
 
-MelaSafe lets mela and temple organisers test their event on a map before it happens. It simulates people walking and cars on the real roads around the venue, shows where crowds crush and roads jam, suggests a safer layout ("Fix it"), and writes a safety plan in Hindi or English. The full product brief, with the architecture and constraints, is in `board/README.md`.
+MelaSafe lets mela and temple organisers test their event on a map before it happens. It simulates people walking and cars on the real roads around the venue, shows where crowds crush and roads jam, suggests a safer layout ("Fix it"), and writes a safety plan in Hindi or English. Since Fri 22:45 the main output is the **event plan**: how many people the place holds, where cars park (and how many will not fit), where banners, barricades and volunteers go, and when, printable and shareable on WhatsApp. The main user is anyone running an event at a housing society, temple, pandal or ground (see `board/DECISIONS.md`). The full product brief, with the architecture and constraints, is in `board/README.md`.
 
 This is a 48-hour hackathon build (Rack It Up 2026). **Deadline: submit by Sun 13 Dec, 4 PM IST.** Three Claude Code agents run at once, on three laptops, and four people take turns running them. Git is the only thing the agents share. Anything another agent needs to know goes in the repo.
 
