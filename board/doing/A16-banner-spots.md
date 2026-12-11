@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/signs.ts (new), src/sim/signs.test.ts (new), src/sim/index.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 23:10 IST
 
 ## Goal
 
