@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A09
 - Files: scripts/sim-batch.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 11 Dec 21:42 IST
 
 ## Goal
 
