@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: none
 - Files: ai/smoke.py, ai/README.md
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 20:14 IST
 
 ## Goal
 
