@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/traffic.ts, src/sim/crowd.ts, src/sim/grid.ts, src/shared/society.ts, src/shared/examples.ts, tests
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook), per DECISIONS Sat 00:15
+- Started: Sat 12 Dec 00:18 IST
 
 ## Goal
 
