@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B03
 - Files: src/app/ExampleButton.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 21:12 IST
 
 ## Goal
 
