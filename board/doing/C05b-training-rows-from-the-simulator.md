@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C05a, A10
 - Files: ai/build_rows.py, ai/data/batch_out.jsonl, ai/data/rows.jsonl, ai/data/heldout.jsonl
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 22:12 IST
 
 Split from C05 on Fri 11 Dec (Jaiv agreed). C05a makes the batch input; this half runs the simulator on it.
 
