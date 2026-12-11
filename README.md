@@ -2,7 +2,7 @@
 
 Test a mela or temple event on a map before it happens. MelaSafe simulates the crowd and the traffic around the venue, shows where people could get crushed and roads could jam, suggests a safer layout, and writes a safety plan in Hindi or English.
 
-Built at Rack It Up 2026 (11 to 13 Dec). Live site: (added after the Vercel deploy).
+Built at Rack It Up 2026 (11 to 13 Dec). Live site: https://melasafe-woad.vercel.app (build status: https://melasafe-woad.vercel.app/status).
 
 ## Run locally
 

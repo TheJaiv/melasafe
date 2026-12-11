@@ -1,6 +1,6 @@
 # Jobs only people can do
 
-- [ ] **H01 Vercel:** import this GitHub repo at vercel.com/new (framework: Vite). Add the environment variable `ADAPTION_API_KEY`. Paste the live URL into README.md.
+- [x] **H01 Vercel:** import this GitHub repo at vercel.com/new (framework: Vite). Add the environment variable `ADAPTION_API_KEY`. Paste the live URL into README.md. Live: https://melasafe-woad.vercel.app (not melasafe.vercel.app, which is another project). `ADAPTION_API_KEY` in Vercel: Jaiv is adding it (Fri 21:10).
 - [ ] **H02 Teammates:** add each teammate as a collaborator on GitHub (Settings, Collaborators). Each person clones the repo and creates their own Adaption key.
 - [ ] **H03 Demo venue:** pick the real temple or mela ground for the demo (name, lat, lng, which gate, normal crowd numbers). Write it in DECISIONS.md.
 - [ ] **H04 Adaption Discord:** ask how the "Best Use of Adaption" leaderboard scores entries, and whether Adaption can host a model we train. Write the answers in DECISIONS.md.
