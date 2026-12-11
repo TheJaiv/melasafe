@@ -24,4 +24,6 @@ The screen layout the whole app lives in, live on Vercel.
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Fri 20:10, lane C (C01): `src/status/StatusPage.tsx` is real now (named and default export). C01 also added the `/status` check at the top of `App.tsx` and `vercel.json` (rewrite everything except `/api/*` to `/index.html`), because lane B was free. Keep both when you build the shell; move the `/status` check wherever the shell's routing lives.
+
 ## Result
