@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -98,6 +99,24 @@ def invent(c, estimate: bool):
     )
 
 
+def wait(c, dataset_id, every_s=60, max_hours=4):
+    """Poll until the dataset is finished. Survives network blips (the SDK's own poller does not)."""
+    from adaption import APIConnectionError, APITimeoutError, InternalServerError
+
+    deadline = time.monotonic() + max_hours * 3600
+    while True:
+        try:
+            status = c.datasets.get_status(dataset_id)
+            if status.status in ("succeeded", "failed", "awaiting_input"):
+                return status
+            print(f"{datetime.now().strftime('%H:%M')} {status.status} {status.progress or ''}", flush=True)
+        except (APIConnectionError, APITimeoutError, InternalServerError) as e:
+            print(f"{datetime.now().strftime('%H:%M')} {type(e).__name__}, retrying", flush=True)
+        if time.monotonic() > deadline:
+            sys.exit(f"still not finished after {max_hours} h; run --download again later")
+        time.sleep(every_s)
+
+
 def _int(v, lo, hi):
     return max(lo, min(hi, int(round(float(v)))))
 
@@ -153,7 +172,7 @@ def main():
 
     if args.download:
         job = json.loads(JOB_FILE.read_text())
-        status = c.datasets.wait_for_completion(job["dataset_id"], timeout=3 * 3600)
+        status = wait(c, job["dataset_id"])
         print(f"status {status.status}, rows {status.row_count}")
         body = c.datasets.download(job["dataset_id"], file_format="jsonl").read().decode("utf-8")
         RAW_FILE.write_text(body)
