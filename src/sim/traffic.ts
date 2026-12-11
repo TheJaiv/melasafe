@@ -13,7 +13,9 @@ export const CAR_SPACE_M = 7 // road one car takes up, bumper to bumper
 const TWO_WHEELER_UNITS = 0.3 // of a car's space
 const TWO_WHEELER_PEOPLE = 2
 const DROPOFF_SEC = 30
-const DROPOFF_SHARE = 0.6 // of cars; the rest, and all two-wheelers, park
+/** Default share of cars that drop people off and leave; the rest, and all two-wheelers, park.
+ * A scenario can set its own (`Scenario.dropoffShare`, task A21). */
+export const DEFAULT_DROPOFF_SHARE = 0.6
 const QUEUE_SPEED = 1.05 * SLOW_SPEED // a car slower than this is queueing
 const SHORT_CARS = 3 // a road too short for this many cars can look full with one on it
 const STEP_SEC = 0.5 // longer steps are split, so cars don't overshoot short roads
@@ -109,6 +111,8 @@ export interface Traffic {
   nextArrival: number
   delaySec: number
   peoplePerCar: number
+  /** Share of cars that drop people off and leave (Scenario.dropoffShare, default 0.6). */
+  dropoffShare: number
   peoplePerTwoWheeler: number
   rng: () => number
 }
@@ -148,6 +152,7 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     nextArrival: 0,
     delaySec: 0,
     peoplePerCar: picksUp ? 0 : scenario.peoplePerCar,
+    dropoffShare: Math.min(1, Math.max(0, scenario.dropoffShare ?? DEFAULT_DROPOFF_SHARE)),
     peoplePerTwoWheeler: picksUp ? 0 : TWO_WHEELER_PEOPLE,
     rng,
   }
@@ -240,7 +245,7 @@ export function carPositions(traffic: Traffic): Float32Array {
 function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
   const { stops, rng } = traffic
   const units = isTwoWheeler ? TWO_WHEELER_UNITS : 1
-  const wantsDropoff = !isTwoWheeler && rng() < DROPOFF_SHARE
+  const wantsDropoff = !isTwoWheeler && rng() < traffic.dropoffShare
   const entries = traffic.entries.filter((node) => stops.some((s) => s.distance[node] < Infinity))
   if (entries.length === 0) {
     const people = isTwoWheeler ? traffic.peoplePerTwoWheeler : traffic.peoplePerCar

@@ -65,6 +65,8 @@ export interface Crowd {
   step: number
   openArea: Float32Array // walkable m² in the 3 x 3 cells around each cell
   gatePass: Float32Array // people each gate cell can still let in; NaN away from gates
+  /** People each rate-limited target can still let in now (A21), by the index in grid.targetEntry. */
+  targetPass: Float64Array
   // Internal: arrivals.
   exitAll: boolean
   arrivals: Float64Array // seconds, sorted
@@ -127,6 +129,7 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     step: 0,
     openArea: openAreas(grid),
     gatePass: new Float32Array(grid.w * grid.h).fill(NaN),
+    targetPass: new Float64Array(grid.targetRates?.length ?? 0).fill(1),
     exitAll,
     arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n),
     nextArrival: 0,
@@ -140,6 +143,8 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     crowd.gatePass[c] = 1
     for (const n of cellsAround(grid.w, grid.h, c)) crowd.nearGate[n] = 1
   }
+  // A queue at a rate-limited target moves on as time passes, with no change around, like a gate.
+  for (const c of grid.targetEntry?.keys() ?? []) for (const n of cellsAround(grid.w, grid.h, c)) crowd.nearGate[n] = 1
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
     for (const c of startingCells(grid, exitField, n)) addPerson(crowd, grid, c, LEAVING)
@@ -179,9 +184,28 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
   for (const [c, rate] of grid.gateFlow) gatePass[c] = Math.min(Math.max(1, rate * dt), gatePass[c] + rate * dt)
   /** Stepping into a gate from outside it takes one pass; gates only give out so many a second. */
   const canPass = (from: number, to: number) => !(gatePass[to] < 1) || grid.gateFlow.has(from)
+  // Rate-limited targets (A21): someone walking in may step onto the target from outside only
+  // while it has a place to give; people leaving are not counted.
+  const { targetPass } = crowd
+  const targetEntry = grid.targetEntry
+  const rates = grid.targetRates ?? []
+  for (let k = 0; k < rates.length; k++) targetPass[k] = Math.min(Math.max(1, rates[k] * dt), targetPass[k] + rates[k] * dt)
+  const onTarget = fields[GOAL_TARGET]
+  let walkingIn = false // of the person being moved
+  /** The target, if stepping from `from` to `to` walks onto a rate-limited target from outside; else -1. */
+  const servedBy = (from: number, to: number) => {
+    if (!walkingIn || rates.length === 0 || onTarget[from] === 0) return -1
+    return targetEntry!.get(to) ?? -1
+  }
+  const canGo = (from: number, to: number) => {
+    if (!canPass(from, to)) return false
+    const k = servedBy(from, to)
+    return k < 0 || targetPass[k] >= 1
+  }
 
   for (let i = 0; i < crowd.count; i++) {
     const here = crowd.cell[i]
+    walkingIn = crowd.state[i] === WALKING_IN
     if (crowd.state[i] === DWELLING && crowd.tSec >= crowd.leaveAt[i]) {
       crowd.state[i] = LEAVING
       crowd.goal[i] = GOAL_EXIT
@@ -267,7 +291,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
           const rise = field[n] - distance
           if (!(ahead > 0) || (!direct && rise >= 0)) {
             // Level ground, for spreading sideways along a gate or queue.
-            if (!direct && rise < size / 2 && !diagonal && inCell[n] < emptiest && canPass(here, n)) {
+            if (!direct && rise < size / 2 && !diagonal && inCell[n] < emptiest && canGo(here, n)) {
               emptiest = inCell[n]
               sidestep = n
             }
@@ -285,7 +309,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
             straightest = ahead / stepLength
             straightOn = n
           }
-          const pull = canPass(here, n) ? (ahead / stepLength) * (1 - inCell[n] / limit) : 0
+          const pull = canGo(here, n) ? (ahead / stepLength) * (1 - inCell[n] / limit) : 0
           if (pull > best) {
             best = pull
             next = n
@@ -324,7 +348,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     // beside them for ever while the gate straight ahead stays empty (A27).
     const sx = Math.fround(crowd.x[i] + dx * k)
     const sy = Math.fround(crowd.y[i] + dy * k)
-    const free = (c: number) => c === here || c === next || (inCell[c] < limit && canPass(here, c))
+    const free = (c: number) => c === here || c === next || (inCell[c] < limit && canGo(here, c))
     let nx = sx
     let ny = sy
     let to = cellOf(grid, nx, ny)
@@ -353,14 +377,23 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       }
     }
 
-    if (to !== here && (inCell[to] >= limit || !canPass(here, to))) {
+    if (to !== here && (inCell[to] >= limit || !canGo(here, to))) {
       // Full. If someone there is going the other way and stuck too, the two
       // squeeze past each other. Otherwise wait.
       const theirGoal = 1 - crowd.goal[i]
       const key = to * 2 + theirGoal
       const other = stoppedStep[key] === step ? stopped[key] : undefined
       const theirs = fields[theirGoal]
-      if (other === undefined || !canPass(here, to) || !(theirs[here] < theirs[to] || theirs[here] === 0)) {
+      // The other person steps from `to` onto `here`: if that walks them onto a rate-limited
+      // target from outside, it takes one of its places too (A21).
+      const otherServed =
+        other !== undefined && crowd.state[other] === WALKING_IN && rates.length > 0 && onTarget[to] !== 0 ? (targetEntry!.get(here) ?? -1) : -1
+      if (
+        other === undefined ||
+        !canGo(here, to) ||
+        !(theirs[here] < theirs[to] || theirs[here] === 0) ||
+        (otherServed >= 0 && targetPass[otherServed] < 1)
+      ) {
         // Gates let people in as time passes, so there the wait can end with no change around.
         if (!nearGate[here]) {
           crowd.waitTo[i] = to
@@ -370,6 +403,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
         continue
       }
       stoppedStep[key] = 0
+      if (otherServed >= 0) targetPass[otherServed]--
       crowd.waitTo[other] = NOT_WAITING
       crowd.x[other] = crowd.x[i]
       crowd.y[other] = crowd.y[i]
@@ -384,6 +418,8 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       changeCount(crowd, w, h, here, -1)
       changeCount(crowd, w, h, to, 1)
       if (!grid.gateFlow.has(here)) gatePass[to]--
+      const served = servedBy(here, to)
+      if (served >= 0) targetPass[served]--
       crowd.cell[i] = to
       if (crowd.state[i] === WALKING_IN && field[to] < SEES_TARGET_M) {
         // Checked on every new cell, not just until first seen: someone nudged to the far side

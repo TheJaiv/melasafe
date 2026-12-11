@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { verdict } from '../app/fixCompare'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
@@ -111,19 +110,20 @@ describe('findBestFixes', { timeout: 120_000 }, () => {
 })
 
 // A13: on the Pushkar demo Fix it should have a change that the full run marks safer.
-// OPEN: since people stranded at walls now walk on, no candidate passes the safer rule here: the
-// whole venue is saturated (5000 walkers, peak 8/m2, about 51 min at crush risk, never clears).
-// The best single change found (reversing the one-way road) only lowers the score by about 7%
-// ("small"). Widening the steps to 16 m used to pass and is now slightly worse. To show a real
-// win the demo needs a smaller or better-timed crowd. This test only holds the bar we have.
+// OPEN: the venue is saturated (5000 walkers, peak 8/m2). Before A21 the best single change found,
+// reversing the one-way road, lowered the score by about 7% ("small"). Since A21 the sanctum lets in
+// 40 people a minute (an assumption, DECISIONS.md), and the darshan queue in front of it dominates
+// (about 99 min at crush risk): no road change helps any more. The levers are on the walking side:
+// entry metering and holding areas (A23). This test holds the bar we have: the road change is still
+// found, and it moves the score by less than 1% either way.
 describe('Fix it on the Pushkar demo', { timeout: 120_000 }, () => {
-  it('reversing the one-way road lowers the score in a full run (small gain; none is "safer" yet)', () => {
+  it('with darshan as a queue, reversing the one-way road makes no real difference (A23 is the lever)', () => {
     const road = candidateFixes(pushkarTemple).find((f) => f.kind === 'one-way-road' && f.targetId === 'r209816474-1' && f.params.reverse === 1)
     expect(road).toBeDefined()
     const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
     const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
     const after = runSimulation(applyFix(pushkarTemple, road!), kartikPurnimaMorning, full).metrics
-    expect(score(after)).toBeLessThan(score(before))
-    expect(verdict(before, after).kind).toBe('small')
+    expect(Math.abs(score(after) - score(before)) / score(before)).toBeLessThan(0.01)
+    expect(before.minutesAboveDanger).toBeGreaterThan(60)
   })
 })

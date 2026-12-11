@@ -21,6 +21,10 @@ export interface Grid {
   entryCells: number[]
   /** Cells of gates people may leave by (role `exit` or `both`). */
   exitCells: number[]
+  /** Targets with `throughputPerMin` (A21): the edge cells people step into from outside, and which target. */
+  targetEntry?: Map<number, number>
+  /** People per second each such target lets in, by the index in `targetEntry`. */
+  targetRates?: number[]
 }
 
 /** People per second through each metre of a gate, both ways together: 82 a minute,
@@ -67,8 +71,24 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     if (e.role !== 'entry') grid.exitCells.push(...opening.line)
   }
 
+  grid.targetEntry = new Map()
+  grid.targetRates = []
   for (const e of ofKind('target')) {
-    grid.targetCells.push(...polygonCells(grid, e.points).filter((c) => !grid.blocked[c]))
+    const cells = polygonCells(grid, e.points).filter((c) => !grid.blocked[c])
+    grid.targetCells.push(...cells)
+    if (e.throughputPerMin !== undefined && e.throughputPerMin > 0) {
+      // A darshan line or ticket check: only so many get in each minute, the rest queue outside.
+      const inside = new Set(cells)
+      const k = grid.targetRates.length
+      grid.targetRates.push(e.throughputPerMin / 60)
+      for (const c of cells) {
+        const col = c % grid.w
+        const edge = [col > 0 ? c - 1 : -1, col < grid.w - 1 ? c + 1 : -1, c - grid.w, c + grid.w].some(
+          (n) => n >= 0 && n < grid.blocked.length && !grid.blocked[n] && !inside.has(n),
+        )
+        if (edge) grid.targetEntry.set(c, k)
+      }
+    }
   }
   for (const e of ofKind('spawn')) if (e.points.length > 0) grid.spawnCells.push(nearestCell(grid, e.points[0]))
   return grid

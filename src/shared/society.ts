@@ -100,7 +100,7 @@ export const shantiVihar: Layout = {
   },
 }
 
-/** New Year evening: 400 on foot, and 120 cars for 70 spaces, so the parking overflows. */
+/** New Year evening: 400 on foot, and 120 cars for 70 spaces; guests stay, so the parking overflows. */
 export const newYearEvening: Scenario = {
   name: 'New Year evening',
   mode: 'normal',
@@ -113,4 +113,6 @@ export const newYearEvening: Scenario = {
   arrivalEndMin: 60,
   durationMin: 150,
   seed: 7,
+  // Guests stay for the party, so nearly every car needs a space (A21): 120 cars meet 70 spaces.
+  dropoffShare: 0.1,
 }
