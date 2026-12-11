@@ -385,7 +385,7 @@ function grow(crowd: Crowd): void {
 }
 
 /** Arrival times in seconds, sorted. A rush puts 60% of people in the middle fifth of the window. */
-function arrivalTimes(scenario: Scenario, n: number): Float64Array {
+export function arrivalTimes(scenario: Scenario, n: number): Float64Array {
   const start = scenario.arrivalStartMin * 60
   const window = Math.max(0, scenario.arrivalEndMin * 60 - start)
   const times = new Float64Array(n)
