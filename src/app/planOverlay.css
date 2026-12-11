@@ -1,0 +1,17 @@
+/* Plan image on the map (B14). Everything else reuses the existing classes. */
+
+/* The shared ".field input" look (padding, border) would make a slider a fat box. */
+.plan-overlay .field input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-height: 28px;
+  accent-color: #1a1a1a;
+}
+
+/* Four nudge buttons in one row, also on a phone. */
+.plan-nudge { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.plan-nudge .btn { text-align: center; padding-left: 4px; padding-right: 4px; }
+
+.plan-read p { margin: 0 0 6px; }

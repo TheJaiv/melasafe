@@ -5,6 +5,7 @@ import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
 import { PlaceSearch } from './app/PlaceSearch'
 import { Playback } from './app/PlaybackLayer'
+import { PlanOverlayLayer, PlanOverlayPanel, usePlanOverlay } from './app/PlanOverlay'
 import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Compare } from './app/Compare'
@@ -51,6 +52,7 @@ export default function App() {
 function Main() {
   const editor = useEditor()
   const { layout } = editor
+  const planImage = usePlanOverlay(editor)
   const [scenario, setScenario] = useState<Scenario>(loadScenario)
   const sim = useSimulation()
   const fixit = useFixIt()
@@ -142,6 +144,7 @@ function Main() {
         }
         return (
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
+            <PlanOverlayLayer overlay={planImage} visible={step === 'draw'} />
             <EditorLayer editor={editor} active={step === 'draw'} />
             <MapGrab />
             <SpawnTags layout={layout} />
@@ -176,6 +179,7 @@ function Main() {
           return (
             <>
               <EditorPanel editor={editor} />
+              <PlanOverlayPanel overlay={planImage} editor={editor} />
               <SketchUpload shapeCount={layout.elements.length} onLoad={(elements) => editor.replaceLayout({ ...layout, elements })} />
             </>
           )

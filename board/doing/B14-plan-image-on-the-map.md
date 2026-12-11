@@ -21,13 +21,33 @@ Someone running an event has a plan of the place (a photo of the society plan, a
 
 ## Done when
 
-- [ ] test: a point 10 m right of the image centre with `rotationDeg` 90 lands 10 m south of the centre, and `overlayCorners` with rotation 0 spans `widthM` east to west
-- [ ] a PNG and a JPEG can be placed, moved, rotated and faded, on a laptop and at 375 px
+- [x] test: a point 10 m right of the image centre with `rotationDeg` 90 lands 10 m south of the centre, and `overlayCorners` with rotation 0 spans `widthM` east to west
+- [x] a PNG and a JPEG can be placed, moved, rotated and faded, on a laptop and at 375 px
 - [ ] "Read this plan" on the sample society plan (C13) puts the elements within about 5 m of the drawn shapes
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+Built by a helper agent in a worktree (branch `worktree-agent-a5fdd7449630b39b4`), not pushed. The parent merges it.
+
+**Done**
+- `src/app/overlay.ts` + `overlay.test.ts` (17 tests): `imageToLocal`, `overlayCorners` (aspect = pixel width / pixel height), `insideCorners`, `readRoads`, `placeReadPlan`. The API frame was checked in `ai/advisor/sketch.py`: x right, y up, `(0.5 - v) * height`, so no flip is needed. A point 10 m right of the centre at 90 degrees lands 10 m south.
+- `src/app/PlanOverlay.tsx` + `planOverlay.css` (all new CSS, `index.css` untouched). `usePlanOverlay(editor)` holds all state (called once in `Main`, so the image and an in-flight read survive step changes and the Fix-step map remount). `PlanOverlayLayer` is the MapLibre `image` source plus a raster layer, added before the first `layout-` layer, opacity 0.6. `PlanOverlayPanel` has upload, width, nudge step, rotate -180..180, fade, "Move image", Left/Up/Down/Right, "Read this plan", Remove.
+- `src/App.tsx`: 4 lines (import, `usePlanOverlay(editor)`, `<PlanOverlayLayer>` inside `<MapView>`, `<PlanOverlayPanel>` in the draw panel). The task's file list (PlanImage.tsx, planImage.ts, SketchUpload.tsx, MapView.tsx, Shell.tsx) is not what was touched; nothing else was edited, and `sketch.ts` is untouched on purpose (C12 edits it).
+- The image is resized once with `photoToDataUrl` (at most 1600 px JPEG) and that same data URL is drawn and sent to the AI. It is in memory only (checked: nothing with `data:image` in localStorage).
+- "Move image": drag inside the image moves it (the map does not pan); a drag outside still pans. Picking a drawing tool turns it off. Mouse and touch.
+- "Read this plan" posts `{image, widthM}` to `/api/sketch`, places elements with the image's centre and rotation at the time the answer arrives, re-ids them against the layout, adds `roads` through `addRoad`, shows "AI-read: check every item" until the layout changes, and has an "Undo this read" button while no edit has been made.
+- The image is drawn only on the Draw step (it would cover the playback). Settings come back when Draw is opened again.
+
+**Checked**
+- `npx tsc -b`, `npm run check` (build + 248 tests) pass.
+- Real headless Edge over CDP, at 1280 and 375 px (touch), on the dev server (exact numbers through `window.__map`) and on the production build with `?demo=society` (PNG and JPEG of the society plan): placed, corner maths, rotate 90 and -180, fade, move by mouse and by touch, drag outside pans the map, nudge, JPEG replaces PNG, hidden on other steps and back below the editor layers, Remove, no horizontal scroll, no console errors. "Read this plan" with `/api/sketch` answered from a saved reply (temple sample plus a made-up `roads` field): request body is `{image, widthM}`, 7 shapes and 1 road added, the first gate lands where the formula says, ids unique, existing shapes untouched, note shows and goes after an edit, Undo restores. A failed read shows an error and the button works again.
+
+**Not done / for the next person**
+- Done-when box 3 (within about 5 m on the sample society plan) is NOT ticked: it needs the live `/api/sketch` with C12's society prompt (C12 is still in `todo/`, so today's reply has no `roads` and may not read towers or roads). Check it once C12 is deployed: Draw, upload `public/demos/society-plan.png`, set the width, Read this plan, compare with the shapes in `src/shared/society.ts`.
+- `readRoads` accepts C12's `[[x, y], ...]` pairs and `{x, y}` points. If C12 changes the shape, change it in `overlay.ts`, not in `sketch.ts`.
+- Pressing "Read this plan" twice adds the shapes twice (Undo only reverts the last read). Not de-duplicated.
+- Width and rotation are fixed while a read is running (width field is disabled); the image centre and rotation used are the ones when the answer arrives.
+- A phone tap on the map while "Move image" is on still selects the shape under it (harmless).
 
 ## Result
