@@ -36,13 +36,20 @@ A made-up housing society that is the first demo and the test venue for the even
 
 ## Done when
 
-- [ ] test: a fast run has no warnings (every spawn reaches the lawn, every car reaches a stop) and at least one lot fills
-- [ ] the demo card opens and runs on the live site
-- [ ] the sample image is in public/demos/
-- [ ] `npm run check` passes
+- [x] test: a fast run has no warnings (every spawn reaches the lawn, every car reaches a stop) and at least one lot fills (`src/shared/society.test.ts`; Parking A fills, "full" = no room for one more car)
+- [x] the demo card opens and runs on the live site (first card on /demos; peak 0.7/m², comfortable; plan view)
+- [x] the sample image is in public/demos/ (`society-plan.png`, 1,700 x 1,520 px, 6 px per metre, drawn from the layout by `ai/draw_society_plan.py`)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Fri 22:46: done. Cross-lane, as the task says: new `src/shared/society.ts` and its test (shared folder), and `src/demos/demos.ts` (society is the first card, kind `example`, so it opens in plan view).
+- Layout: wall 220 x 180 m (x -110..110, y -90..90), walk area 260 x 220 m. Main gate (6 m) at x 40 and side gate (3 m) at x -80, both on the south wall facing Link Road (y -100, edge nodes at x ±1,200). Cars come in by the main gate drive onto a one-lane service loop. Parking A (30) just inside the main gate, Parking B (40) along the east wall behind Tower C. Drop-off on the main gate drive. Spawns at the four tower doors and at the bus stop outside the side gate.
+- For lane A (A15): in the traffic model 60 % of cars drop their people off and leave (`DROPOFF_SHARE`), so the 120 cars plus 80 two-wheelers need only about 72 spaces: Parking A fills, Parking B ends with about 5 free, and nothing overflows. If cars that drop people off should also park (likely at a society event), the 50-car overflow the task meant will show.
+- The sample plan's scale is 6 px per metre and north is up, which B14 and C12 can use to check their alignment.
+
 ## Result
+
+Made-up Shanti Vihar society with a New Year evening scenario: first demo card (live), a passing test, and a printed-style site plan in `public/demos/society-plan.png`.
