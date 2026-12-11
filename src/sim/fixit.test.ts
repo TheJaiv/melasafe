@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { exampleEveningRush, exampleTemple } from '../shared/examples'
+import { verdict } from '../app/fixCompare'
+import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
@@ -72,6 +73,13 @@ describe('candidateFixes', () => {
     for (const fix of fixes) expect(fix.description.length).toBeGreaterThan(10)
   })
 
+  it('offers a widening to twice and to four times the gate, but never past 20 m', () => {
+    const widths = (layout: Layout) => candidateFixes(layout).filter((f) => f.kind === 'widen-gate').map((f) => f.params.to)
+    expect(widths(exampleTemple)).toEqual([8, 16])
+    const wide = { ...exampleTemple, elements: exampleTemple.elements.map((e) => (e.id === 'gate-main' ? { ...e, width: 6 } : e)) }
+    expect(widths(wide)).toEqual([12]) // 24 m would be too wide
+  })
+
   it('gives fixes that apply cleanly to generated venues', () => {
     for (const template of ['temple-compound', 'mela-ground', 'lane-pandal', 'ghat'] as const) {
       const venue = generateVenue({ template, gates: 2, gateWidthM: 4, stalls: 6, roadPattern: 'crossroads', parkingLots: 1 }, 5)
@@ -99,5 +107,18 @@ describe('findBestFixes', { timeout: 120_000 }, () => {
     expect(new Set(fixes.map((f) => f.fix.kind)).size).toBe(fixes.length)
     expect(fixes[0].layout).not.toEqual(exampleTemple)
     expect(score(fixes[0].metrics)).toBe(fixes[0].score)
+  })
+})
+
+// A13: on the Pushkar demo Fix it must have a change that the full run marks safer.
+describe('Fix it on the Pushkar demo', { timeout: 120_000 }, () => {
+  it('widening the main steps to 16 m passes the safer rule in a full run', () => {
+    const steps = candidateFixes(pushkarTemple).find((f) => f.kind === 'widen-gate' && f.targetId === 'gate-steps' && f.params.to === 16)
+    expect(steps).toBeDefined()
+    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
+    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
+    const after = runSimulation(applyFix(pushkarTemple, steps!), kartikPurnimaMorning, full).metrics
+    expect(score(after)).toBeLessThan(score(before))
+    expect(verdict(before, after).kind).toBe('safer')
   })
 })

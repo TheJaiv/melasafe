@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A09, B09
 - Files: src/sim/fixit.ts (and src/shared/examples.ts only if the demo itself is wrong; note it in DECISIONS.md)
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 11 Dec 22:15 IST
 
 ## Goal
 
@@ -24,5 +24,20 @@ Safer = full-run score lower AND (peak or minutes at crush risk fall >= 10%) AND
 
 ## Done when
 
-- [ ] Fix it on the Pushkar demo lists a fix whose full run passes that rule, or DECISIONS.md says why the demo should show "Small gain only"
-- [ ] `npm run check` passes
+- [x] Fix it on the Pushkar demo lists a fix whose full run passes that rule, or DECISIONS.md says why the demo should show "Small gain only"
+- [x] `npm run check` passes
+
+## Result
+
+Fix it now also tries widening a gate to 4 times its width (up to 20 m). On Pushkar, "Widen the Main steps from 4 m to 16 m" is the top fix and passes B09's rule in the full run: crush time 99 to 51 min, score 10121 to 5351, clear time unchanged (150).
+
+## Findings
+
+- The gate's 82 people/min/m limit is not what jams the steps. Widening to 5, 6, 7, 8, 9, 10, 12, 14, 15 m changes nothing (crush stays 99 min), and 16, 18, 20, 24, 30 m all give about 50 min, on seeds 42, 7 and 99. A crowd of about 100 (2500 walkers, no cars) to 400 (5000 walkers) wedges against the wall NW of the steps (around x -8 to 4, y 13 to 21) at 8/m2 and never gets in, so crush lasts to the end of the run. Only an opening of 16 m or more takes in that spot.
+- No extra 4 m or 8 m gate on any wall within 45 m of the steps helps on the full scenario, nor does entry-only steps plus an exit elsewhere (about 60 runs tried).
+- The remaining 51 min is the sanctum (84 m2, 5 min dwell) filling up in the rush (60% of arrivals in 24 min). A layout change cannot fix that, only the scenario or the sanctum size.
+- `crowd.ts` was not touched, so the training rows lane C is making stay comparable. The wedge looks like a local minimum in the walking rules (FAN_OUT angle plus full neighbour cells); a follow-up could look at it.
+
+## Handoff
+
+Done. Candidates and tests are in `src/sim/fixit.ts` and `src/sim/fixit.test.ts`. Check: `npx vitest run src/sim/fixit.test.ts`. `findBestFixes` on Pushkar takes about 80 s on lane A's Mac.

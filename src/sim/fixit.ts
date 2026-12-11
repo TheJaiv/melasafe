@@ -9,6 +9,11 @@ import { score } from './score'
 
 const FAST = { ...DEFAULT_SIM_OPTIONS, fast: true }
 
+// Two sizes of widening are tried, because a small one can change nothing. On the Pushkar steps
+// (4 m) the crowd that jams against the wall beside the gate stays jammed at 8 m, and only a
+// front of 16 m or more (4 times) lets it in: crush time halves, from 99 to 51 minutes (A13).
+const WIDEN_FACTORS = [2, 4]
+const MAX_WIDEN_M = 20 // the biggest opening the 4 times option will make
 const MOVE_DROPOFF_M = 50
 const MOVE_PARKING_M = 40
 const EXIT_WIDTH_M = 4
@@ -40,12 +45,16 @@ function gateFixes(layout: Layout): Fix[] {
     const width = gateWidth(gate)
     const name = gate.label ?? 'gate'
     if (width <= 0) continue
-    fixes.push({
-      kind: 'widen-gate',
-      targetId: gate.id,
-      params: { from: round(width), to: round(width * 2) },
-      description: `Widen the ${name} from ${round(width)} m to ${round(width * 2)} m`,
-    })
+    for (const factor of WIDEN_FACTORS) {
+      const to = width * factor
+      if (factor > 2 && to > MAX_WIDEN_M) continue
+      fixes.push({
+        kind: 'widen-gate',
+        targetId: gate.id,
+        params: { from: round(width), to: round(to) },
+        description: `Widen the ${name} from ${round(width)} m to ${round(to)} m`,
+      })
+    }
     if (gate.role === undefined || gate.role === 'both') {
       const offset = exitOffset(layout, gate)
       if (offset) {
