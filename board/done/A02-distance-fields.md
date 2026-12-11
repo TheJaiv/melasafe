@@ -17,13 +17,15 @@ For each goal (a gate, the target, the exits), the walking distance from every c
 
 ## Done when
 
-- [ ] test: straight 10 m corridor gives distance 10 at the far end
-- [ ] test: a cell walled off on all sides is Infinity and `unreachable` lists it
-- [ ] test: in `exampleTemple` the spawn reaches the darshan target through the gate
-- [ ] `npm run check` passes
+- [x] test: straight 10 m corridor gives distance 10 at the far end
+- [x] test: a cell walled off on all sides is Infinity and `unreachable` lists it
+- [x] test: in `exampleTemple` the spawn reaches the darshan target through the gate
+- [x] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+Done. Also exports canStep(grid, col, row, dc, dr). A blocked cell in `from` counts as unreachable.
 
 ## Result
+
+distanceField (Dijkstra in metres) and unreachable, with no squeezing between blocked corners.
