@@ -3,8 +3,8 @@
 - Lane: any (prefer D, then C while jobs run). Writes only the files below.
 - Depends on: none
 - Files: scripts/validate.ts (new), src/sim/validate.test.ts (new), public/validation.json (new)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook), while C05c waits on A21
+- Started: Sat 12 Dec 00:05 IST
 
 ## Goal
 
