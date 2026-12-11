@@ -164,5 +164,9 @@ def build_prompt(req: AdviseRequest) -> Tuple[str, str]:
         parts += ["", "CHANGE TESTED IN THE SIMULATOR", f'{fix.get("description", "")} ({fix.get("kind")} on {fix.get("targetId")})']
         if req.get("after"):
             parts += ["Results with this change:", metrics_summary(req["after"])]
+    if req.get("eventPlan"):
+        from .event_texts import EXTRA_KEYS, plan_section
+
+        parts += ["", "EVENT PLAN (from the simulator)", plan_section(req), "", EXTRA_KEYS]
     parts += ["", f"Write the safety plan in {language}."]
     return instructions, "\n".join(parts)

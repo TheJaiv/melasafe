@@ -22,11 +22,12 @@ from advisor.plan import RequestError, check_request, make_plan  # noqa: E402
 
 MODEL = os.environ.get("ADVISOR_MODEL", "gemma-4-31b-it")
 TIMEOUT_S = 20
+TIMEOUT_WITH_EVENT_PLAN_S = 35  # the four event plan texts make the answer about twice as long
 MAX_BODY_BYTES = 2_000_000
 MAX_OUTPUT_TOKENS = 1500
 
 
-def ask_adaption(instructions: str, text: str, timeout: float):
+def ask_adaption(instructions: str, text: str, timeout: float, max_tokens: int = MAX_OUTPUT_TOKENS):
     from adaption import Adaption  # reads ADAPTION_API_KEY from the environment
 
     client = Adaption(timeout=timeout, max_retries=0)
@@ -34,7 +35,7 @@ def ask_adaption(instructions: str, text: str, timeout: float):
         model=MODEL,
         instructions=instructions,
         input=text,
-        max_output_tokens=MAX_OUTPUT_TOKENS,
+        max_output_tokens=max_tokens,
         temperature=0.3,
         store=False,
     )
@@ -56,7 +57,10 @@ class handler(BaseHTTPRequestHandler):
         except ValueError:
             return self._send(400, {"error": "body is not valid JSON"})
 
-        plan, note = make_plan(req, ask_adaption, TIMEOUT_S)
+        if req.get("eventPlan"):
+            plan, note = make_plan(req, lambda i, t, s: ask_adaption(i, t, s, 3 * MAX_OUTPUT_TOKENS), TIMEOUT_WITH_EVENT_PLAN_S)
+        else:
+            plan, note = make_plan(req, ask_adaption, TIMEOUT_S)
         # Log what happened, never the key or the request body.
         print(f"advise: {plan['model']} {plan['language']} ({note})", flush=True)
         self._send(200, plan)

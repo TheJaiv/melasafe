@@ -123,7 +123,7 @@ def build_plan(req: AdviseRequest) -> SafetyPlan:
     if parking and cars > 0:
         announcements.append(t["ann_parking"].format(label=_label(parking[0])))
 
-    return {
+    plan = {
         "language": language,
         "summary": summary,
         "changes": [c for c in changes if c][:MAX_CHANGES],
@@ -131,3 +131,8 @@ def build_plan(req: AdviseRequest) -> SafetyPlan:
         "announcements": announcements,
         "model": "fallback",
     }
+    if req.get("eventPlan"):
+        from .event_texts import template_texts
+
+        plan.update(template_texts(req, language))
+    return plan

@@ -7,6 +7,7 @@ import time
 from typing import Callable, Tuple
 
 from .contracts import LANGUAGES, AdviseRequest, SafetyPlan
+from .event_texts import check_texts
 from .fallback import build_plan
 from .plan_prompt import build_prompt
 
@@ -48,6 +49,11 @@ def check_request(req) -> AdviseRequest:
         raise RequestError("before metrics are required")
     if req.get("language") not in LANGUAGES:
         req["language"] = "en"
+    plan = req.get("eventPlan")
+    if plan is not None and not (
+        isinstance(plan, dict) and all(isinstance(plan.get(k, []), list) for k in ("parking", "signs", "posts", "timeline"))
+    ):
+        del req["eventPlan"]  # unusable: answer as if it were not sent
     return req
 
 
@@ -116,7 +122,7 @@ def parse_plan(text: str, req: AdviseRequest, model: str) -> SafetyPlan:
     spots = _spots(data.get("volunteerSpots", []), req["layout"])
     _check_language(req["language"], [summary, *changes, *announcements, *(s["note"] for s in spots)])
 
-    return {
+    plan = {
         "language": req["language"],
         "summary": summary.strip(),
         "changes": changes,
@@ -124,6 +130,10 @@ def parse_plan(text: str, req: AdviseRequest, model: str) -> SafetyPlan:
         "announcements": announcements,
         "model": model,
     }
+    if req.get("eventPlan"):
+        texts, _ = check_texts(data, req, req["language"])
+        plan.update(texts)
+    return plan
 
 
 def make_plan(req: AdviseRequest, ask: Ask, timeout_s: float = 20, clock=time.monotonic) -> Tuple[SafetyPlan, str]:
