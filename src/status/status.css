@@ -1,0 +1,13 @@
+.status { max-width: 860px; padding: 32px 24px 64px; }
+.status h1 { margin: 0 0 4px; font-size: 26px; }
+.status h2 { margin: 32px 0 8px; font-size: 18px; }
+.status h3 { margin: 16px 0 4px; font-size: 15px; }
+.status-muted { color: #666; }
+.status-id { font-variant-numeric: tabular-nums; font-weight: 600; }
+.status-list { margin: 0; padding-left: 20px; }
+.status-list li { margin: 2px 0; }
+.status-table { border-collapse: collapse; }
+.status-table th,
+.status-table td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid #e2e2dc; }
+.status-table th { font-weight: 600; }
+.status code { font-size: 13px; }
