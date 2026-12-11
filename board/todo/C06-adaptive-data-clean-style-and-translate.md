@@ -1,7 +1,7 @@
 # C06 Adaptive Data: clean, style and translate
 
 - Lane: C (AI, Adaption, status)
-- Depends on: C05
+- Depends on: C05b
 - Files: ai/adapt_rows.py
 - Owner:
 - Started:
