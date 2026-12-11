@@ -103,7 +103,7 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
   }
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
-    for (const c of startingCells(grid, exitField, n)) placeInCell(crowd, grid, c, LEAVING)
+    for (const c of startingCells(grid, exitField, n)) addPerson(crowd, grid, c, LEAVING)
   }
   crowd.waiting = exitAll ? crowd.count : n
   return crowd
@@ -271,7 +271,7 @@ function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
       const area = pick(areas, crowd.rng)
       const c = pick(area, crowd.rng)
       if (crowd.inCell[c] >= limit || field[c] === Infinity) continue
-      placeInCell(crowd, grid, c, WALKING_IN)
+      addPerson(crowd, grid, c, WALKING_IN)
       placed = true
     }
     if (!placed) return // no room yet, so they wait outside the map
@@ -279,7 +279,8 @@ function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
   }
 }
 
-function placeInCell(crowd: Crowd, grid: Grid, c: number, state: number): void {
+/** Put one person in cell `c`. Does not check that there is room. */
+export function addPerson(crowd: Crowd, grid: Grid, c: number, state: number): void {
   if (crowd.count === crowd.x.length) grow(crowd)
   const i = crowd.count++
   crowd.offX[i] = (crowd.rng() - 0.5) * 0.8

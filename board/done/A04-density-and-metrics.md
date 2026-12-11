@@ -17,12 +17,14 @@ Measure how dangerous a run was.
 
 ## Done when
 
-- [ ] test: 45 people packed into 9 cells gives a density of 5
-- [ ] test: 3 minutes above danger in a scripted run gives `minutesAboveDanger` = 3
-- [ ] `npm run check` passes
+- [x] test: 45 people packed into 9 cells gives a density of 5
+- [x] test: 3 minutes above danger in a scripted run gives `minutesAboveDanger` = 3
+- [x] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+Done. A07/A08 pass CarsState { jamLengthM, avgDelayMin } to observe(). Density counts only walkable ground, so a narrow lane between walls is measured properly. timeToClearMin is the end of the run if anyone never arrived.
 
 ## Result
+
+densityPerPerson and MetricsTracker fill every field of Metrics.
