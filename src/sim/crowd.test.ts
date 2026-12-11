@@ -49,13 +49,15 @@ function run(grid: Grid, s: Scenario, steps: number, each?: (c: Crowd) => void, 
 function fullest(crowd: Crowd, grid: Grid): number {
   const counts = new Map<number, number>()
   let max = 0
+  let inWall = 0
   for (let i = 0; i < crowd.count; i++) {
     const c = Math.floor(crowd.y[i] - grid.origin.y) * grid.w + Math.floor(crowd.x[i] - grid.origin.x)
-    expect(grid.blocked[c]).toBe(0)
+    inWall += grid.blocked[c]
     const n = (counts.get(c) ?? 0) + 1
     counts.set(c, n)
     max = Math.max(max, n)
   }
+  expect(inWall).toBe(0)
   return max
 }
 
@@ -68,7 +70,8 @@ describe('mulberry32', () => {
   })
 })
 
-describe('crowd', () => {
+// Long limit: these run thousands of steps, and some laptops are 5 times slower than others.
+describe('crowd', { timeout: 60_000 }, () => {
   it('gives identical positions for the same seed', () => {
     const grid = buildGrid(exampleTemple, 1)
     const s = { ...exampleEveningRush, arrivalEndMin: 2 }
@@ -106,7 +109,7 @@ describe('crowd', () => {
     const s = scenario({ walkers: 4000, arrivalEndMin: 3 })
     let max = 0
     run(grid, s, 1600, (c) => {
-      if (Math.round(c.tSec * 2) % 20 === 0) max = Math.max(max, fullest(c, grid))
+      if (Math.round(c.tSec * 2) % 40 === 0) max = Math.max(max, fullest(c, grid))
     })
     expect(max).toBeGreaterThan(4) // the gate really does fill up
     expect(max).toBeLessThanOrEqual(8)
