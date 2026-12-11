@@ -4,6 +4,7 @@
 - Depends on: B01
 - Files: src/app/MapView.tsx, src/app/PlaceSearch.tsx
 - Owner: Riya (lane B agent)
+- Taken over by Shrey (lane B agent, Windows laptop) at 20:46 IST: Riya offline, nothing unpushed
 - Started: Fri 11 Dec 20:10 IST
 
 ## Goal
