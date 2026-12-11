@@ -17,12 +17,14 @@ Turn a Layout into a grid of 1 m cells the crowd can walk on.
 
 ## Done when
 
-- [ ] test: wall cells are blocked and gate cells on the same wall are open
-- [ ] test: `exampleTemple` gives a 300 x 300 grid with non-empty gate, target and spawn cells
-- [ ] `npm run check` passes
+- [x] test: wall cells are blocked and gate cells on the same wall are open
+- [x] test: `exampleTemple` gives a 300 x 300 grid with non-empty gate, target and spawn cells
+- [x] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+Done. Also exports cellAt(grid, p) (-1 outside the grid) and cellCentre(grid, i). Gotchas: a gate opens walls and barriers within 1 m of its line; a spawn outside the walk area moves to the nearest edge cell; walkers must not cut blocked corners diagonally (A02).
 
 ## Result
+
+buildGrid turns a Layout into 1 m cells, with walls that don't leak diagonally and gates that honour width.
