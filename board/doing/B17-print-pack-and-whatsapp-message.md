@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B16 (C11 for translated texts; use templates until it is done)
 - Files: src/app/PrintPack.tsx (new), src/app/print.css (new, or `@media print` in src/index.css), src/app/EventPlanPanel.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop, helper agent)
+- Started: Sat 12 Dec 01:40 IST
 
 ## Goal
 

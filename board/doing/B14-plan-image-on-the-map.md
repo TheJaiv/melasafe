@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: none (uses B15's `addRoad` and C12's `roads` once they are done)
 - Files: src/app/PlanImage.tsx (new), src/app/planImage.ts (new), src/app/planImage.test.ts (new), src/app/MapView.tsx, src/app/SketchUpload.tsx, src/app/Shell.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop, helper agent)
+- Started: Sat 12 Dec 01:40 IST
 
 ## Goal
 

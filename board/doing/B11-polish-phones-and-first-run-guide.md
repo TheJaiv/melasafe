@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B09
 - Files: src/app/*, src/index.css
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop, helper agent)
+- Started: Sat 12 Dec 01:40 IST
 
 ## Goal
 
