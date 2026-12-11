@@ -4,8 +4,40 @@
   background: #fafaf7;
   line-height: 1.5;
 }
+* { box-sizing: border-box; }
 body { margin: 0; }
-.shell { max-width: 720px; padding: 48px 24px; }
-h1 { margin: 0 0 8px; font-size: 28px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+h2 { margin: 0 0 4px; font-size: 17px; }
 .muted { color: #666; }
 a { color: inherit; }
+button { font: inherit; color: inherit; }
+
+/* App shell: left panel, map on the right; stacked on phones. */
+.app { display: flex; height: 100vh; height: 100dvh; }
+.side {
+  width: 340px; flex: none; display: flex; flex-direction: column;
+  border-right: 1px solid #e2e2dc; background: #fff; overflow-y: auto;
+}
+.side-head { padding: 16px 20px 8px; }
+.side-head p { margin: 0; font-size: 14px; }
+.steps { list-style: none; margin: 0; padding: 8px 12px; border-bottom: 1px solid #e2e2dc; }
+.step {
+  display: block; width: 100%; text-align: left; padding: 6px 8px;
+  border: 0; border-radius: 4px; background: none; cursor: pointer;
+}
+.step:hover { background: #f2f2ee; }
+.step-current { font-weight: 600; background: #e8e8e2; }
+.step-num { display: inline-block; width: 1.5em; color: #666; font-variant-numeric: tabular-nums; }
+.panel { padding: 16px 20px; flex: 1; }
+.panel p { margin: 0 0 8px; }
+.side-foot { padding: 12px 20px; border-top: 1px solid #e2e2dc; font-size: 14px; }
+.map-area { flex: 1; position: relative; min-width: 0; background: #eeeee8; }
+.map-empty { padding: 20px; }
+
+@media (max-width: 720px) {
+  .app { flex-direction: column-reverse; height: auto; min-height: 100dvh; }
+  .side { width: auto; border-right: 0; border-top: 1px solid #e2e2dc; overflow: visible; }
+  .steps { display: flex; flex-wrap: wrap; gap: 2px; }
+  .steps li { flex: 0 0 auto; }
+  .map-area { height: 60vh; flex: none; }
+}
