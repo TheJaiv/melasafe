@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C04, A11
 - Files: ai/make_batch_in.ts, ai/data/batch_in.jsonl (git-ignored)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 21:40 IST
 
 Split from C05 on Fri 11 Dec (Jaiv agreed), so this half can run before A10 exists.
 
