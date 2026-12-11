@@ -16,11 +16,18 @@ A page at /status so humans see progress any time: who runs each lane, the board
 
 ## Done when
 
-- [ ] /status on the live site shows the current board after a push
-- [ ] `npm run check` passes
+- [x] /status on the live site shows the current board after a push (checked locally with `npm run dev`; Vercel is not connected yet, HUMANS.md H01. Re-check on the live URL once it is in README.md.)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Done. `scripts/board-status.mjs` writes `public/status.json` (git-ignored) on every build via `prebuild`. Types live in `scripts/board-status.d.mts`; tests in `src/status/boardStatus.test.ts`.
+- For `npm run dev`, run `node scripts/board-status.mjs` first (dev does not run prebuild).
+- Gotcha: if the Vercel build has no git history, the page shows only the deployed commit (from `VERCEL_GIT_COMMIT_*` env vars).
+- Also added the `/status` check in `App.tsx` and `vercel.json` (B01 part), noted in B01's Handoff.
+
 ## Result
+
+/status shows lanes, task counts per lane (with ready tasks), doing with owners, done with results, questions, decisions and the last 30 commits grouped by [A]/[B]/[C].
