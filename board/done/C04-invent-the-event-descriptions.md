@@ -32,6 +32,8 @@ Use Adaption Invent to create about 500 realistic Indian mass-gathering events.
 - Fri 21:39: v1 succeeded after 60 min: 500 rows, 499 kept. Spread: 188 temple compounds, 132 lane pandals, 108 mela grounds, 71 ghats; 194 festivals; modes rush 189, exit-all 174, normal 136; walkers 300 to 15,000 (median 5,000). Small batches (s01..s10, 5 credits each) are in the script but were not run.
 - v2 (`96b6ee8f-f99e-4e58-af57-b65ab5fc0a42`) still running; a background download in Jaiv's session picks it up. If that session is gone: `ai/.venv/bin/python ai/invent_events.py --download --job v2`, then commit `ai/data/`.
 
+- Fri 22:37: v2 succeeded too (500 rows, all valid). `ai/data/events.jsonl` now has 999 events; v1's ids (evt-0001 to evt-0499) are unchanged, v2 is evt-0500 onwards. 166 of v2's festivals are not in v1.
+
 ## Result
 
 499 invented Indian events in `ai/data/events.jsonl` (organiser's brief plus `VenueParams` and `Scenario` fields) for 50 credits; v2 adds about 500 more.

@@ -2,7 +2,7 @@
 
 Run from the repo root, after the batch runner:
     npx tsx scripts/sim-batch.ts ai/data/batch_in.jsonl ai/data/batch_out.jsonl
-    npx tsx scripts/sim-batch.ts ai/data/batch_in_more.jsonl ai/data/batch_out_more.jsonl   (venues v4 to v6)
+    npx tsx scripts/sim-batch.ts ai/data/batch_in_v2.jsonl ai/data/batch_out_v2.jsonl   (events from Invent job v2)
     ai/.venv/bin/python ai/build_rows.py      (reads every batch_in*.jsonl and batch_out*.jsonl)
 
 Each venue whose best fix (found and checked by the simulator) cuts the risk score by

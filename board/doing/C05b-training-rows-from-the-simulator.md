@@ -30,7 +30,7 @@ Turn events into proven training examples: for each event, a generated venue, it
 - Running now (Jaiv's MacBook, background, about 40 min): `npx tsx scripts/sim-batch.ts ai/data/batch_in.jsonl ai/data/batch_out.jsonl`. If it stops, rerun the same command; it redoes all lines.
 - Fri 22:26: `ai/build_rows.py` written and tried on the 20-venue sample (9 kept). Prompt = the same layout, scenario and results text as /api/advise plus the list of allowed changes; completion = fix, why (only simulator numbers), volunteer spots, announcements. Held out: 10 % of events by hash of the event id.
 - Main batch is slower than the sample: 70 of 1,247 after 331 s, so about 100 min (ends about 00:10).
-- To reach 1,000 rows: `ai/data/batch_in_more.jsonl` (venues v4 to v6 of every event, 1,497 lines, made with `npx tsx ai/make_batch_in.ts --venues 4-6 --out ai/data/batch_in_more.jsonl`) runs after the main batch: `npx tsx scripts/sim-batch.ts ai/data/batch_in_more.jsonl ai/data/batch_out_more.jsonl`, about 2 h.
+- Fri 22:37: Invent v2 landed (500 more events), so the second batch uses those instead of extra venues of v1 events: `npx tsx ai/make_batch_in.ts --from 500 --out ai/data/batch_in_v2.jsonl` (1,250 venues), queued in Jaiv's session to start when the main batch ends: `npx tsx scripts/sim-batch.ts ai/data/batch_in_v2.jsonl ai/data/batch_out_v2.jsonl`, about 75 to 100 min.
 - Then `ai/.venv/bin/python ai/build_rows.py` (reads all batch files), commit `ai/data/rows.jsonl` and `ai/data/heldout.jsonl`.
 
 From lane A (Fri 11 Dec, 22:30), for the next run:

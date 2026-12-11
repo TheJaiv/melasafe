@@ -1,6 +1,7 @@
 // Turns every invented event into 2 or 3 generated venues with a scenario (task C05a).
 // Run from the repo root:  npx tsx ai/make_batch_in.ts
 // More venues per event:   npx tsx ai/make_batch_in.ts --venues 4-6 --out ai/data/batch_in_more.jsonl
+// Only events from evt-0500 on (Invent job v2):  npx tsx ai/make_batch_in.ts --from 500 --out ai/data/batch_in_v2.jsonl
 // Reads ai/data/events.jsonl (C04), writes ai/data/batch_in.jsonl, one line per venue:
 //   { "id": "evt-0001-v1", "eventId": "evt-0001", "layout": Layout, "scenario": Scenario }
 // That is the batch runner's input (A10) plus eventId. Seeds come from the event id,
@@ -18,6 +19,8 @@ const arg = (name: string) => {
 const OUT = arg('--out') ?? 'ai/data/batch_in.jsonl'
 /** "4-6": venues v4 to v6 of every event. Default: v1 to v2 or v3, by the event id. */
 const VENUES = arg('--venues')?.split('-').map(Number)
+/** Skip events before this number, e.g. 500 for evt-0500 onwards. */
+const FROM = Number(arg('--from') ?? 0)
 
 // Invented crowds are for the whole event; a generated venue is one compound, lane or ghat.
 // Above these numbers the darshan area simply fills up, no Fix it change can help, and the
@@ -69,7 +72,8 @@ function hash(text: string): number {
 const events: EventRow[] = readFileSync(IN, 'utf8')
   .split('\n')
   .filter((line) => line.trim())
-  .map((line) => JSON.parse(line))
+  .map((line) => JSON.parse(line) as EventRow)
+  .filter((row) => Number(row.id.replace('evt-', '')) >= FROM)
 
 const lines: string[] = []
 let failed = 0
