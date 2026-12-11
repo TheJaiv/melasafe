@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: A06, B08
 - Files: public/venues/pushkar.roads.json
-- Owner: Shrey (lane B)
-- Started: Sat 04:14
+- Owner:
+- Started:
 
 ## Goal
 
@@ -31,5 +31,8 @@ Split from B08: replace the hand-drawn roads of the Pushkar demo venue with real
 - Baseline to compare against (built-in 0.6 km roads, `pushkarTemple` + `kartikPurnimaMorning` + `APP_SIM_OPTIONS`, measured with `simulate` on this laptop): peak 8.0 people/m2 at 3226 s, 98.7 min at crush risk, 1,027 m longest car queue, 9.8 min average car delay, time to clear 150 min (the whole run), 75 cars that found the lot full (200 parked), no warnings, 4.8 s to run. Stop and report if the cached roads add a "cars had no road" warning or the run takes over about 10 s.
 - Gotcha: `src/app/useSimulation.ts` cannot be imported by tsx or plain node (it uses Vite's `import.meta.glob`). In a scratch script, write `{ ...DEFAULT_SIM_OPTIONS, frameEverySec: 10 }` instead. Vitest is fine.
 - Still to do once the file exists: a test in `src/app/exampleVenue.test.ts` that reads the committed JSON from disk (checks `parseRoads`, an edge node, and that the drop-off snaps), then `npm run check`.
+- Fri 11 Dec about 23:55 IST: tried again from a phone hotspot (different IP). Still `status 429`, so it is not only a per-IP limit on the home network.
+- Sat 12 Dec 04:12 to 04:34 IST (scheduled retry): NOT DONE. `GET /api/status` answered 500. A tiny one-node query got 200 from private.coffee, so B08a was claimed, but the real road query failed with `status 429` at 04:14, 04:23 and 04:34 (10 minutes apart, 3 requests per run). Also sent the same query once to overpass-api.de from a scratch script (not committed): it answered "Your queries are permanently banned", which confirms the DECISIONS.md note. Do not try it again. Unclaimed and moved back to todo. Nothing was written to `public/venues/`.
+- Next step is unchanged: a different server (lane A change plus a DECISIONS.md line) or a later retry when private.coffee recovers.
 
 ## Result
