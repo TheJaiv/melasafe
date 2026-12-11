@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A08
 - Files: src/sim/score.ts, src/sim/fixit.ts, src/sim/fixit.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 11 Dec 21:38 IST
 
 ## Goal
 
