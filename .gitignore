@@ -31,3 +31,6 @@ ai/.venv
 __pycache__/
 *.pyc
 .vercel
+
+# Generated at build time by scripts/board-status.mjs
+public/status.json
