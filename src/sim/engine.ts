@@ -1,14 +1,20 @@
-import type { Frame, Layout, Scenario, SimOptions, SimResult } from '../shared/types'
-import { createCrowd, crowdFields, stepCrowd, type Crowd } from './crowd'
+import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult } from '../shared/types'
+import { createCrowd, crowdFields, GOAL_TARGET, stepCrowd, unloadPeople, type Crowd } from './crowd'
 import type { Grid } from './grid'
 import { buildGrid } from './grid'
 import { densityPerPerson, MetricsTracker } from './metrics'
 import { mulberry32 } from './rng'
+import { carPositions, carsState, createTraffic, roadLoad, stepTraffic, trafficIdle, type Traffic } from './traffic'
 
 /** How often density is measured, in simulated seconds. */
 const OBSERVE_SEC = 2
 /** Step used by fast runs (Fix it, batch data), which also record no frames. */
 const FAST_STEP_SEC = 1
+
+/** Cars cannot pass a stretch of road with more than this many people per m² on it. */
+const BLOCKED_PER_M2 = 0.5
+/** How long a stretch of road is checked as one, so a crowd on a long road still counts. */
+const STRETCH_M = 20
 
 /** Runs a whole event. `onProgress` gets 0 to 1. */
 export function runSimulation(
@@ -20,6 +26,12 @@ export function runSimulation(
   const grid = buildGrid(layout, options.cellSize)
   const fields = crowdFields(grid)
   const crowd = createCrowd(grid, scenario, mulberry32(scenario.seed))
+  // Its own random numbers, so adding cars does not change who walks where.
+  const traffic = createTraffic(layout.roads, layout, scenario, mulberry32(scenario.seed ^ 0x9e3779b9))
+  const roadStretches = stretchesOf(layout.roads, grid)
+  // The people in cars are still to come, until they get out.
+  crowd.waiting += traffic.peopleIn
+  let strandedSeen = 0
   const tracker = new MetricsTracker()
   const frames: Frame[] = []
 
@@ -29,49 +41,120 @@ export function runSimulation(
   let nextFrame = 0
   for (let k = 0; k <= steps; k++) {
     const t = k * dt
-    if (k > 0) stepCrowd(crowd, grid, fields, dt)
+    if (k > 0) {
+      const { unloads } = stepTraffic(traffic, dt, blockedRoads(roadStretches, crowd))
+      for (const u of unloads) unloadPeople(crowd, grid, fields[GOAL_TARGET], u.at, u.people)
+      crowd.waiting -= traffic.strandedPeople - strandedSeen
+      strandedSeen = traffic.strandedPeople
+      stepCrowd(crowd, grid, fields, dt)
+    }
 
     const observing = t >= nextObserve || k === steps
     const recording = !options.fast && t >= nextFrame
     if (observing || recording) {
       const density = densityPerPerson(crowd, grid)
       if (observing) {
-        tracker.observe(t, crowd, grid, undefined, density)
+        tracker.observe(t, crowd, grid, carsState(traffic), density)
         nextObserve += OBSERVE_SEC
       }
       if (recording) {
-        frames.push(frameOf(t, crowd, density))
+        frames.push(frameOf(t, crowd, density, traffic))
         nextFrame += options.frameEverySec
       }
     }
     if (onProgress && k % Math.max(1, Math.floor(steps / 100)) === 0) onProgress(k / Math.max(1, steps))
-    // Everyone has come and gone, so nothing more can happen.
-    if (options.fast && crowd.count === 0 && crowd.waiting === 0) break
+    // Everyone has come and gone, and no car is still on the road, so nothing more can happen.
+    if (options.fast && crowd.count === 0 && crowd.waiting === 0 && trafficIdle(traffic)) break
   }
   onProgress?.(1)
 
   const result: SimResult = { metrics: tracker.result(), frames }
-  const warnings = warningsFor(layout, grid, crowd)
+  const warnings = warningsFor(layout, grid, crowd, traffic.stranded)
   if (warnings.length > 0) result.warnings = warnings
   return result
 }
 
-function frameOf(tSec: number, crowd: Crowd, peopleDensity: Float32Array): Frame {
+function frameOf(tSec: number, crowd: Crowd, peopleDensity: Float32Array, traffic: Traffic): Frame {
   const people = new Float32Array(crowd.count * 2)
   for (let i = 0; i < crowd.count; i++) {
     people[i * 2] = crowd.x[i]
     people[i * 2 + 1] = crowd.y[i]
   }
-  return { tSec, people, cars: new Float32Array(0), peopleDensity, roadLoad: {} }
+  return { tSec, people, cars: carPositions(traffic), peopleDensity, roadLoad: roadLoad(traffic) }
 }
 
 /** Plain-English reasons the result may not mean much. */
-function warningsFor(layout: Layout, grid: Grid, crowd: Crowd): string[] {
+function warningsFor(layout: Layout, grid: Grid, crowd: Crowd, strandedCars: number): string[] {
   const warnings: string[] = []
   if (grid.targetCells.length === 0) warnings.push('There is no darshan area or other target for people to reach.')
   else if (crowd.stuck > 0) {
     warnings.push(`${crowd.stuck} people had no way through. Check that walls and gates leave a path in and out.`)
   }
+  if (strandedCars > 0) warnings.push(`${strandedCars} cars had no road to reach a drop-off or parking. Check that the roads reach the edge of the map.`)
   if (!layout.elements.some((e) => e.kind === 'spawn')) warnings.push('There is no point where people on foot arrive.')
   return warnings
+}
+
+// ---------------------------------------------------------------- people on roads
+
+interface RoadStretches {
+  id: string
+  /** Walkable cells under each stretch of the road, and their area in m². */
+  stretches: { cells: Int32Array; area: number }[]
+}
+
+/** The cells under each road that passes through the walk area, in stretches of about 20 m. */
+function stretchesOf(roads: RoadNetwork, grid: Grid): RoadStretches[] {
+  const found: RoadStretches[] = []
+  for (const segment of roads.segments) {
+    const half = Math.max(2, segment.lanes * 1.75) // half the width of the road, m
+    const pieces = segment.points.slice(1).map((b, i) => ({ a: segment.points[i], b, length: Math.hypot(b.x - segment.points[i].x, b.y - segment.points[i].y) }))
+    const total = pieces.reduce((sum, piece) => sum + piece.length, 0)
+    if (total === 0) continue
+    const count = Math.max(1, Math.round(total / STRETCH_M))
+    const cellSets = Array.from({ length: count }, () => new Set<number>())
+    let before = 0
+    for (const { a, b, length } of pieces) {
+      const samples = Math.max(1, Math.ceil(length / (grid.cell / 2)))
+      for (let s = 0; s <= samples; s++) {
+        const p = { x: a.x + ((b.x - a.x) * s) / samples, y: a.y + ((b.y - a.y) * s) / samples }
+        const set = cellSets[Math.min(count - 1, Math.floor(((before + (length * s) / samples) / total) * count))]
+        const col0 = Math.max(0, Math.floor((p.x - half - grid.origin.x) / grid.cell))
+        const col1 = Math.min(grid.w - 1, Math.floor((p.x + half - grid.origin.x) / grid.cell))
+        const row0 = Math.max(0, Math.floor((p.y - half - grid.origin.y) / grid.cell))
+        const row1 = Math.min(grid.h - 1, Math.floor((p.y + half - grid.origin.y) / grid.cell))
+        for (let row = row0; row <= row1; row++) {
+          for (let col = col0; col <= col1; col++) {
+            const c = row * grid.w + col
+            if (grid.blocked[c]) continue
+            const x = grid.origin.x + (col + 0.5) * grid.cell
+            const y = grid.origin.y + (row + 0.5) * grid.cell
+            if (Math.hypot(x - p.x, y - p.y) <= half) set.add(c)
+          }
+        }
+      }
+      before += length
+    }
+    const stretches = cellSets
+      .filter((set) => set.size > 0)
+      .map((set) => ({ cells: Int32Array.from(set), area: set.size * grid.cell * grid.cell }))
+    if (stretches.length > 0) found.push({ id: segment.id, stretches })
+  }
+  return found
+}
+
+/** The roads with a crowd on them, which cars cannot get through. */
+function blockedRoads(roads: RoadStretches[], crowd: Crowd): Set<string> {
+  const blocked = new Set<string>()
+  for (const { id, stretches } of roads) {
+    for (const { cells, area } of stretches) {
+      let people = 0
+      for (let i = 0; i < cells.length; i++) people += crowd.inCell[cells[i]]
+      if (people > BLOCKED_PER_M2 * area) {
+        blocked.add(id)
+        break
+      }
+    }
+  }
+  return blocked
 }

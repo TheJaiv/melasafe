@@ -80,6 +80,10 @@ export interface Traffic {
   started: number
   /** Cars dropped because no road leads from the edge to a stop. */
   stranded: number
+  /** People who were in those cars. */
+  strandedPeople: number
+  /** People still to get out: in cars on the road, or in cars yet to set off. */
+  peopleIn: number
 
   // Internal.
   step: number
@@ -118,6 +122,8 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     tSec: 0,
     started: 0,
     stranded: 0,
+    strandedPeople: 0,
+    peopleIn: 0,
     step: 0,
     links,
     linksFrom,
@@ -131,6 +137,7 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     peoplePerTwoWheeler: picksUp ? 0 : TWO_WHEELER_PEOPLE,
     rng,
   }
+  traffic.peopleIn = traffic.arrivals.reduce((sum, a) => sum + (a.isTwoWheeler ? traffic.peoplePerTwoWheeler : traffic.peoplePerCar), 0)
   const drivable = reachableLinks(traffic)
   traffic.stops = stopsOf(layout).map((stop) => {
     const places = placesOn(links, drivable, stop.at, stop.roadId)
@@ -167,6 +174,11 @@ function substep(traffic: Traffic, dtSec: number, blockedSegments: Set<string>, 
     const i = (k + traffic.step) % links.length
     if (links[i].cars.length > 0) moveAlong(traffic, i, dtSec, blockedSegments, unloads)
   }
+}
+
+/** True once every car has set off and left the road. */
+export function trafficIdle(traffic: Traffic): boolean {
+  return traffic.nextArrival >= traffic.arrivals.length && traffic.links.every((link) => link.cars.length === 0 && link.outside.length === 0)
 }
 
 /** Jam length and delay, for MetricsTracker.observe. */
@@ -208,7 +220,10 @@ function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
   const wantsDropoff = !isTwoWheeler && rng() < DROPOFF_SHARE
   const entries = traffic.entries.filter((node) => stops.some((s) => s.distance[node] < Infinity))
   if (entries.length === 0) {
+    const people = isTwoWheeler ? traffic.peoplePerTwoWheeler : traffic.peoplePerCar
     traffic.stranded++
+    traffic.strandedPeople += people
+    traffic.peopleIn -= people
     return
   }
   const entry = entries[Math.floor(rng() * entries.length)]
@@ -279,6 +294,7 @@ function reachStop(traffic: Traffic, v: Vehicle, unloads: Unload[]): void {
   const link = traffic.links[v.link]
   const getOut = () => {
     if (v.people > 0) unloads.push({ at: { ...stop.at }, people: v.people })
+    traffic.peopleIn -= v.people
     v.people = 0
   }
   if (stop.kind === 'parking') {

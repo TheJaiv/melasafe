@@ -1,4 +1,4 @@
-import type { Scenario } from '../shared/types'
+import type { Scenario, Vec2 } from '../shared/types'
 import { distanceField } from './field'
 import { cellCentre, lineCells, type Grid } from './grid'
 
@@ -57,6 +57,10 @@ export interface Crowd {
   nextArrival: number
   spawnAreas: number[][]
   targetCells: number[]
+  /** People just out of a car, waiting for room to appear at their drop-off. */
+  kerb: { area: number[]; people: number }[]
+  /** Where people unloaded at a point appear, by `x,y` of the point. */
+  kerbAreas: Map<string, number[]>
   rng: () => number
 }
 
@@ -105,6 +109,8 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     nextArrival: 0,
     spawnAreas: grid.spawnCells.map((c) => spawnArea(grid, c)),
     targetCells: grid.targetCells,
+    kerb: [],
+    kerbAreas: new Map(),
     rng,
   }
   for (const c of grid.gateFlow.keys()) crowd.gatePass[c] = 1
@@ -320,9 +326,19 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
   }
 }
 
-/** Let in everyone whose arrival time has come, while there is room at the spawn points. */
+/** Let in everyone whose arrival time has come, while there is room at the spawn points,
+ * then everyone who has got out of a car. */
 function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
   const limit = cellLimit(grid)
+  const tryPlace = (area: number[]): boolean => {
+    for (let tries = 0; tries < 8; tries++) {
+      const c = pick(area, crowd.rng)
+      if (crowd.inCell[c] >= limit || field[c] === Infinity) continue
+      addPerson(crowd, grid, c, WALKING_IN)
+      return true
+    }
+    return false
+  }
   while (crowd.nextArrival < crowd.arrivals.length && crowd.arrivals[crowd.nextArrival] <= crowd.tSec) {
     const areas = crowd.spawnAreas.filter((area) => field[area[0]] !== Infinity)
     if (areas.length === 0) {
@@ -331,17 +347,50 @@ function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
       crowd.stuck++
       continue
     }
-    let placed = false
-    for (let tries = 0; tries < 8 && !placed; tries++) {
-      const area = pick(areas, crowd.rng)
-      const c = pick(area, crowd.rng)
-      if (crowd.inCell[c] >= limit || field[c] === Infinity) continue
-      addPerson(crowd, grid, c, WALKING_IN)
-      placed = true
-    }
-    if (!placed) return // no room yet, so they wait outside the map
+    if (!tryPlace(pick(areas, crowd.rng))) break // no room yet, so they wait outside the map
     crowd.nextArrival++
   }
+  if (crowd.kerb.length === 0) return
+  for (const group of crowd.kerb) while (group.people > 0 && tryPlace(group.area)) group.people--
+  crowd.kerb = crowd.kerb.filter((group) => group.people > 0)
+}
+
+/** People step out of a car at `at`, which may be outside the walk area (a parking
+ * lot usually is). They appear on the nearest open ground that leads to the target,
+ * as soon as there is room. `field` is the target distance field from crowdFields.
+ * Callers count them in `crowd.waiting` themselves. */
+export function unloadPeople(crowd: Crowd, grid: Grid, field: Float32Array, at: Vec2, people: number): void {
+  if (people <= 0) return
+  const key = `${at.x},${at.y}`
+  let area = crowd.kerbAreas.get(key)
+  if (!area) {
+    area = unloadArea(grid, field, at)
+    crowd.kerbAreas.set(key, area)
+  }
+  if (area.length === 0) {
+    crowd.stuck += people
+    crowd.waiting -= people
+    return
+  }
+  const group = crowd.kerb.find((g) => g.area === area)
+  if (group) group.people += people
+  else crowd.kerb.push({ area, people })
+}
+
+/** The open cells around the one nearest `at` from which people can reach the target. */
+function unloadArea(grid: Grid, field: Float32Array, at: Vec2): number[] {
+  let nearest = -1
+  let nearestSq = Infinity
+  for (let c = 0; c < field.length; c++) {
+    if (field[c] === Infinity) continue
+    const centre = cellCentre(grid, c)
+    const distanceSq = (centre.x - at.x) ** 2 + (centre.y - at.y) ** 2
+    if (distanceSq < nearestSq) {
+      nearestSq = distanceSq
+      nearest = c
+    }
+  }
+  return nearest < 0 ? [] : spawnArea(grid, nearest).filter((c) => field[c] !== Infinity)
 }
 
 /** Put one person in cell `c`. Does not check that there is room. */
