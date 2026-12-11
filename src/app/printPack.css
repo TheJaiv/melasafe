@@ -1,0 +1,72 @@
+/* Print pack (B17). Every rule is scoped to .print-pack-ui, .print-root or body.print-pack,
+   so printing the app by itself (Ctrl+P) looks as it did before. */
+
+/* On screen: the buttons and the message under the event plan. */
+.print-pack-ui .pp-date { display: block; margin: 4px 0 8px; }
+.print-pack-ui .pp-date input {
+  display: block; margin-top: 2px; font: inherit; padding: 4px 6px;
+  border: 1px solid #c9c9c2; border-radius: 4px; background: #fff;
+}
+.print-pack-ui .pp-message { white-space: pre-wrap; margin: 0 0 8px; }
+.print-pack-ui .pp-actions a.btn { display: inline-block; text-decoration: none; }
+
+/* The print views live in a container that is not shown on screen. */
+.print-root { display: none; }
+
+/* One page size per view; the container holds one view at a time. */
+@page plan { size: A4 portrait; margin: 10mm; }
+@page banner { size: A4 landscape; margin: 8mm; }
+@page cards { size: A4 portrait; margin: 10mm; }
+
+@media print {
+  body.print-pack, html:has(body.print-pack) { background: #fff; }
+  body.print-pack #root { display: none; }
+  body.print-pack .print-root { display: block; }
+
+  .print-root {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: #000;
+    font-size: 10pt;
+    line-height: 1.3;
+    text-align: left;
+  }
+  .print-root h1 { margin: 0 0 1mm; font-size: 20pt; line-height: 1.15; }
+  .print-root h2 { margin: 0 0 1mm; font-size: 10.5pt; }
+  .print-root p { margin: 0 0 1.5mm; }
+  .print-root ul { list-style: none; margin: 0; padding: 0; }
+
+  /* Plan page: one A4 portrait page. */
+  .pp-plan { page: plan; break-after: auto; }
+  .pp-plan .pp-venue { font-size: 11pt; }
+  .pp-plan .pp-when { font-size: 11pt; }
+  .pp-mock, .pp-nomap { border: 0.5pt dashed #000; padding: 1mm 2mm; font-size: 9pt; }
+  .pp-verdict { margin: 2mm 0; padding-left: 3mm; border-left: 1.2mm solid #000; font-size: 12.5pt; font-weight: 600; }
+  .pp-map { margin: 0 0 3mm; }
+  .pp-map img { display: block; max-width: 100%; max-height: var(--pp-map-h, 98mm); border: 0.5pt solid #000; }
+  .pp-map figcaption { font-size: 7.5pt; margin-top: 0.5mm; }
+  .pp-lists { column-count: 2; column-gap: 8mm; font-size: 8.5pt; line-height: 1.28; }
+  .pp-list { margin-bottom: 2.5mm; }
+  .pp-list h2 { break-after: avoid; }
+  .pp-list li { break-inside: avoid; margin-bottom: 0.6mm; }
+  .pp-foot { margin-top: 2mm; font-size: 7.5pt; }
+
+  /* Banners: one A4 landscape page each, arrow on top, text at least 72 pt. */
+  .pp-banner {
+    page: banner; height: 193mm; overflow: hidden; break-after: page; break-inside: avoid;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 4mm;
+  }
+  .pp-banner:last-child { break-after: auto; }
+  .pp-banner .pp-arrow { display: block; height: 70mm; width: auto; flex: none; align-self: flex-start; }
+  .print-root .pp-banner-text { margin: 0; font-size: 72pt; line-height: 1.12; font-weight: 800; overflow-wrap: anywhere; }
+  .print-root .pp-banner-en { margin: 0; font-size: 44pt; line-height: 1.1; font-weight: 600; }
+  .print-root .pp-banner-foot { margin: auto 0 0; font-size: 11pt; }
+
+  /* Volunteer cards: small cards, two across. */
+  .pp-cards-page { page: cards; }
+  .pp-cards-page .pp-when { font-size: 10pt; }
+  .pp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3mm; }
+  .pp-card { border: 1pt solid #000; padding: 2.5mm 3mm; break-inside: avoid; font-size: 10pt; }
+  .pp-card p { margin: 0 0 1mm; }
+  .pp-card-id { font-size: 18pt; font-weight: 800; line-height: 1.1; }
+  .pp-card-id span { font-size: 11pt; font-weight: 600; margin-left: 2mm; }
+}

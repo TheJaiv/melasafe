@@ -15,6 +15,7 @@ import { FixPanel } from './app/FixPanel'
 import { MapLegend, SpawnTags } from './app/MapLegend'
 import { adviseRequest } from './app/plan'
 import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
+import { MapGrab, PrintPack } from './app/PrintPack'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
@@ -142,6 +143,7 @@ function Main() {
         return (
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
             <EditorLayer editor={editor} active={step === 'draw'} />
+            <MapGrab />
             <SpawnTags layout={layout} />
             <MapLegend
               layout={layout}
@@ -217,6 +219,18 @@ function Main() {
                   peakAt={base.metrics.peakDensityAt}
                   onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
                   onSeeCrowd={() => setStep('run')}
+                />
+              )}
+              {event.plan && base && (
+                <PrintPack
+                  plan={event.plan}
+                  mock={event.mock}
+                  checking={event.checking}
+                  layout={layout}
+                  scenario={scenario}
+                  peakAt={base.metrics.peakDensityAt}
+                  realMap={!planView}
+                  safety={plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null}
                 />
               )}
               {event.plan && <h3 className="plan-section">Safety plan text</h3>}

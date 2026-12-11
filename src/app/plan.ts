@@ -52,7 +52,21 @@ export function parsePlan(json: unknown): SafetyPlan | null {
     volunteerSpots: spots.map((s) => ({ p: { x: s.p.x, y: s.p.y }, note: s.note })),
     announcements: lines(o.announcements),
     model: isText(o.model) ? o.model : 'unknown',
+    // Event-plan texts (task C11), kept for the print pack when the reply has them.
+    ...(isText(o.guestMessage) ? { guestMessage: o.guestMessage } : {}),
+    ...(isText(o.residentMessage) ? { residentMessage: o.residentMessage } : {}),
+    ...(texts(o.signTexts).length ? { signTexts: texts(o.signTexts) } : {}),
+    ...(texts(o.postCards).length ? { postCards: texts(o.postCards) } : {}),
   }
+}
+
+/** `{ id, text }` rows with both filled in; other rows are dropped. */
+function texts(v: unknown): { id: string; text: string }[] {
+  if (!Array.isArray(v)) return []
+  return v.flatMap((r) => {
+    const row = r as { id?: unknown; text?: unknown } | null
+    return row && isText(row.id) && isText(row.text) ? [{ id: row.id, text: row.text }] : []
+  })
 }
 
 export function modelLabel(model: string): string {
