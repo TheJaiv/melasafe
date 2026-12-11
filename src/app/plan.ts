@@ -100,6 +100,122 @@ const TEXT = {
   },
 }
 
+// ---------------------------------------------------------------- event plan texts (C11)
+// Same templates as ai/advisor/event_texts.py, so the offline plan and the server's fallback read the same.
+
+/** '19:00' + 20 min -> '19:20'. Without a start time: '+20 min'. */
+export function clockAt(start: string | undefined, atMin: number): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(start ?? '')
+  if (!m) return `+${Math.round(atMin)} min`
+  const total = (((Number(m[1]) * 60 + Number(m[2]) + Math.round(atMin)) % 1440) + 1440) % 1440
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+const EVENT_TEXT = {
+  en: {
+    guestStart: (event: string, venue: string, start: string) => `${event} at ${venue}, from ${start}.`,
+    guestGate: (gate: string) => ` Please come in by the ${gate}.`,
+    guestWalkGate: (gate: string) => ` On foot from the bus stop? Use the ${gate}.`,
+    guestLots: (lots: string) => ` Cars: park in ${lots}.`,
+    guestFull: (lot: string, time: string) => ` ${lot} is usually full by ${time}.`,
+    guestOverflow: (n: number) => ` About ${n} cars will not find a space inside, so please share a ride or come on a two-wheeler.`,
+    guestTwoWheelers: (lot: string) => ` Two-wheelers: park in ${lot}.`,
+    guestSafety: ' Please keep children with you and follow the volunteers.',
+    resStart: (event: string, start: string) => `Dear residents: ${event} starts at ${start}.`,
+    resRoads: (roads: string, t0: string, t1: string) => ` Please keep the ${roads} clear for guest cars from ${t0} to ${t1}.`,
+    resNoParking: (places: string) => ` Please do not park near the ${places}.`,
+    dropoff: 'drop-off',
+    resBusy: (t0: string, t1: string) => ` Inside roads are busiest from ${t0} to ${t1}.`,
+    resLots: (lots: string) => ` Guest cars will use ${lots}.`,
+    and: ' and ',
+    then: ', then ',
+    cardTime: (t0: string, t1: string) => `${t0} to ${t1}`,
+    sign: { parking: (label: string) => label, exit: () => 'Exit', 'drop-off': () => 'Drop-off', 'no-parking': () => 'No parking', event: (label: string) => label },
+  },
+  hi: {
+    guestStart: (event: string, venue: string, start: string) => `${event}, ${venue} में, ${start} से।`,
+    guestGate: (gate: string) => ` कृपया ${gate} से अंदर आएँ।`,
+    guestWalkGate: (gate: string) => ` बस स्टॉप से पैदल आ रहे हैं? ${gate} का उपयोग करें।`,
+    guestLots: (lots: string) => ` गाड़ियाँ: ${lots} में पार्क करें।`,
+    guestFull: (lot: string, time: string) => ` ${lot} आमतौर पर ${time} तक भर जाती है।`,
+    guestOverflow: (n: number) => ` लगभग ${n} गाड़ियों को अंदर जगह नहीं मिलेगी, इसलिए कृपया साथ मिलकर एक गाड़ी में या दोपहिया पर आएँ।`,
+    guestTwoWheelers: (lot: string) => ` दोपहिया: ${lot} में पार्क करें।`,
+    guestSafety: ' कृपया बच्चों को साथ रखें और स्वयंसेवकों की बात मानें।',
+    resStart: (event: string, start: string) => `प्रिय निवासियों: ${event} ${start} पर शुरू होगा।`,
+    resRoads: (roads: string, t0: string, t1: string) => ` कृपया ${t0} से ${t1} तक ${roads} मेहमानों की गाड़ियों के लिए खाली रखें।`,
+    resNoParking: (places: string) => ` कृपया ${places} के पास गाड़ी न खड़ी करें।`,
+    dropoff: 'ड्रॉप-ऑफ़',
+    resBusy: (t0: string, t1: string) => ` अंदर की सड़कें ${t0} से ${t1} तक सबसे व्यस्त रहेंगी।`,
+    resLots: (lots: string) => ` मेहमानों की गाड़ियाँ ${lots} में खड़ी होंगी।`,
+    and: ' और ',
+    then: ', फिर ',
+    cardTime: (t0: string, t1: string) => `${t0} से ${t1}`,
+    sign: {
+      parking: (label: string) => `पार्किंग ${label.split(' ').pop() ?? ''}`.trim(),
+      exit: () => 'निकास',
+      'drop-off': () => 'ड्रॉप-ऑफ़',
+      'no-parking': () => 'नो पार्किंग',
+      event: () => 'कार्यक्रम स्थल',
+    },
+  },
+}
+
+const clip = (text: string, limit: number) => {
+  if (text.length <= limit) return text
+  const cut = text.slice(0, limit)
+  const end = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('।'))
+  return end > limit / 2 ? cut.slice(0, end + 1) : cut.trimEnd()
+}
+
+/** Guest message, resident notice, banner texts and volunteer cards from the event plan's numbers alone. */
+export function eventPlanTexts(
+  req: AdviseRequest,
+  language: 'en' | 'hi',
+): Pick<SafetyPlan, 'guestMessage' | 'residentMessage' | 'signTexts' | 'postCards'> {
+  const plan = req.eventPlan
+  if (!plan) return {}
+  const t = EVENT_TEXT[language]
+  const { scenario, layout } = req
+  const start = scenario.startClock
+  const gates = layout.elements.filter((e) => e.kind === 'gate')
+  const onFoot = (e: { label?: string }) => (e.label ?? '').toLowerCase().includes('foot')
+  const carGate = gates.find((g) => !onFoot(g)) ?? gates[0]
+  const walkGate = gates.find((g) => g !== carGate && onFoot(g))
+  const label = (e: { label?: string; id: string }) => (e.label || e.id).replace(' (on foot)', '')
+  const lots = [...plan.parking].sort((a, b) => a.fillOrder - b.fillOrder)
+  const arrive0 = clockAt(start, scenario.arrivalStartMin)
+  const arrive1 = clockAt(start, scenario.arrivalEndMin)
+
+  let guest = t.guestStart(scenario.name, layout.name.replace(' (made-up)', ''), arrive0)
+  if (carGate) guest += t.guestGate(label(carGate))
+  if (walkGate) guest += t.guestWalkGate(label(walkGate))
+  if (lots.length) {
+    guest += t.guestLots(lots.map((p) => `${p.label} (${p.capacity})`).join(t.then))
+    const full = lots.find((p) => p.fullAtMin !== undefined)
+    if (full) guest += t.guestFull(full.label, clockAt(start, full.fullAtMin!))
+  }
+  if (plan.overflowCars > 0) guest += t.guestOverflow(plan.overflowCars)
+  if (lots.length && scenario.twoWheelers > 0) guest += t.guestTwoWheelers(lots[lots.length - 1].label)
+  guest += t.guestSafety
+
+  const service = [...new Set(layout.roads.segments.filter((s) => s.kind === 'service').map((s) => s.name || s.id))].sort()
+  let resident = t.resStart(scenario.name, arrive0)
+  if (service.length) resident += t.resRoads(service.join(t.and), arrive0, arrive1)
+  const places = [...gates.slice(0, 1).map(label), ...(layout.elements.some((e) => e.kind === 'dropoff') ? [t.dropoff] : [])]
+  if (places.length) resident += t.resNoParking(places.join(t.and))
+  resident += t.resBusy(arrive0, arrive1)
+  if (lots.length) resident += t.resLots(lots.map((p) => p.label).join(t.and))
+
+  const cleared = Math.max(0, ...plan.timeline.map((i) => i.untilMin ?? i.atMin))
+  const window = t.cardTime(arrive0, clockAt(start, Math.max(scenario.arrivalEndMin, cleared)))
+  return {
+    guestMessage: clip(guest, 700),
+    residentMessage: clip(resident, 500),
+    signTexts: plan.signs.map((s) => ({ id: s.id, text: (t.sign[s.kind] ?? ((l: string) => l))(s.label).split(/\s+/).slice(0, 4).join(' ') })),
+    postCards: plan.posts.map((p) => ({ id: p.id, text: `${p.duty}\n${window}` })),
+  }
+}
+
 /** Template plan from the numbers alone, in English or Hindi (other languages get English). */
 export function localPlan(req: AdviseRequest): SafetyPlan {
   const language = req.language === 'hi' ? 'hi' : 'en'
@@ -125,5 +241,13 @@ export function localPlan(req: AdviseRequest): SafetyPlan {
     spots.push({ p, note: t.spotGate(g.label || g.id) })
   }
 
-  return { language, summary, changes: changes.slice(0, 5), volunteerSpots: spots, announcements: [...t.ann], model: 'local' }
+  return {
+    language,
+    summary,
+    changes: changes.slice(0, 5),
+    volunteerSpots: spots,
+    announcements: [...t.ann],
+    model: 'local',
+    ...eventPlanTexts(req, language),
+  }
 }
