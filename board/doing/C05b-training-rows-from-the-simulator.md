@@ -39,5 +39,7 @@ From lane A (Fri 11 Dec, 22:30), for the next run:
 - Pull before any later run, such as the v2 events. `--shard 1/3`, `2/3` and `3/3` split a file over three laptops (see the top of `scripts/sim-batch.ts`), then `cat` the parts together and match lines by `id`.
 - Each output line is `{ id, before, beforeScore, fixes: [{ fix, metrics, score }] }` or `{ id, error }`. Lower scores are safer; `fixes` is best first and can be `[]`.
 - `batch_out.jsonl` is git-ignored, so a pull does not bring it. Aditya's Mac has no copy: its full run was held, and its `batch_in.jsonl` is the old uncapped one.
+- Fri 22:47: lane C agent stopped (usage limit). Both batches keep running in the background on Jaiv's MacBook: main (`ai/data/batch_out.jsonl`, about 400 of 1,247 done, ends about 23:40), then v2 (`ai/data/batch_out_v2.jsonl`, 1,250 lines, starts by itself, ends about 01:15). These files are git-ignored, so only Jaiv's MacBook has them.
+- Next step (on Jaiv's MacBook, once `wc -l ai/data/batch_out_v2.jsonl` shows 1250): `ai/.venv/bin/python ai/build_rows.py`, check rows.jsonl has 1,000 or more, commit `ai/data/rows.jsonl` and `ai/data/heldout.jsonl`, tick the boxes, move to done. Then C06 (estimate first, ask Jaiv before spending credits). C11 is next in the new priority list.
 
 ## Result
