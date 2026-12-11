@@ -13,6 +13,7 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- 2026-12-12 00:15 - **One-cell gates (answer to lane C's 00:11 question):** new task A27, top priority. Lane C takes it together with A21, because both change `src/sim/crowd.ts` and one agent should hold that file. The C05c batch does not start until A27 and A21 are both done and A24's bottleneck test passes at 1.0 m, or the training rows learn this bug the way the first batch learned the A20 one. Lane A carries on with A16, A20, A14, A22, and pulls before touching crowd.ts. (planning session, for Jaiv)
 - 2026-12-12 00:20 - **The event-day control room (D04) is dropped (Jaiv: "the event day control room is not a great idea").** Jaiv asked instead for "a broder idea of maanging events and a feature to control trafic". Replacement:
   - **Traffic plan:** the advisory police publish before big events, drafted and tested by the simulator, with the ambulance time as the headline (A25, A26, B21, C15).
   - **Arrival slots:** staggered arrivals sent to groups as slots (part of B21 and C15).
