@@ -3,8 +3,8 @@
 - Lane: C (AI)
 - Depends on: none (test with a hand-made EventPlan until A18 is done)
 - Files: api/advise.py, ai/advisor/plan.py, ai/advisor/plan_prompt.py, ai/advisor/fallback.py, ai/advisor/contracts.py, ai/test_advise.py, src/app/plan.ts (lane B's file, for `localPlan` only; say so in the handoff)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 23:11 IST
 
 ## Goal
 
