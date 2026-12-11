@@ -15,6 +15,8 @@ export interface Grid {
   gateCells: Record<string, number[]>
   targetCells: number[]
   spawnCells: number[]
+  /** Cells of gates people may come in by (role `entry` or `both`). */
+  entryCells: number[]
   /** Cells of gates people may leave by (role `exit` or `both`). */
   exitCells: number[]
 }
@@ -33,6 +35,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     gateCells: {},
     targetCells: [],
     spawnCells: [],
+    entryCells: [],
     exitCells: [],
   }
   grid.blocked = new Uint8Array(grid.w * grid.h)
@@ -52,6 +55,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
   for (const { e, opening } of gates) {
     for (const c of opening.line) grid.blocked[c] = 0
     grid.gateCells[e.id] = opening.line
+    if (e.role !== 'exit') grid.entryCells.push(...opening.line)
     if (e.role !== 'entry') grid.exitCells.push(...opening.line)
   }
 

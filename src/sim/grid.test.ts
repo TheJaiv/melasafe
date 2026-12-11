@@ -132,11 +132,12 @@ describe('buildGrid', () => {
     expect(blockedAt(g, 8.5, 4.5)).toBe(false)
   })
 
-  it('lists only exit and both gates as exits', () => {
+  it('sorts gates into ways in and ways out', () => {
     const gate = (id: string, role: 'entry' | 'exit' | 'both', y: number): LayoutElement => ({
       id, kind: 'gate', role, points: [{ x: 8, y }, { x: 12, y }],
     })
     const g = buildGrid(venue([gate('in', 'entry', 5), gate('out', 'exit', 10), gate('any', 'both', 15)]), 1)
+    expect(g.entryCells).toEqual([...g.gateCells.in, ...g.gateCells.any])
     expect(g.exitCells).toEqual([...g.gateCells.out, ...g.gateCells.any])
   })
 

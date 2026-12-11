@@ -17,13 +17,15 @@ People appear at spawn points over the arrival window, walk down the distance fi
 
 ## Done when
 
-- [ ] test: same seed gives identical positions after 100 steps
-- [ ] test: one person in an empty corridor moves about 1.34 m per second
-- [ ] test: no cell ever holds more than 8 people
-- [ ] `npm run check` passes
+- [x] test: same seed gives identical positions after 100 steps
+- [x] test: one person in an empty corridor moves about 1.34 m per second
+- [x] test: no cell ever holds more than 8 people
+- [x] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+Done. Call crowdFields(grid) once and pass the result to stepCrowd. Gotchas: when a person leaves, the last person in the arrays takes their index, so playback must not glide a dot across a big jump; nobody is spawned when the target is unreachable (they count in crowd.stuck); crowd.waiting is who has not arrived yet.
 
 ## Result
+
+Seeded crowd: people walk the distance fields, slow with density, dwell 5 minutes, then leave by an exit gate.

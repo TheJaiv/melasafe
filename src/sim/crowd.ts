@@ -1,0 +1,408 @@
+import type { Scenario } from '../shared/types'
+import { distanceField } from './field'
+import { cellCentre, type Grid } from './grid'
+
+// People on foot. Each person steps towards their goal down a distance field,
+// slows down as the space around them fills, and waits when the next cell is full.
+
+export const WALK_SPEED = 1.34 // m/s with nobody around
+export const MAX_PER_M2 = 8 // no more people fit in a square metre
+const SLOWEST = 0.05 // share of WALK_SPEED kept in a packed crowd
+const DWELL_SEC = 5 * 60 // time spent at the target
+const SPAWN_SPREAD_M = 3 // visitors appear within this distance of a spawn point
+const START_PER_M2 = 4 // exit-all: how tightly people stand at the start
+
+/** Index into the `fields` array given to stepCrowd. */
+export const GOAL_TARGET = 0
+export const GOAL_EXIT = 1
+
+export const WALKING_IN = 0
+export const DWELLING = 1
+export const LEAVING = 2
+
+export interface Crowd {
+  /** Positions in local metres. Only the first `count` entries of each array are people. */
+  x: Float32Array
+  y: Float32Array
+  goal: Uint8Array
+  state: Uint8Array
+  /** People in the walk area now. */
+  count: number
+
+  tSec: number
+  /** People who got to the target, or got out in an exit-all run. */
+  reached: number
+  lastReachedSec: number
+  /** People still to appear or still on the way. */
+  waiting: number
+  /** People dropped because no route exists from where they stand. */
+  stuck: number
+
+  // Internal: per person.
+  cell: Int32Array
+  offX: Float32Array // where in a cell this person aims, so dots don't line up
+  offY: Float32Array
+  spot: Int32Array // the target cell this person heads for once inside the target
+  leaveAt: Float32Array
+  // Internal: per cell.
+  inCell: Uint16Array
+  openArea: Float32Array // walkable m² in the 3 x 3 cells around each cell
+  // Internal: arrivals.
+  exitAll: boolean
+  arrivals: Float64Array // seconds, sorted
+  nextArrival: number
+  spawnAreas: number[][]
+  targetCells: number[]
+  rng: () => number
+}
+
+/** Distance fields in GOAL_TARGET, GOAL_EXIT order. People walk in only through
+ * entry gates and out only through exit gates. */
+export function crowdFields(grid: Grid): Float32Array[] {
+  const closing = (cells: number[], keep: number[]) => {
+    const blocked = grid.blocked.slice()
+    for (const c of cells) blocked[c] = 1
+    for (const c of keep) blocked[c] = 0
+    return { ...grid, blocked }
+  }
+  // A venue with no exit gate is open ground: people leave the way they came.
+  const ways = grid.exitCells.length > 0 ? grid.exitCells : grid.spawnCells
+  return [
+    distanceField(closing(grid.exitCells, grid.entryCells), grid.targetCells),
+    distanceField(closing(grid.entryCells, grid.exitCells), ways),
+  ]
+}
+
+export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): Crowd {
+  const exitAll = scenario.mode === 'exit-all'
+  const n = Math.max(0, Math.floor(scenario.walkers))
+  const crowd: Crowd = {
+    x: new Float32Array(n),
+    y: new Float32Array(n),
+    goal: new Uint8Array(n),
+    state: new Uint8Array(n),
+    count: 0,
+    tSec: 0,
+    reached: 0,
+    lastReachedSec: 0,
+    waiting: 0,
+    stuck: 0,
+    cell: new Int32Array(n),
+    offX: new Float32Array(n),
+    offY: new Float32Array(n),
+    spot: new Int32Array(n),
+    leaveAt: new Float32Array(n),
+    inCell: new Uint16Array(grid.w * grid.h),
+    openArea: openAreas(grid),
+    exitAll,
+    arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n),
+    nextArrival: 0,
+    spawnAreas: grid.spawnCells.map((c) => spawnArea(grid, c)),
+    targetCells: grid.targetCells,
+    rng,
+  }
+  if (exitAll) {
+    const exitField = crowdFields(grid)[GOAL_EXIT]
+    for (const c of startingCells(grid, exitField, n)) placeInCell(crowd, grid, c, LEAVING)
+  }
+  crowd.waiting = exitAll ? crowd.count : n
+  return crowd
+}
+
+/** Move everyone on by dtSec. `fields` comes from crowdFields. */
+export function stepCrowd(crowd: Crowd, grid: Grid, fields: Float32Array[], dtSec: number): void {
+  // Nobody may cross more than one cell at a time, or they could jump a wall.
+  const substeps = Math.max(1, Math.ceil((WALK_SPEED * dtSec) / (0.9 * grid.cell)))
+  for (let k = 0; k < substeps; k++) {
+    crowd.tSec += dtSec / substeps
+    arrive(crowd, grid, fields[GOAL_TARGET])
+    moveAll(crowd, grid, fields, dtSec / substeps)
+  }
+}
+
+/** People per cell at which the cell is full. */
+function cellLimit(grid: Grid): number {
+  return Math.max(1, Math.floor(MAX_PER_M2 * grid.cell * grid.cell))
+}
+
+function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): void {
+  const { w, h, cell: size, origin } = grid
+  const limit = cellLimit(grid)
+  const { inCell } = crowd
+  // Who is standing still this step, one per cell and goal (key: cell * 2 + goal).
+  const stopped = new Map<number, number>()
+
+  for (let i = 0; i < crowd.count; i++) {
+    const here = crowd.cell[i]
+    if (crowd.state[i] === DWELLING && crowd.tSec >= crowd.leaveAt[i]) {
+      crowd.state[i] = LEAVING
+      crowd.goal[i] = GOAL_EXIT
+    }
+    const dwelling = crowd.state[i] === DWELLING
+    const field = fields[crowd.goal[i]]
+    const distance = field[here]
+
+    if (!dwelling && (distance === 0 || distance === Infinity)) {
+      if (distance === Infinity) {
+        crowd.stuck++
+        if (crowd.state[i] === WALKING_IN || crowd.exitAll) crowd.waiting--
+      } else if (crowd.state[i] === WALKING_IN || crowd.exitAll) {
+        crowd.reached++
+        crowd.waiting--
+        crowd.lastReachedSec = crowd.tSec
+      }
+      if (distance === 0 && crowd.state[i] === WALKING_IN) {
+        crowd.state[i] = DWELLING
+        crowd.leaveAt[i] = crowd.tSec + DWELL_SEC
+      } else {
+        remove(crowd, i)
+        i-- // the last person now sits at i and still has to move
+      }
+      continue
+    }
+
+    const col = here % w
+    const row = (here - col) / w
+    let next = -1
+    if (dwelling) {
+      next = crowd.spot[i]
+    } else {
+      // Pick the neighbour that gets us closer fastest: downhill, and not too full.
+      let best = -1
+      let nearest = distance
+      let fallback = -1
+      for (let dr = -1; dr <= 1; dr++) {
+        const r = row + dr
+        if (r < 0 || r >= h) continue
+        for (let dc = -1; dc <= 1; dc++) {
+          const c = col + dc
+          if (c < 0 || c >= w) continue
+          const n = r * w + c
+          const gain = distance - field[n]
+          if (!(gain > 0)) continue
+          const diagonal = dr !== 0 && dc !== 0
+          if (diagonal && (field[row * w + c] === Infinity || field[r * w + col] === Infinity)) continue
+          if (field[n] < nearest) {
+            nearest = field[n]
+            fallback = n
+          }
+          const pull = (gain / (diagonal ? Math.SQRT2 : 1)) * (1 - inCell[n] / limit)
+          if (pull > best && inCell[n] < limit) {
+            best = pull
+            next = n
+          }
+        }
+      }
+      if (next < 0) next = fallback
+    }
+    if (next < 0) continue
+
+    const crowding = Math.max(0, around(inCell, w, h, col, row) - 1) / crowd.openArea[here]
+    const speed = WALK_SPEED * Math.min(1, Math.max(SLOWEST, 1 - crowding / MAX_PER_M2))
+    const nextCol = next % w
+    const nextRow = (next - nextCol) / w
+    // Walkers aim at the far side of the next cell, so a long step is never cut short.
+    const past = dwelling ? 0 : 0.5
+    const dx = origin.x + (nextCol + 0.5 + crowd.offX[i] + past * (nextCol - col)) * size - crowd.x[i]
+    const dy = origin.y + (nextRow + 0.5 + crowd.offY[i] + past * (nextRow - row)) * size - crowd.y[i]
+    const away = Math.hypot(dx, dy)
+    if (away < 1e-3) {
+      stopped.set(here * 2 + crowd.goal[i], i)
+      continue
+    }
+    const k = dwelling ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
+
+    // Straight on; failing that, slide along one axis.
+    const mayEnter = (to: number) => to >= 0 && (dwelling ? field[to] === 0 : field[to] !== Infinity)
+    let nx = Math.fround(crowd.x[i] + dx * k)
+    let ny = Math.fround(crowd.y[i] + dy * k)
+    let to = cellOf(grid, nx, ny)
+    if (!mayEnter(to)) {
+      ny = crowd.y[i]
+      to = cellOf(grid, nx, ny)
+      if (!mayEnter(to)) {
+        nx = crowd.x[i]
+        ny = Math.fround(crowd.y[i] + dy * k)
+        to = cellOf(grid, nx, ny)
+        if (!mayEnter(to)) continue
+      }
+    }
+
+    if (to !== here && inCell[to] >= limit) {
+      // Full. If someone there is going the other way and stuck too, the two
+      // squeeze past each other. Otherwise wait.
+      const theirGoal = 1 - crowd.goal[i]
+      const other = stopped.get(to * 2 + theirGoal)
+      const theirs = fields[theirGoal]
+      if (other === undefined || !(theirs[here] < theirs[to] || theirs[here] === 0)) {
+        stopped.set(here * 2 + crowd.goal[i], i)
+        continue
+      }
+      stopped.delete(to * 2 + theirGoal)
+      crowd.x[other] = crowd.x[i]
+      crowd.y[other] = crowd.y[i]
+      crowd.cell[other] = here
+      inCell[here]++
+      inCell[to]--
+    }
+    crowd.x[i] = nx
+    crowd.y[i] = ny
+    if (to !== here) {
+      inCell[here]--
+      inCell[to]++
+      crowd.cell[i] = to
+    }
+  }
+}
+
+/** Let in everyone whose arrival time has come, while there is room at the spawn points. */
+function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
+  const limit = cellLimit(grid)
+  while (crowd.nextArrival < crowd.arrivals.length && crowd.arrivals[crowd.nextArrival] <= crowd.tSec) {
+    const areas = crowd.spawnAreas.filter((area) => field[area[0]] !== Infinity)
+    if (areas.length === 0) {
+      crowd.nextArrival++
+      crowd.waiting--
+      crowd.stuck++
+      continue
+    }
+    let placed = false
+    for (let tries = 0; tries < 8 && !placed; tries++) {
+      const area = pick(areas, crowd.rng)
+      const c = pick(area, crowd.rng)
+      if (crowd.inCell[c] >= limit || field[c] === Infinity) continue
+      placeInCell(crowd, grid, c, WALKING_IN)
+      placed = true
+    }
+    if (!placed) return // no room yet, so they wait outside the map
+    crowd.nextArrival++
+  }
+}
+
+function placeInCell(crowd: Crowd, grid: Grid, c: number, state: number): void {
+  if (crowd.count === crowd.x.length) grow(crowd)
+  const i = crowd.count++
+  crowd.offX[i] = (crowd.rng() - 0.5) * 0.8
+  crowd.offY[i] = (crowd.rng() - 0.5) * 0.8
+  const centre = cellCentre(grid, c)
+  crowd.x[i] = centre.x + crowd.offX[i] * grid.cell
+  crowd.y[i] = centre.y + crowd.offY[i] * grid.cell
+  crowd.cell[i] = c
+  crowd.state[i] = state
+  crowd.goal[i] = state === LEAVING ? GOAL_EXIT : GOAL_TARGET
+  crowd.spot[i] = crowd.targetCells.length > 0 ? pick(crowd.targetCells, crowd.rng) : c
+  crowd.inCell[c]++
+}
+
+/** Every array that holds one value per person. */
+const PER_PERSON = ['x', 'y', 'goal', 'state', 'cell', 'offX', 'offY', 'spot', 'leaveAt'] as const
+
+function remove(crowd: Crowd, i: number): void {
+  crowd.inCell[crowd.cell[i]]--
+  const last = --crowd.count
+  for (const key of PER_PERSON) crowd[key][i] = crowd[key][last]
+}
+
+function grow(crowd: Crowd): void {
+  const size = Math.max(64, crowd.x.length * 2)
+  const copy = <T extends Float32Array | Uint8Array | Int32Array>(from: T, to: T): T => {
+    to.set(from)
+    return to
+  }
+  for (const key of ['goal', 'state'] as const) crowd[key] = copy(crowd[key], new Uint8Array(size))
+  for (const key of ['cell', 'spot'] as const) crowd[key] = copy(crowd[key], new Int32Array(size))
+  for (const key of ['x', 'y', 'offX', 'offY', 'leaveAt'] as const) {
+    crowd[key] = copy(crowd[key], new Float32Array(size))
+  }
+}
+
+/** Arrival times in seconds, sorted. A rush puts 60% of people in the middle fifth of the window. */
+function arrivalTimes(scenario: Scenario, n: number): Float64Array {
+  const start = scenario.arrivalStartMin * 60
+  const window = Math.max(0, scenario.arrivalEndMin * 60 - start)
+  const times = new Float64Array(n)
+  const rushed = scenario.mode === 'rush' ? Math.round(n * 0.6) : 0
+  for (let i = 0; i < rushed; i++) times[i] = start + window * (0.4 + (0.2 * (i + 0.5)) / rushed)
+  const others = n - rushed
+  for (let i = 0; i < others; i++) {
+    let share = (i + 0.5) / others
+    // In a rush the others arrive evenly across the four fifths either side.
+    if (rushed > 0) share = share < 0.5 ? share * 0.8 : 0.2 + share * 0.8
+    times[rushed + i] = start + window * share
+  }
+  return times.sort()
+}
+
+/** The spawn cell, then the open cells around it. */
+function spawnArea(grid: Grid, spawn: number): number[] {
+  const reach = Math.floor(SPAWN_SPREAD_M / grid.cell)
+  const col = spawn % grid.w
+  const row = (spawn - col) / grid.w
+  const cells = [spawn]
+  for (let r = Math.max(0, row - reach); r <= Math.min(grid.h - 1, row + reach); r++) {
+    for (let c = Math.max(0, col - reach); c <= Math.min(grid.w - 1, col + reach); c++) {
+      const n = r * grid.w + c
+      if (n !== spawn && !grid.blocked[n] && Math.hypot(r - row, c - col) <= reach) cells.push(n)
+    }
+  }
+  return cells
+}
+
+/** Where n people stand at the start of an exit-all run: on the target, spilling out around it when it is full. */
+function startingCells(grid: Grid, exitField: Float32Array, n: number): number[] {
+  const perCell = Math.max(1, Math.floor(START_PER_M2 * grid.cell * grid.cell))
+  const cells = grid.targetCells.filter((c) => exitField[c] !== Infinity)
+  const seen = new Set(cells)
+  for (let k = 0; k < cells.length && cells.length * perCell < n; k++) {
+    const col = cells[k] % grid.w
+    const around = [
+      col > 0 ? cells[k] - 1 : -1,
+      col < grid.w - 1 ? cells[k] + 1 : -1,
+      cells[k] - grid.w,
+      cells[k] + grid.w,
+    ]
+    for (const c of around) {
+      if (c < 0 || c >= exitField.length || seen.has(c) || exitField[c] === Infinity || exitField[c] === 0) continue
+      seen.add(c)
+      cells.push(c)
+    }
+  }
+  // Round and round the cells, so people spread evenly.
+  const limit = cellLimit(grid)
+  const people = Math.min(n, cells.length * limit)
+  return Array.from({ length: people }, (_, i) => cells[i % cells.length])
+}
+
+/** Walkable m² in the 3 x 3 cells around each cell. */
+function openAreas(grid: Grid): Float32Array {
+  const open = Uint16Array.from(grid.blocked, (b) => (b ? 0 : 1))
+  const areas = new Float32Array(open.length)
+  for (let row = 0; row < grid.h; row++) {
+    for (let col = 0; col < grid.w; col++) {
+      const cells = around(open, grid.w, grid.h, col, row)
+      areas[row * grid.w + col] = Math.max(1, cells) * grid.cell * grid.cell
+    }
+  }
+  return areas
+}
+
+/** Sum of the 3 x 3 cells around (col, row). */
+export function around(values: Uint16Array, w: number, h: number, col: number, row: number): number {
+  let sum = 0
+  const left = col > 0 ? col - 1 : 0
+  const right = col < w - 1 ? col + 1 : col
+  for (let r = row > 0 ? row - 1 : 0; r <= row + 1 && r < h; r++) {
+    for (let c = left; c <= right; c++) sum += values[r * w + c]
+  }
+  return sum
+}
+
+function cellOf(grid: Grid, x: number, y: number): number {
+  const col = Math.floor((x - grid.origin.x) / grid.cell)
+  const row = Math.floor((y - grid.origin.y) / grid.cell)
+  return col >= 0 && row >= 0 && col < grid.w && row < grid.h ? row * grid.w + col : -1
+}
+
+function pick<T>(from: T[], rng: () => number): T {
+  return from[Math.floor(rng() * from.length)]
+}

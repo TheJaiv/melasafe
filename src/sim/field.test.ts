@@ -11,7 +11,7 @@ function gridOf(...rows: string[]): Grid {
   rows.forEach((text, i) => {
     for (let col = 0; col < w; col++) if (text[col] === '#') blocked[(h - 1 - i) * w + col] = 1
   })
-  return { w, h, cell: 1, origin: { x: 0, y: 0 }, blocked, gateCells: {}, targetCells: [], spawnCells: [], exitCells: [] }
+  return { w, h, cell: 1, origin: { x: 0, y: 0 }, blocked, gateCells: {}, targetCells: [], spawnCells: [], entryCells: [], exitCells: [] }
 }
 
 describe('distanceField', () => {
