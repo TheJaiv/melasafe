@@ -25,4 +25,7 @@ Run many simulations from the command line, for lane C's training data.
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Measured Fri 11 Dec 21:43 IST (lane A, after A08): one `fast: true` run takes about 0.9 s on the example and 1 to 3 s on generated venues of the sizes in `ai/data/events.jsonl`. `findBestFixes` runs one simulation per candidate (5 to 20), so one input line takes about 6 to 40 s. Serial, 100 lines would take 10 to 60 minutes, not 5. Run lines in parallel with `node:worker_threads` (one per core, 10 on lane A's Mac), and write each output line as soon as it finishes so a crash loses nothing. If it is still too slow, A12 has to make `fast` cheaper.
+- tsx is already a devDependency (added by lane C).
+
 ## Result
