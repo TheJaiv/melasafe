@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A05, A07
 - Files: src/sim/engine.ts, src/sim/engine.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Fri 11 Dec 21:33 IST
 
 ## Goal
 
