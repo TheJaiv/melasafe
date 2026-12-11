@@ -3,8 +3,8 @@
 - Lane: C (AI)
 - Depends on: none
 - Files: api/advise.py, api/sketch.py, ai/advisor/limits.py (new), ai/test_limits.py (new)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 23:58 IST
 
 ## Goal
 
