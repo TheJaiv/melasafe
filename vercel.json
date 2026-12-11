@@ -10,6 +10,11 @@
       "maxDuration": 60,
       "includeFiles": "ai/advisor/**",
       "excludeFiles": "{node_modules/**,src/**,public/**,dist/**,board/**,ai/data/**,ai/fixtures/**,ai/test_*.py}"
+    },
+    "api/sketch.py": {
+      "maxDuration": 60,
+      "includeFiles": "ai/advisor/**",
+      "excludeFiles": "{node_modules/**,src/**,public/**,dist/**,board/**,ai/data/**,ai/fixtures/**,ai/test_*.py}"
     }
   }
 }
