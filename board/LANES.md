@@ -4,6 +4,6 @@ Update your line when you start or stop (AGENTS.md section 2). `free` means anyo
 
 | Lane | Running now | Since (IST) |
 | --- | --- | --- |
-| A - Simulation | free | |
+| A - Simulation | Aditya, MacBook | 20:04 |
 | B - App | free | |
 | C - AI, Adaption, status | free | |
