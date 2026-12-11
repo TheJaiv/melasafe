@@ -23,4 +23,11 @@ Train our own small advisor model with Adaption AutoScientist.
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Sat 00:30, lane C notes before claiming (nothing run, no credits):
+  - AutoScientist offers preference training: `autoscientist.create(..., training_method="alignment")` trains DPO only by default (`alignment_dpo_fraction` below 1 adds a supervised stage first). The dataset must be a preference dataset.
+  - Our own simulator-verified pairs can go in directly: `datasets.upload_file(path, processing_mode="raw", column_mapping={"prompt": "prompt", "chosen": "chosen", "rejected": "rejected"})`. A raw dataset is not adapted, so C06's restyle and translation apply to the instruction rows, not to the pairs.
+  - Pairs: chosen = completion with the simulator's best fix; rejected = the same venue's runner-up fix from `batch_out.jsonl` (up to 3 kinds per venue). Venues with only one fix give no pair.
+  - Base models offered (`autoscientist.list_models()`): Qwen/Qwen3.5-2B, -4B, -9B, Qwen3.6-27B, gemma-3-4b-pt, gemma-4-31B-it, Llama-3.3-70B, gpt-oss-20b and others. Qwen3.5-0.8B is not offered; Qwen/Qwen3.5-4B is the nearest small one.
+  - Estimate first and show Jaiv before launching.
+
 ## Result
