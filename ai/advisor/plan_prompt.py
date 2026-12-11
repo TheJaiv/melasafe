@@ -63,7 +63,8 @@ def layout_summary(layout) -> str:
         if by_kind.get(kind):
             lines.append(f"{title}:")
             for e in by_kind[kind]:
-                lines.append(f"- {_name(e)}: centre {where(centre(e['points']))}")
+                rate = f", lets in {num(e['throughputPerMin'])} people a minute (the rest queue at its entrance)" if e.get("throughputPerMin") else ""
+                lines.append(f"- {_name(e)}: centre {where(centre(e['points']))}{rate}")
 
     walls, barriers = len(by_kind.get("wall", [])), len(by_kind.get("barrier", []))
     lines.append(f"Walls: {walls} line(s). Barriers: {barriers}.")
@@ -107,7 +108,7 @@ def scenario_summary(s) -> str:
     return (
         f'Scenario "{s.get("name", "")}": {modes.get(s.get("mode"), s.get("mode"))}. '
         f'{num(s.get("walkers", 0))} visitors on foot, {num(s.get("cars", 0))} cars '
-        f'({num(s.get("peoplePerCar", 0))} people each), {num(s.get("twoWheelers", 0))} two-wheelers. '
+        f'({num(s.get("peoplePerCar", 0))} people each, {num(round(100 * s.get("dropoffShare", 0.6)))}% drop people off and leave, the rest park), {num(s.get("twoWheelers", 0))} two-wheelers. '
         f'Arrivals from minute {num(s.get("arrivalStartMin", 0))} to {num(s.get("arrivalEndMin", 0))}; '
         f'the run lasts {num(s.get("durationMin", 0))} minutes.'
     )

@@ -36,8 +36,10 @@ const MAX_TWO_WHEELERS = 2000
 const MAX_ARRIVAL_MIN = 90
 const MAX_DURATION_MIN = 120
 
-function capped(s: EventRow['event']['scenario'], template: VenueParams['template']): Omit<Scenario, 'name' | 'seed'> {
-  const arrivalEndMin = Math.min(s.arrivalEndMin, MAX_ARRIVAL_MIN)
+function capped(s: EventRow['event']['scenario'], template: VenueParams['template'], d: Details): Omit<Scenario, 'name' | 'seed'> {
+  const stated = Math.min(s.arrivalEndMin, MAX_ARRIVAL_MIN)
+  // A sharp peak (everyone comes for the aarti or the procession) squeezes the same people into half the time.
+  const arrivalEndMin = d.arrival === 'sharp' ? Math.max(15, Math.round(stated / 2)) : stated
   return {
     ...s,
     walkers: Math.min(s.walkers, MAX_WALKERS[template]),
@@ -45,6 +47,7 @@ function capped(s: EventRow['event']['scenario'], template: VenueParams['templat
     twoWheelers: Math.min(s.twoWheelers, MAX_TWO_WHEELERS),
     arrivalEndMin,
     durationMin: Math.min(Math.max(s.durationMin, arrivalEndMin + 30), MAX_DURATION_MIN),
+    dropoffShare: d.dropoffShare,
   }
 }
 
@@ -56,7 +59,41 @@ interface EventRow {
     place: string
     venue: VenueParams
     scenario: Omit<Scenario, 'name' | 'seed'>
+    localHabits?: string[]
   }
+}
+
+// ---------------------------------------------------------------- invented details -> simulator inputs (C05c)
+// The table is in ai/README.md. Words are looked for in the organiser's brief and the local habits.
+
+const SHARP_PEAK = ['aarti', 'procession', 'visarjan', 'immersion', 'at once', 'together', 'same time', 'midnight', 'fireworks', 'rush when']
+const SPREAD_OUT = ['all day', 'throughout the day', 'steady', 'spread out', 'trickle']
+const DROP_AND_GO = ['auto', 'rickshaw', 'taxi', 'cab']
+const PARK_AND_STAY = ['tractor']
+const DARSHAN_QUEUE = ['vip', 'queue', 'darshan line']
+const SECURITY_CHECK = ['security', 'frisk', 'metal detector', 'ticket', 'check']
+
+const DROPOFF_SHARE = { dropAndGo: 0.8, parkAndStay: 0.3, mixed: 0.6 }
+const QUEUE_PER_MIN = 40 // a darshan or VIP line
+const CHECK_PER_MIN = 25 // a security or ticket check
+
+interface Details {
+  arrival: 'sharp' | 'spread' | 'as stated'
+  dropoffShare: number
+  throughputPerMin?: number
+}
+
+function detailsOf(row: EventRow): Details {
+  const text = `${row.description} ${(row.event.localHabits ?? []).join(' ')}`.toLowerCase()
+  const has = (words: string[]) => words.some((w) => text.includes(w))
+  const arrival = has(SPREAD_OUT) ? 'spread' : has(SHARP_PEAK) ? 'sharp' : 'as stated'
+  const drop = has(DROP_AND_GO)
+  const park = has(PARK_AND_STAY)
+  const dropoffShare = drop && !park ? DROPOFF_SHARE.dropAndGo : park && !drop ? DROPOFF_SHARE.parkAndStay : DROPOFF_SHARE.mixed
+  const rates = [has(DARSHAN_QUEUE) ? QUEUE_PER_MIN : undefined, has(SECURITY_CHECK) ? CHECK_PER_MIN : undefined].filter(
+    (r): r is number => r !== undefined,
+  )
+  return { arrival, dropoffShare, throughputPerMin: rates.length ? Math.min(...rates) : undefined }
 }
 
 /** FNV-1a: a stable 32-bit number from a string. */
@@ -77,8 +114,14 @@ const events: EventRow[] = readFileSync(IN, 'utf8')
 
 const lines: string[] = []
 let failed = 0
+const tally: Record<string, number> = {}
+const count = (key: string) => (tally[key] = (tally[key] ?? 0) + 1)
 for (const row of events) {
   const base = hash(row.id)
+  const d = detailsOf(row)
+  count(`arrival ${d.arrival}`)
+  count(`dropoffShare ${d.dropoffShare}`)
+  count(`throughput ${d.throughputPerMin ?? 'none'}`)
   const [first, last] = VENUES ?? [1, 2 + (base % 2)] // 2 or 3 venues per event by default
   for (let k = first; k <= last; k++) {
     const seed = (base + k * 7919) % 2_000_000_000
@@ -89,14 +132,19 @@ for (const row of events) {
       failed++
       continue
     }
+    if (d.throughputPerMin !== undefined) {
+      const rate = d.throughputPerMin
+      layout = { ...layout, elements: layout.elements.map((e) => (e.kind === 'target' ? { ...e, throughputPerMin: rate } : e)) }
+    }
     const scenario: Scenario = {
-      ...capped(row.event.scenario, row.event.venue.template),
+      ...capped(row.event.scenario, row.event.venue.template, d),
       name: [row.event.festival, row.event.place].filter(Boolean).join(', ') || row.id,
       seed,
     }
-    lines.push(JSON.stringify({ id: `${row.id}-v${k}`, eventId: row.id, layout, scenario }))
+    lines.push(JSON.stringify({ id: `${row.id}-v${k}`, eventId: row.id, details: d, layout, scenario }))
   }
 }
 
 writeFileSync(OUT, lines.join('\n') + '\n')
 console.log(`make_batch_in: ${events.length} events -> ${lines.length} venues (${failed} could not be generated) -> ${OUT}`)
+console.log(`details (per event): ${JSON.stringify(tally)}`)
