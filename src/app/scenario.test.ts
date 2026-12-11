@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleEveningRush } from '../shared/examples'
 import type { Metrics } from '../shared/types'
-import { densityBand, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
+import { clockAt, densityBand, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
 
 describe('PRESETS', () => {
   it('has Normal day, Sudden rush and Everyone leaves with the right modes', () => {
@@ -59,5 +59,30 @@ describe('densityBand', () => {
     expect(densityBand(3).key).toBe('amber')
     expect(densityBand(5).key).toBe('red')
     expect(densityBand(7).key).toBe('darkred')
+  })
+})
+
+describe('clockAt', () => {
+  it('adds minutes to the start time and writes it the Indian way', () => {
+    expect(clockAt('19:00', 40)).toBe('7:40 PM')
+    expect(clockAt('11:30', 45)).toBe('12:15 PM')
+    expect(clockAt('23:50', 20)).toBe('12:10 AM')
+    expect(clockAt('00:05', 0)).toBe('12:05 AM')
+  })
+
+  it('starts at 6 PM when no start time is set or it is broken', () => {
+    expect(clockAt(undefined, 0)).toBe('6:00 PM')
+    expect(clockAt('7pm', 90)).toBe('7:30 PM')
+  })
+
+  it('rounds to the minute', () => {
+    expect(clockAt('18:00', 12.6)).toBe('6:13 PM')
+  })
+})
+
+describe('startClock in normalizeScenario', () => {
+  it('keeps a good HH:MM and drops a broken one', () => {
+    expect(normalizeScenario({ ...PRESETS[0].scenario, startClock: '9:05' }).startClock).toBe('09:05')
+    expect(normalizeScenario({ ...PRESETS[0].scenario, startClock: '25:00' }).startClock).toBeUndefined()
   })
 })

@@ -23,11 +23,19 @@ After Run, the first thing on screen is the answer, not the animation: is it saf
 ## Done when
 
 - [ ] on the Pushkar demo and the society demo (C13), the screen shows the verdict, the safe limit and all five lists with their markers
-- [ ] `clockAt` test passes; the screen works at 375 px
-- [ ] `npm run check` passes
+- [x] `clockAt` test passes; the screen works at 375 px
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+- Sat 12 Dec 00:50, lane B: screen built, waiting on A14 and A18 for the first box.
+  - Files: `EventPlanPanel.tsx` (verdict line, See the crowd, Parking / Banners / Barricades / Volunteers / Timeline; clicking an item flies the map there), `EventPlanLayer.tsx` (P/S/V/B pins, sign arrows turned to `headingDeg`, barricades as thick dashed lines, `MapFocus`), `eventPlanView.ts` (`verdictLine`, `crushWindow`, `nearestLabel`), `eventPlanFixture.ts` (`mockEventPlan`, made from the layout and run, labelled "Mock plan"), `useEventPlan.ts`.
+  - `useEventPlan` picks up `buildEventPlan` and `safeLimitInWorker` from `src/sim` by name as soon as lane A exports them, then the mock label and the fixture go away by themselves. Until A14 lands the verdict line has no "holds about N" part.
+  - Scenario: Start time field (`startClock`); `clockAt` in scenario.ts; `normalizeScenario` drops a broken time; `inputKey` ignores `startClock` so changing the time does not make the run stale. `kartikPurnimaMorning` got `startClock: '05:00'` (shared examples, optional field).
+  - Run now lands on the Plan step when it finishes; the B10 safety plan text sits under the event plan; its volunteer pins are hidden when an event plan exists. The real event plan (not the mock) goes to `/api/advise` as `eventPlan`. Map key shows the P/S/B/V symbols on the Plan step (folded by default there).
+  - Checked in headless Edge on the society and Pushkar demos at 1280 and 390 px, no console errors.
+  - Next: when A14 and A18 are in done, open both demos, check the safe limit shows, tick box 1, move to done.
 
 ## Result

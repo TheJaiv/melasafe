@@ -6,7 +6,7 @@ export const STEPS = [
   { id: 'scenario', label: 'Scenario', hint: 'How many people and cars, and when they arrive.' },
   { id: 'run', label: 'Run', hint: 'Simulate the crowd and the traffic.' },
   { id: 'fix', label: 'Fix it', hint: 'Try safer layouts and compare.' },
-  { id: 'plan', label: 'Plan', hint: 'Get a safety plan in Hindi or English.' },
+  { id: 'plan', label: 'Plan', hint: 'What to do on the day: parking, banners, barricades, volunteers and times.' },
 ] as const
 
 export type StepId = (typeof STEPS)[number]['id']

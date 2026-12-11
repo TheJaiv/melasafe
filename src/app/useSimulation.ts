@@ -6,12 +6,7 @@ import { simulate } from '../sim'
  * (phones), the metrics stay the same, and playback glides between frames. */
 export const APP_SIM_OPTIONS: SimOptions = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 10 }
 
-type RunInWorker = (
-  layout: Layout,
-  scenario: Scenario,
-  options: SimOptions,
-  onProgress?: (fraction: number) => void,
-) => Promise<SimResult>
+type RunInWorker = (layout: Layout, scenario: Scenario, options: SimOptions, onProgress?: (fraction: number) => void) => Promise<SimResult>
 
 // runInWorker.ts arrives with task A05. A glob finds it when it exists and is empty
 // before that, so the app builds either way and switches to the worker by itself.
@@ -35,7 +30,8 @@ export type SimState =
 
 /** Same layout + scenario give the same key, so the Run step can tell when a result is out of date. */
 export function inputKey(layout: Layout, scenario: Scenario): string {
-  return JSON.stringify([layout, scenario])
+  // The start time only labels clock times; it does not change the run.
+  return JSON.stringify([layout, { ...scenario, startClock: undefined }])
 }
 
 export function useSimulation() {

@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest'
+import { kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
+import { newYearEvening, shantiVihar } from '../shared/society'
+import type { Metrics, SimResult } from '../shared/types'
+import { mockEventPlan, peopleExpected } from './eventPlanFixture'
+import { crushWindow, verdictLine } from './eventPlanView'
+
+const metrics: Metrics = {
+  peakDensity: 6,
+  peakDensityAt: { x: 40, y: -85 },
+  peakDensityAtSec: 2400,
+  minutesAboveDanger: 30,
+  maxJamLengthM: 250,
+  avgCarDelayMin: 6,
+  timeToClearMin: 75,
+}
+const result: SimResult = { metrics, frames: [] }
+
+describe('peopleExpected', () => {
+  it('counts walkers, car passengers and two riders per two-wheeler', () => {
+    expect(peopleExpected(newYearEvening)).toBe(400 + 120 * 3 + 80 * 2)
+  })
+})
+
+describe('mockEventPlan', () => {
+  const plan = mockEventPlan(shantiVihar, newYearEvening, result)
+
+  it('says unsafe when an area is at crush risk for a minute or more', () => {
+    expect(plan.verdict).toBe('unsafe')
+    expect(
+      mockEventPlan(shantiVihar, newYearEvening, {
+        ...result,
+        metrics: { ...metrics, minutesAboveDanger: 0, peakDensity: 2, maxJamLengthM: 0 },
+      }).verdict,
+    ).toBe(
+      'tight', // 120 cars for 70 spaces still overflow
+    )
+  })
+
+  it('lists every parking lot, fills them in order and counts the cars that do not fit', () => {
+    expect(plan.parking.map((p) => p.label)).toEqual(['Parking A', 'Parking B'])
+    expect(plan.parking.map((p) => p.fillOrder)).toEqual([1, 2])
+    expect(plan.overflowCars).toBe(120 - 70)
+    expect(plan.parking.every((p) => p.carsParked <= p.capacity)).toBe(true)
+  })
+
+  it('puts a banner, a volunteer post at every gate, and a timeline in order', () => {
+    expect(plan.signs.length).toBeGreaterThanOrEqual(2)
+    expect(plan.signs.map((s) => s.id)).toEqual(plan.signs.map((_, i) => `S${i + 1}`))
+    expect(plan.posts.length).toBeGreaterThanOrEqual(2)
+    expect(plan.posts[0].id).toBe('V1')
+    const at = plan.timeline.map((t) => t.atMin)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+
+  it('is plain JSON', () => {
+    expect(JSON.parse(JSON.stringify(plan))).toEqual(plan)
+  })
+
+  it('works on the Pushkar demo too', () => {
+    const p = mockEventPlan(pushkarTemple, kartikPurnimaMorning, result)
+    expect(p.parking).toHaveLength(1)
+    expect(p.posts.length).toBeGreaterThan(0)
+  })
+})
+
+describe('verdictLine', () => {
+  const plan = mockEventPlan(shantiVihar, newYearEvening, result)
+
+  it('says how many are coming, how many it holds, and when and where it is worst', () => {
+    const line = verdictLine({ ...plan, safeLimit: 800 }, newYearEvening, 'the main gate')
+    expect(line).toBe('Not safe for 920 people. This layout holds about 800 at once. Crush risk near the main gate, 7:30 to 8:00 PM.')
+  })
+
+  it('says it is checking while the safe limit is unknown', () => {
+    expect(verdictLine({ ...plan, safeLimit: null }, newYearEvening, 'the main gate')).toContain('Checking how many it holds')
+  })
+
+  it('reads well when the event is safe', () => {
+    const safe = { ...plan, verdict: 'safe' as const, safeLimit: 2000, timeline: [] }
+    expect(verdictLine(safe, newYearEvening, 'x')).toBe('Safe for 920 people. This layout holds about 2,000 at once.')
+  })
+})
+
+describe('crushWindow', () => {
+  it('takes the crush-risk item from the timeline', () => {
+    expect(crushWindow([{ atMin: 30, untilMin: 70, text: 'Crush risk near the gate: pause entry' }])).toEqual({
+      atMin: 30,
+      untilMin: 70,
+      crush: true,
+    })
+    expect(crushWindow([{ atMin: 30, untilMin: 40, text: 'Crowded near the gate' }])).toEqual({ atMin: 30, untilMin: 40, crush: false })
+    expect(crushWindow([{ atMin: 5, text: 'Everyone is in' }])).toBeNull()
+  })
+})

@@ -131,4 +131,5 @@ export const kartikPurnimaMorning: Scenario = {
   arrivalEndMin: 120,
   durationMin: 150,
   seed: 42,
+  startClock: '05:00', // the bathing and darshan rush starts before dawn
 }

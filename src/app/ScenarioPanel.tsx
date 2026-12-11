@@ -1,5 +1,5 @@
 import type { Layout, Scenario, ScenarioMode } from '../shared/types'
-import { isMockMetrics, normalizeScenario, PRESETS } from './scenario'
+import { DEFAULT_START, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
 import { ScoreCard } from './ScoreCard'
 import { inputKey, type SimState } from './useSimulation'
 
@@ -36,6 +36,14 @@ export function ScenarioPanel({ scenario, onChange }: { scenario: Scenario; onCh
       </div>
       <p className="muted small">{PRESETS.find((p) => p.scenario.name === scenario.name)?.hint ?? 'Your own numbers.'}</p>
       <div className="field-grid">
+        <label className="field">
+          Start time
+          <input
+            type="time"
+            value={scenario.startClock ?? DEFAULT_START}
+            onChange={(e) => onChange({ ...scenario, startClock: e.target.value || undefined })}
+          />
+        </label>
         {FIELDS.filter((f) => !(leaving && (f.key === 'arrivalStartMin' || f.key === 'arrivalEndMin'))).map((f) => (
           <label className="field" key={f.key}>
             {f.label}
@@ -75,8 +83,8 @@ export function RunPanel({
   return (
     <div className="run">
       <p className="small">
-        <strong>{scenario.name}:</strong> {scenario.walkers.toLocaleString('en-IN')} people on foot, {scenario.cars.toLocaleString('en-IN')} cars,{' '}
-        {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers, {layout.elements.length} shapes on the map.
+        <strong>{scenario.name}:</strong> {scenario.walkers.toLocaleString('en-IN')} people on foot, {scenario.cars.toLocaleString('en-IN')}{' '}
+        cars, {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers, {layout.elements.length} shapes on the map.
       </p>
       <div className="row">
         <button type="button" className="btn btn-main" disabled={running} onClick={onRun}>

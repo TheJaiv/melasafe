@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
@@ -8,6 +8,8 @@ import { Playback } from './app/PlaybackLayer'
 import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Compare } from './app/Compare'
+import { EventPlanLayer, MapFocus } from './app/EventPlanLayer'
+import { EventPlanPanel } from './app/EventPlanPanel'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
 import { MapLegend, SpawnTags } from './app/MapLegend'
@@ -16,12 +18,13 @@ import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
+import { useEventPlan } from './app/useEventPlan'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
-import type { Language, Layout, Scenario } from './shared/types'
+import type { Language, Layout, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
@@ -70,6 +73,15 @@ function Main() {
       ? { fix: fixit.search.fixes[fixit.check.index].fix, after: fixit.check.result.metrics }
       : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
+  const event = useEventPlan(layout, scenario, base, tested?.fix)
+  const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
+
+  // A run that finishes while on the Run step lands on the plan: the answer first, the animation on request.
+  const lastStatus = useRef(sim.state.status)
+  useEffect(() => {
+    if (lastStatus.current === 'running' && sim.state.status === 'done') setStep((s) => (s === 'run' ? 'plan' : s))
+    lastStatus.current = sim.state.status
+  }, [sim.state.status])
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     fixit.reset()
@@ -131,9 +143,15 @@ function Main() {
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
             <EditorLayer editor={editor} active={step === 'draw'} />
             <SpawnTags layout={layout} />
-            <MapLegend layout={layout} running={sim.state.status === 'done' && (step === 'run' || step === 'fix')} />
+            <MapLegend
+              layout={layout}
+              running={sim.state.status === 'done' && (step === 'run' || step === 'fix')}
+              plan={step === 'plan' && !!event.plan}
+            />
             {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
-            {step === 'plan' && plan.state.status === 'done' && (
+            {step === 'plan' && event.plan && <EventPlanLayer plan={event.plan} layout={layout} />}
+            {step === 'plan' && <MapFocus to={focus} layout={layout} />}
+            {step === 'plan' && !event.plan && plan.state.status === 'done' && (
               <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />
             )}
           </MapView>
@@ -188,16 +206,40 @@ function Main() {
           )
         if (step === 'plan')
           return (
-            <PlanPanel
-              ready={!!base}
-              running={sim.state.status === 'running'}
-              state={plan.state}
-              stale={plan.state.status === 'done' && plan.state.key !== planKey}
-              language={language}
-              onLanguage={setLanguage}
-              onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
-              onAsk={() => base && plan.ask(adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested), planKey)}
-            />
+            <>
+              {event.plan && base && (
+                <EventPlanPanel
+                  plan={event.plan}
+                  mock={event.mock}
+                  checking={event.checking}
+                  layout={layout}
+                  scenario={scenario}
+                  peakAt={base.metrics.peakDensityAt}
+                  onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
+                  onSeeCrowd={() => setStep('run')}
+                />
+              )}
+              {event.plan && <h3 className="plan-section">Safety plan text</h3>}
+              <PlanPanel
+                ready={!!base}
+                running={sim.state.status === 'running'}
+                state={plan.state}
+                stale={plan.state.status === 'done' && plan.state.key !== planKey}
+                language={language}
+                onLanguage={setLanguage}
+                onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
+                onAsk={() =>
+                  base &&
+                  plan.ask(
+                    {
+                      ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
+                      ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
+                    },
+                    planKey,
+                  )
+                }
+              />
+            </>
           )
         return null
       }}

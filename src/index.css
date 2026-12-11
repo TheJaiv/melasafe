@@ -193,3 +193,35 @@ button { font: inherit; color: inherit; }
 .step-nav .btn-main { flex: 1; }
 .icon { vertical-align: -3px; flex: none; }
 .step-num { width: 1.2em; }
+
+/* Event plan (B16) */
+.event-plan h3, .plan-section { font-size: 15px; margin: 16px 0 4px; }
+.plan-verdict { margin: 0 0 8px; padding: 4px 0 4px 10px; border-left: 4px solid #999; font-size: 16px; font-weight: 600; }
+.plan-verdict.verdict-safer { border-left-color: #2e8540; }
+.plan-verdict.verdict-small { border-left-color: #e8a400; }
+.plan-verdict.verdict-worse { border-left-color: #d0021b; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.plan-item {
+  display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; padding: 4px 6px;
+  background: none; border: 1px solid transparent; border-radius: 4px; font: inherit; font-size: 14px; color: inherit; cursor: pointer;
+}
+.plan-item:hover { background: #f2f2ee; border-color: #e2e2dc; }
+.plan-item:disabled { cursor: default; background: none; }
+.plan-id { flex: none; min-width: 2.2em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-timeline li { font-size: 14px; padding: 2px 6px; }
+.plan-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan-warn { padding: 4px 8px; border-left: 4px solid #e8a400; background: #fff; }
+.plan-pin {
+  display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 3px; cursor: default;
+  background: #1a1a1a; color: #fff; border: 2px solid #fff; box-shadow: 0 0 0 1px #1a1a1a; font-size: 12px; font-weight: 600;
+}
+.plan-pin small { font-size: 10px; font-weight: 400; margin-left: 1px; }
+.pin-parking { background: #55554f; }
+.pin-sign { background: #fff; color: #1a1a1a; border-color: #1a1a1a; box-shadow: none; }
+.pin-arrow { display: inline-block; font-weight: 700; }
+.pin-barricade { border-radius: 0; }
+.pin-post { border-radius: 10px; }
+.key-pin { margin-right: 4px; font-size: 11px; box-shadow: none; }
+@media (max-width: 720px) {
+  .map-area > .map-note, .map-note { top: 52px; }
+}

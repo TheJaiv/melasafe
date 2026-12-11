@@ -63,7 +63,30 @@ export function normalizeScenario(s: Scenario): Scenario {
     arrivalEndMin,
     durationMin: Math.max(arrivalEndMin, 1, count(s.durationMin, MAX_MIN)),
     seed: count(s.seed, 2 ** 31 - 1),
+    startClock: parseClock(s.startClock) === null ? undefined : formatHHMM(parseClock(s.startClock)!),
   }
+}
+
+export const DEFAULT_START = '18:00'
+
+/** "19:05" -> minutes after midnight, or null if it is not a 24-hour HH:MM. */
+function parseClock(v: string | undefined): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v?.trim() ?? '')
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2])
+  return h < 24 && min < 60 ? h * 60 + min : null
+}
+
+const formatHHMM = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+
+/** Clock time `atMin` minutes after the start, e.g. clockAt('19:00', 40) is "7:40 PM". No start time means 6 PM. */
+export function clockAt(startClock: string | undefined, atMin: number): string {
+  const start = parseClock(startClock) ?? parseClock(DEFAULT_START)!
+  const t = (((start + Math.round(atMin)) % 1440) + 1440) % 1440
+  const h = Math.floor(t / 60)
+  const m = t % 60
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
 /** The mock sim always returns this pair (see src/sim/mock.ts and task B04). */

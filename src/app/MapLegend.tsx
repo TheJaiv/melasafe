@@ -13,7 +13,7 @@ function Swatch({ kind, color }: { kind: 'dot' | 'line' | 'dashed' | 'area' | 's
 }
 
 /** Map key: what each colour and shape means, and where people come from. `running` adds people, cars and road traffic. */
-export function MapLegend({ layout, running }: { layout: Layout; running: boolean }) {
+export function MapLegend({ layout, running, plan = false }: { layout: Layout; running: boolean; plan?: boolean }) {
   const spawns = spawnTags(layout)
   const roles = gateRoles(layout)
   const targets = layout.elements.filter((e) => e.kind === 'target')
@@ -22,7 +22,7 @@ export function MapLegend({ layout, running }: { layout: Layout; running: boolea
   const startOpen = typeof window === 'undefined' || window.innerWidth > 720
 
   return (
-    <details className="map-key" open={startOpen}>
+    <details className="map-key" open={startOpen && !plan}>
       <summary>Map key</summary>
       <ul>
         {!mixedGates && roles.both > 0 && (
@@ -68,6 +68,28 @@ export function MapLegend({ layout, running }: { layout: Layout; running: boolea
           <Swatch kind="dashed" color="#1a1a1a" /> Area that is simulated
         </li>
       </ul>
+      {plan && (
+        <>
+          <p className="key-head">Event plan</p>
+          <ul>
+            <li>
+              <span className="plan-pin pin-parking key-pin">P1</span> parking lot, filled in this order
+            </li>
+            <li>
+              <span className="plan-pin pin-sign key-pin">↑S1</span> banner; the arrow points the way to go
+            </li>
+            <li>
+              <span className="plan-pin pin-barricade key-pin">B1</span> barricade (thick dashed line)
+            </li>
+            <li>
+              <span className="plan-pin pin-post key-pin">
+                V1<small>×2</small>
+              </span>{' '}
+              volunteer post and how many people stand there
+            </li>
+          </ul>
+        </>
+      )}
       {running && (
         <>
           <p className="key-head">People, by how packed they are (per m²)</p>
