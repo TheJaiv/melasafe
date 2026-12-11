@@ -17,8 +17,8 @@ const ROAD_NEAR_GATE_M = 40
 const BARRIER_LENGTH_M = 30
 const ROAD_EDGE_M = 5 // a barrier stands this far from the middle of a road
 const MIN_ROAD_M = 40 // shorter roads are not worth one-waying
-const MAX_EXITS = 3
-const MAX_ROADS = 2
+const MAX_EXITS = 2
+const MAX_ROADS = 1
 
 // ---------------------------------------------------------------- candidates
 

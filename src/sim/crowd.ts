@@ -195,10 +195,8 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
         uy = (crowd.spot[i] - spotCol) / w - row
       } else {
         // Straight down the slope, give or take a personal angle so people fan out.
-        const drop = (c: number, r: number) =>
-          c < 0 || r < 0 || c >= w || r >= h ? 0 : Math.max(0, distance - field[r * w + c])
-        const sx = drop(col + 1, row) - drop(col - 1, row)
-        const sy = drop(col, row + 1) - drop(col, row - 1)
+        const sx = drop(field, w, h, distance, col + 1, row) - drop(field, w, h, distance, col - 1, row)
+        const sy = drop(field, w, h, distance, col, row + 1) - drop(field, w, h, distance, col, row - 1)
         const turn = crowd.offX[i] * FAN_OUT
         ux = sx * Math.cos(turn) - sy * Math.sin(turn)
         uy = sx * Math.sin(turn) + sy * Math.cos(turn)
@@ -278,18 +276,17 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     const k = onSpot ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
 
     // Straight on; failing that, slide along one axis.
-    const mayEnter = (to: number) => to >= 0 && (dwelling ? field[to] === 0 : field[to] !== Infinity)
     let nx = Math.fround(crowd.x[i] + dx * k)
     let ny = Math.fround(crowd.y[i] + dy * k)
     let to = cellOf(grid, nx, ny)
-    if (!mayEnter(to)) {
+    if (!mayEnter(field, dwelling, to)) {
       ny = crowd.y[i]
       to = cellOf(grid, nx, ny)
-      if (!mayEnter(to)) {
+      if (!mayEnter(field, dwelling, to)) {
         nx = crowd.x[i]
         ny = Math.fround(crowd.y[i] + dy * k)
         to = cellOf(grid, nx, ny)
-        if (!mayEnter(to)) continue
+        if (!mayEnter(field, dwelling, to)) continue
       }
     }
 
@@ -324,6 +321,16 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       }
     }
   }
+}
+
+/** How far the distance field falls from `distance` at (c, r), or 0 off the grid. */
+function drop(field: Float32Array, w: number, h: number, distance: number, c: number, r: number): number {
+  return c < 0 || r < 0 || c >= w || r >= h ? 0 : Math.max(0, distance - field[r * w + c])
+}
+
+/** Dwelling people stay on the target; everyone else may step on any cell that leads somewhere. */
+function mayEnter(field: Float32Array, dwelling: boolean, to: number): boolean {
+  return to >= 0 && (dwelling ? field[to] === 0 : field[to] !== Infinity)
 }
 
 /** Let in everyone whose arrival time has come, while there is room at the spawn points,
