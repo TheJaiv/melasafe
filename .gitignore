@@ -35,5 +35,5 @@ __pycache__/
 # Generated at build time by scripts/board-status.mjs
 public/status.json
 .pytest_cache/
-ai/data/batch_in.jsonl
-ai/data/batch_out.jsonl
+ai/data/batch_in*.jsonl
+ai/data/batch_out*.jsonl
