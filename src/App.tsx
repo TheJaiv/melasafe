@@ -9,6 +9,7 @@ import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { ExampleButton } from './app/ExampleButton'
 import { Shell } from './app/Shell'
+import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { useSimulation } from './app/useSimulation'
 import { exampleEveningRush } from './shared/examples'
@@ -72,7 +73,13 @@ function Main() {
               <PlaceSearch onPick={(p) => editor.setOrigin({ lat: p.lat, lng: p.lng })} />
             </>
           )
-        if (step === 'draw') return <EditorPanel editor={editor} />
+        if (step === 'draw')
+          return (
+            <>
+              <EditorPanel editor={editor} />
+              <SketchUpload shapeCount={layout.elements.length} onLoad={(elements) => editor.replaceLayout({ ...layout, elements })} />
+            </>
+          )
         if (step === 'scenario') return <ScenarioPanel scenario={scenario} onChange={setScenario} />
         if (step === 'run')
           return (
