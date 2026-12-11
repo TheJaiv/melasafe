@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C05b
 - Files: ai/adapt_rows.py
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Sat 12 Dec 04:41 IST
 
 ## Goal
 
