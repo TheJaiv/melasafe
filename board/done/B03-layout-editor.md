@@ -32,6 +32,7 @@ Draw the event plan on the map with a mouse or a finger.
 - Drawing: tap to add points, double-click / Enter / Done to finish, Escape cancels. Gates finish after 2 taps, single points after 1. Select / move: tap a shape, drag it (drag pans the map otherwise). Delete key or button removes it.
 - Drop-off snaps to the nearest segment in `layout.roads` and stores `roadId`. Until A06 loads real roads it snaps to the example roads.
 - Gotcha for B11: on phones the tools are below the map, so people scroll between the map and the tools. A floating Done/Cancel bar over the map would help.
+- Fri 21:40: double-tap zoom is off while a draw tool is active (a double tap finishes the shape instead); draft points read from a ref so fast taps are not lost. Headless Edge touch checks: fast double tap does not zoom; finger drag moves a selected wall and the map stays still. In dev, `window.__map` exposes the map for such checks.
 - Checked: Chrome (draw wall, gate and parking, reload keeps them, select and drag parking, no console errors); headless Edge with touch at 390 px (3 taps + Done adds a wall); unit test for export -> import unchanged.
 
 ## Result

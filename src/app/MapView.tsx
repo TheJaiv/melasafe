@@ -62,6 +62,7 @@ export function MapView({ origin, walkArea, children }: { origin: LatLng; walkAr
         source: WALK_SOURCE,
         paint: { 'line-color': '#1a1a1a', 'line-width': 2, 'line-dasharray': [2, 2] },
       })
+      if (import.meta.env.DEV) (window as unknown as { __map?: MapLibreMap }).__map = m // for local browser checks only
       setMap(m)
     })
     return () => {

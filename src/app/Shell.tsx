@@ -19,6 +19,7 @@ export function Shell({ map, panel }: { map?: (step: StepId) => ReactNode; panel
           {panel?.(step)}
         </section>
         <footer className="side-foot">
+          <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
           <a href="/status">Build status</a>
         </footer>
       </aside>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { exampleTemple } from '../../shared/examples'
 import type { ElementKind, LatLng, Layout, LayoutElement, Vec2 } from '../../shared/types'
 import { draftIsFull, finishShape, loadLayout, moveElement, saveLayout } from './editorModel'
@@ -46,19 +46,28 @@ export function useEditor() {
     setSelectedId(null)
   }, [])
 
+  // Map events can arrive faster than React re-renders, so read the draft from a ref, not the closure.
+  const draftRef = useRef<Vec2[]>([])
+  draftRef.current = draft
   const addPoint = useCallback(
     (p: Vec2) => {
       if (!tool) return
-      const next = dedupe([...draft, p])
-      if (draftIsFull(tool, next.length)) commit(tool, next)
-      else setDraft(next)
+      const next = dedupe([...draftRef.current, p])
+      draftRef.current = next
+      if (draftIsFull(tool, next.length)) {
+        draftRef.current = []
+        commit(tool, next)
+      } else setDraft(next)
     },
-    [tool, draft, commit],
+    [tool, commit],
   )
 
   const finish = useCallback(() => {
-    if (tool) commit(tool, draft)
-  }, [tool, draft, commit])
+    if (!tool) return
+    const points = draftRef.current
+    draftRef.current = []
+    commit(tool, points)
+  }, [tool, commit])
 
   const cancel = useCallback(() => setDraft([]), [])
 

@@ -155,9 +155,13 @@ export function EditorLayer({ editor, active }: { editor: Editor; active: boolea
     ;(map.getSource(DRAFT_SRC) as unknown as SetData | undefined)?.setData(draftToFeatures(editor.layout, editor.tool, editor.draft))
   }, [map, editor.layout, editor.tool, editor.draft])
 
+  // While drawing, a quick double tap or double-click must not zoom the map.
   useEffect(() => {
     if (!map) return
-    map.getCanvas().style.cursor = active && editor.tool ? 'crosshair' : ''
+    const drawing = active && !!editor.tool
+    map.getCanvas().style.cursor = drawing ? 'crosshair' : ''
+    if (drawing) map.doubleClickZoom.disable()
+    else map.doubleClickZoom.enable()
   }, [map, active, editor.tool])
 
   return null
