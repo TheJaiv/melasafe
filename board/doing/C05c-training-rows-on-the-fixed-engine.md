@@ -27,4 +27,8 @@ The first batch ran from 22:20 to 23:35 on the engine from before the stuck-at-w
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Sat 00:05: A20's fix (b642c9f) is in the tree. The mapping is done and committed: `ai/make_batch_in.ts` reads each event's brief and habits (table in `ai/README.md`), writes `dropoffShare` into the scenario and `throughputPerMin` onto targets, and keeps `details` on each line. 999 events -> 2,497 venues. The advise and training prompts now show both numbers.
+- Blocked on A21: the engine does not read `dropoffShare` or `throughputPerMin` yet, so the batch waits. Asked the lead (Jaiv's session) whether lane A can do A21 before the A20 rebaseline.
+- Next step once A21 is in: `npx tsx ai/make_batch_in.ts`, then `caffeinate -i npx tsx scripts/sim-batch.ts ai/data/batch_in.jsonl ai/data/batch_out.jsonl` (about 2.5 h on 10 cores; or split with `--shard 1/2` and `2/2` across two Macs), then `ai/.venv/bin/python ai/build_rows.py --batch-in ai/data/batch_in.jsonl --batch-out ai/data/batch_out.jsonl`. Delete the old `batch_in_v2`/`batch_out_v2` files first, since build_rows reads every batch file by default.
+
 ## Result
