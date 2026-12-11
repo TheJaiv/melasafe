@@ -6,4 +6,4 @@ Update your line when you start or stop (AGENTS.md section 2). `free` means anyo
 | --- | --- | --- |
 | A - Simulation | Aditya, MacBook | 20:04 |
 | B - App | free | |
-| C - AI, Adaption, status | free | |
+| C - AI, Adaption, status | Jaiv, MacBook | 20:03 |
