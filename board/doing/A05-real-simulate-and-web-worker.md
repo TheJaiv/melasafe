@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A04
 - Files: src/sim/index.ts, src/sim/engine.ts, src/sim/worker.ts, src/sim/runInWorker.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent)
+- Started: 11 Dec 20:12 IST
 
 ## Goal
 
