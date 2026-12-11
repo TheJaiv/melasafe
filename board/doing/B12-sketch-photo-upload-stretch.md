@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B03, C10
 - Files: src/app/SketchUpload.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 21:19 IST
 
 ## Goal
 
