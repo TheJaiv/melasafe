@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B04
 - Files: src/app/ScoreCard.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 21:11 IST
 
 ## Goal
 
