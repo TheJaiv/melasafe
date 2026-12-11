@@ -19,11 +19,17 @@ Turn every invented event into 2 or 3 generated venues with a scenario, ready fo
 
 ## Done when
 
-- [ ] 1,000 or more lines in batch_in.jsonl
-- [ ] running it twice gives the same file
+- [x] 1,000 or more lines in batch_in.jsonl (1,247 venues from 499 events, none failed)
+- [x] running it twice gives the same file (same SHA-1)
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Fri 21:43: done. `npx tsx ai/make_batch_in.ts` takes about 60 s (the generator checks every venue on the 1 m grid) and writes 5.7 MB, git-ignored along with `batch_out.jsonl`. Each event gets 2 or 3 venues from a hash of its id; scenario name is "festival, place".
+- When Invent job v2 lands, `events.jsonl` grows to about 1,000 events. v1's ids stay the same, so rerun this script and the first 1,247 lines do not change.
+- `tsx` is now a devDependency, so A10 does not need to add it.
+
 ## Result
+
+`ai/data/batch_in.jsonl`: 1,247 generated venues with scenarios, ready for A10's batch runner (C05b).
