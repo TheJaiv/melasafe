@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: A06, B08
 - Files: public/venues/pushkar.roads.json
-- Owner:
-- Started:
+- Owner: Shrey (lane B)
+- Started: Sat 04:14
 
 ## Goal
 
