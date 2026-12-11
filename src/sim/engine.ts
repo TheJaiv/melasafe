@@ -4,7 +4,7 @@ import type { Grid } from './grid'
 import { buildGrid } from './grid'
 import { densityPerPerson, MetricsTracker } from './metrics'
 import { mulberry32 } from './rng'
-import { carPositions, carsState, createTraffic, roadLoad, stepTraffic, trafficIdle, type Traffic } from './traffic'
+import { carPositions, carsState, createTraffic, lotReports, roadLoad, stepTraffic, trafficIdle, type Traffic } from './traffic'
 
 /** How often density is measured, in simulated seconds. */
 const OBSERVE_SEC = 2
@@ -68,7 +68,7 @@ export function runSimulation(
   }
   onProgress?.(1)
 
-  const result: SimResult = { metrics: tracker.result(), frames }
+  const result: SimResult = { metrics: tracker.result(), frames, lots: lotReports(traffic), overflowCars: traffic.overflowCars }
   const warnings = warningsFor(layout, grid, crowd, traffic.stranded)
   if (warnings.length > 0) result.warnings = warnings
   return result

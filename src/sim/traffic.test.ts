@@ -4,7 +4,7 @@ import type { Layout, LayoutElement, RoadNetwork, RoadSegment, Scenario } from '
 import { generateVenue } from './generate'
 import { parseOverpass } from './osm'
 import { mulberry32 } from './rng'
-import { carPositions, carsState, createTraffic, FREE_SPEED, roadLoad, stepTraffic, type Traffic, type Unload } from './traffic'
+import { carPositions, carsState, createTraffic, FREE_SPEED, lotReports, roadLoad, stepTraffic, type Traffic, type Unload } from './traffic'
 
 const NONE = new Set<string>()
 
@@ -207,5 +207,49 @@ describe('stepTraffic', () => {
     const venue = generateVenue({ template: 'mela-ground', gates: 2, gateWidthM: 4, stalls: 8, roadPattern, parkingLots: 1 }, 3)
     const traffic = createTraffic(venue.roads, venue, scenario(20, { twoWheelers: 20, arrivalEndMin: 5 }), mulberry32(2))
     expect(people(run(traffic, 1500))).toBe(20 * 3 + 20 * 2)
+  })
+})
+
+describe('lotReports (A15)', () => {
+  it('reports a full lot and the cars that found no space', () => {
+    const traffic = start([lot('p', 150, 10)], road([100, 200]), scenario(30))
+    run(traffic, 400)
+    const [report] = lotReports(traffic)
+    expect(report.lotId).toBe('p')
+    expect(report.carsParked).toBe(10)
+    expect(report.fullAtSec).toBeGreaterThan(0)
+    expect(traffic.overflowCars).toBeGreaterThan(0)
+  })
+
+  it('reports no overflow and no full time for a lot with room', () => {
+    const traffic = start([lot('p', 150, 100)], road([100, 200]), scenario(20))
+    run(traffic, 400)
+    expect(lotReports(traffic)).toEqual([{ lotId: 'p', carsParked: 20 }])
+    expect(traffic.overflowCars).toBe(0)
+  })
+
+  it('does not count cars that wanted a drop-off as overflow', () => {
+    const traffic = start([dropoff(150), lot('p', 150, 0)], road([100, 200]), scenario(20))
+    run(traffic, 400)
+    // Only the cars that wanted to park (40%, about 8) can overflow.
+    expect(traffic.overflowCars).toBeLessThan(20)
+    expect(traffic.overflowCars).toBeGreaterThan(0)
+  })
+
+  it('fills the nearer lot first; the farther one only gets cars once it is full', () => {
+    const traffic = start([lot('near', 50, 4), lot('far', 250, 100)], road([100, 200, 300]), scenario(10))
+    let farFirstSec: number | undefined
+    for (let t = 0; t < 300; t += 0.5) {
+      stepTraffic(traffic, 0.5, NONE)
+      const far = lotReports(traffic).find((l) => l.lotId === 'far')!
+      if (far.carsParked > 0 && farFirstSec === undefined) farFirstSec = traffic.tSec
+    }
+    const [near, far] = lotReports(traffic)
+    expect(near.carsParked).toBe(4)
+    expect(far.carsParked).toBe(6)
+    expect(near.fullAtSec).toBeDefined()
+    expect(farFirstSec).toBeGreaterThanOrEqual(near.fullAtSec!)
+    expect(far.fullAtSec).toBeUndefined()
+    expect(traffic.overflowCars).toBe(0)
   })
 })

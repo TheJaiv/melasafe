@@ -42,6 +42,15 @@ describe('simulate', { timeout: 60_000 }, () => {
     }
   })
 
+  it('reports a lot per parking element, and the overflow, in fast runs too', () => {
+    const parking = exampleTemple.elements.filter((e) => e.kind === 'parking')
+    for (const options of [fast, coarse]) {
+      const { lots, overflowCars } = simulate(exampleTemple, { ...exampleEveningRush, durationMin: 30 }, options)
+      expect(lots?.map((l) => l.lotId)).toEqual(parking.map((e) => e.id))
+      expect(typeof overflowCars).toBe('number')
+    }
+  })
+
   it('records no frames when fast', () => {
     expect(simulate(exampleTemple, { ...exampleEveningRush, durationMin: 10 }, fast).frames).toEqual([])
   })

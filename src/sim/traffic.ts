@@ -1,4 +1,4 @@
-import type { Layout, LayoutElement, RoadNetwork, RoadSegment, Scenario, Vec2 } from '../shared/types'
+import type { Layout, LayoutElement, LotReport, RoadNetwork, RoadSegment, Scenario, Vec2 } from '../shared/types'
 import { arrivalTimes } from './crowd'
 import type { CarsState } from './metrics'
 
@@ -58,6 +58,8 @@ interface Vehicle {
   queueing: boolean
   /** The step it last moved in, so that nothing moves twice in one step. */
   movedIn: number
+  /** Wanted a lot but found every lot full; counted once. */
+  overflowed: boolean
 }
 
 interface Stop {
@@ -70,6 +72,12 @@ interface Stop {
   distance: Float64Array
   /** Parking spaces left. */
   free: number
+  /** Id of the layout's parking element. Parking only. */
+  lotId?: string
+  /** Spaces taken so far, counting a two-wheeler as 0.3 (the way `free` falls). */
+  parked: number
+  /** Seconds into the run when no vehicle could fit any more. */
+  fullAtSec?: number
 }
 
 export interface Unload {
@@ -85,6 +93,8 @@ export interface Traffic {
   stranded: number
   /** People who were in those cars. */
   strandedPeople: number
+  /** Vehicles that wanted a lot but found every lot full (A15). */
+  overflowCars: number
   /** People still to get out: in cars on the road, or in cars yet to set off. */
   peopleIn: number
 
@@ -126,6 +136,7 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     started: 0,
     stranded: 0,
     strandedPeople: 0,
+    overflowCars: 0,
     peopleIn: 0,
     step: 0,
     links,
@@ -177,6 +188,15 @@ function substep(traffic: Traffic, dtSec: number, blockedSegments: Set<string>, 
     const i = (k + traffic.step) % links.length
     if (links[i].cars.length > 0) moveAlong(traffic, i, dtSec, blockedSegments, unloads)
   }
+}
+
+/** How full each parking lot got, in layout order, and when it filled up (A15). */
+export function lotReports(traffic: Traffic): LotReport[] {
+  return traffic.stops.flatMap((stop) =>
+    stop.kind === 'parking' && stop.lotId !== undefined
+      ? [{ lotId: stop.lotId, carsParked: Math.round(stop.parked), ...(stop.fullAtSec !== undefined && { fullAtSec: stop.fullAtSec }) }]
+      : [],
+  )
 }
 
 /** True once every car has set off and left the road. */
@@ -236,7 +256,10 @@ function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
   const nearestLot = nearest(lots.filter((i) => stops[i].free >= units), (i) => stops[i].distance[entry])
   const dropoff = dropoffs.length > 0 ? dropoffs[Math.floor(rng() * dropoffs.length)] : -1
   let stop = wantsDropoff ? dropoff : nearestLot
+  // It wanted a lot, but every lot it can reach is full.
+  const noRoom = !wantsDropoff && nearestLot < 0 && lots.length > 0
   if (stop < 0) stop = dropoff >= 0 ? dropoff : nearestLot >= 0 ? nearestLot : lots[0]
+  if (noRoom) traffic.overflowCars++
 
   const vehicle: Vehicle = {
     units,
@@ -248,6 +271,7 @@ function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
     holdUntil: -1,
     queueing: false,
     movedIn: -1,
+    overflowed: noRoom,
   }
   traffic.started++
   traffic.links[nextLink(traffic, vehicle, entry)].outside.push(vehicle)
@@ -313,6 +337,9 @@ function reachStop(traffic: Traffic, v: Vehicle, unloads: Unload[]): void {
   if (stop.kind === 'parking') {
     if (stop.free >= v.units) {
       stop.free -= v.units
+      stop.parked += v.units
+      // Full once not even a two-wheeler fits.
+      if (stop.fullAtSec === undefined && stop.free < TWO_WHEELER_UNITS - 1e-9) stop.fullAtSec = traffic.tSec
       getOut()
       removeFrom(link, v)
       return
@@ -321,6 +348,10 @@ function reachStop(traffic: Traffic, v: Vehicle, unloads: Unload[]): void {
     const others = stops.map((_, i) => i).filter((i) => i !== v.stop && driveTo(traffic, v, i) < Infinity)
     const lots = others.filter((i) => stops[i].kind === 'parking' && stops[i].free >= v.units)
     const choices = lots.length > 0 ? lots : others.filter((i) => stops[i].kind === 'dropoff')
+    if (lots.length === 0 && !v.overflowed) {
+      v.overflowed = true
+      traffic.overflowCars++
+    }
     if (choices.length > 0) {
       v.stop = nearest(choices, (i) => driveTo(traffic, v, i))
       aim(traffic, v)
@@ -461,12 +492,12 @@ type StopPlan = Omit<Stop, 'places' | 'distance'> & { roadId?: string }
 function stopsOf(layout: Layout): StopPlan[] {
   const elements = (kind: LayoutElement['kind']) => layout.elements.filter((e) => e.kind === kind && e.points.length > 0)
   const stops: StopPlan[] = [
-    ...elements('dropoff').map((e): StopPlan => ({ kind: 'dropoff', at: e.points[0], roadId: e.roadId, free: 0 })),
-    ...elements('parking').map((e): StopPlan => ({ kind: 'parking', at: middle(e.points), free: e.capacity ?? 0 })),
+    ...elements('dropoff').map((e): StopPlan => ({ kind: 'dropoff', at: e.points[0], roadId: e.roadId, free: 0, parked: 0 })),
+    ...elements('parking').map((e): StopPlan => ({ kind: 'parking', at: middle(e.points), free: e.capacity ?? 0, parked: 0, lotId: e.id })),
   ]
   if (stops.length > 0) return stops
   const { min, max } = layout.walkArea
-  return [{ kind: 'dropoff', at: middle(elements('gate')[0]?.points ?? [min, max]), free: 0 }]
+  return [{ kind: 'dropoff', at: middle(elements('gate')[0]?.points ?? [min, max]), free: 0, parked: 0 }]
 }
 
 /** The links a car coming from an edge can get to. */

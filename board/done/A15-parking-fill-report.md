@@ -18,12 +18,14 @@ Say how full each parking lot gets, when it fills up, and how many vehicles find
 
 ## Done when
 
-- [ ] test: one lot with capacity 10 and enough cars: `fullAtSec` is set and `overflowCars` > 0
-- [ ] test: with two lots, the farther one gets cars only after the nearer one is full
-- [ ] `npm run check` passes
+- [x] test: one lot with capacity 10 and enough cars: `fullAtSec` is set and `overflowCars` > 0
+- [x] test: with two lots, the farther one gets cars only after the nearer one is full
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+`runSimulation` now returns `lots` (one `LotReport` per parking element, layout order, fast runs too) and `overflowCars`. `carsParked` is spaces used, rounded (a two-wheeler is 0.3); `fullAtSec` is set when not even a two-wheeler fits; `overflowCars` counts each vehicle once that wanted a lot and found every reachable lot full (drop-off cars are not counted). Code in `lotReports` in `src/sim/traffic.ts`.
