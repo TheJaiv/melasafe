@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A02
 - Files: src/sim/generate.ts, src/sim/generate.test.ts
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook), taken from lane A to unblock C05
+- Started: Fri 11 Dec 21:14 IST
 
 ## Goal
 
