@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: A09, B05
 - Files: src/app/FixPanel.tsx, src/app/Compare.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Fri 11 Dec 21:48 IST
 
 ## Goal
 
