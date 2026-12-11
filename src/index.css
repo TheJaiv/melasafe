@@ -147,3 +147,15 @@ button { font: inherit; color: inherit; }
   .compare { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .map-area:has(> .compare) { height: 92vh; }
 }
+
+/* Safety plan (B10) */
+.lang-toggle { margin-bottom: 8px; }
+.plan-body { margin-top: 12px; }
+.plan-body h3 { font-size: 15px; margin: 14px 0 4px; }
+.plan-body ol, .plan-body ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.plan-body .spots { list-style: none; padding-left: 0; }
+.spot-num, .spot-pin {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: #1a1a1a; color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.spot-pin { border: 2px solid #fff; box-shadow: 0 0 0 1px #1a1a1a; cursor: default; }

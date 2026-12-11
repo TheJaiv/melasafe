@@ -10,6 +10,8 @@ import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Compare } from './app/Compare'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
+import { adviseRequest } from './app/plan'
+import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
@@ -18,7 +20,7 @@ import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
-import type { Layout, Scenario } from './shared/types'
+import type { Language, Layout, Scenario } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
@@ -47,6 +49,8 @@ function Main() {
   const [scenario, setScenario] = useState<Scenario>(loadScenario)
   const sim = useSimulation()
   const fixit = useFixIt()
+  const plan = usePlan()
+  const [language, setLanguage] = useState<Language>('en')
   const [step, setStep] = useState<StepId>('place')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
   const [planView, setPlanView] = useState(() => {
@@ -56,6 +60,15 @@ function Main() {
       return false
     }
   })
+
+  const baseKey = inputKey(layout, scenario)
+  const base = sim.state.status === 'done' && sim.state.inputKey === baseKey ? sim.state.result : null
+  // A fix that was checked in full in the Fix it step goes into the plan too.
+  const tested =
+    fixit.search.status === 'done' && fixit.check?.status === 'done'
+      ? { fix: fixit.search.fixes[fixit.check.index].fix, after: fixit.check.result.metrics }
+      : undefined
+  const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     fixit.reset()
@@ -98,7 +111,6 @@ function Main() {
       map={(step) => {
         // Fix it with a checked fix open: before and after side by side.
         const { search, check } = fixit
-        const base = sim.state.status === 'done' && sim.state.inputKey === inputKey(layout, scenario) ? sim.state.result : null
         if (step === 'fix' && base && search.status === 'done' && check?.status === 'done') {
           const chosen = search.fixes[check.index]
           return (
@@ -118,6 +130,9 @@ function Main() {
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
             <EditorLayer editor={editor} active={step === 'draw'} />
             {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
+            {step === 'plan' && plan.state.status === 'done' && (
+              <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />
+            )}
           </MapView>
         )
       }}
@@ -166,6 +181,19 @@ function Main() {
                 setStep('run')
                 sim.run(fixed, normalizeScenario(scenario))
               }}
+            />
+          )
+        if (step === 'plan')
+          return (
+            <PlanPanel
+              ready={!!base}
+              running={sim.state.status === 'running'}
+              state={plan.state}
+              stale={plan.state.status === 'done' && plan.state.key !== planKey}
+              language={language}
+              onLanguage={setLanguage}
+              onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
+              onAsk={() => base && plan.ask(adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested), planKey)}
             />
           )
         return null
