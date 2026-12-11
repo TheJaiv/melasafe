@@ -22,11 +22,17 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "ai") not in sys.path:
     sys.path.insert(0, str(ROOT / "ai"))
 
+from advisor.limits import Limiter, ai_enabled, client_ip  # noqa: E402
 from advisor.sketch import SketchError, check_request, read_sketch  # noqa: E402
 
 MODEL = os.environ.get("SKETCH_MODEL", "gemma-4-31b-it")
 TIMEOUT_S = 45
 MAX_BODY_BYTES = 6_000_000
+
+# C14: the endpoint is public, so cap what it can spend (see ai/advisor/limits.py).
+PER_IP_PER_HOUR = 5
+PER_INSTANCE_PER_HOUR = 300
+LIMITER = Limiter(PER_IP_PER_HOUR, PER_INSTANCE_PER_HOUR)
 
 
 def ask_adaption(parts: list, timeout: float):
@@ -55,6 +61,12 @@ class handler(BaseHTTPRequestHandler):
             req = check_request(json.loads(self.rfile.read(length)))
         except ValueError as e:
             return self._send(400, {"error": str(e)})
+
+        if not ai_enabled():
+            return self._send(503, {"error": "Reading plans is paused right now. Please draw the layout by hand."})
+        if not LIMITER.allow(client_ip(self.headers, self.client_address[0] if self.client_address else "")):
+            print("sketch: limit reached", flush=True)
+            return self._send(429, {"error": "Too many plans read from your connection in the last hour. Try again later, or draw the layout by hand."})
 
         try:
             result, note = read_sketch(req, ask_adaption, TIMEOUT_S)

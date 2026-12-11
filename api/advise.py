@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "ai") not in sys.path:
     sys.path.insert(0, str(ROOT / "ai"))
 
+from advisor.fallback import build_plan  # noqa: E402
+from advisor.limits import Limiter, TTLCache, ai_enabled, body_key, client_ip  # noqa: E402
 from advisor.plan import RequestError, check_request, make_plan  # noqa: E402
 
 MODEL = os.environ.get("ADVISOR_MODEL", "gemma-4-31b-it")
@@ -25,6 +27,12 @@ TIMEOUT_S = 20
 TIMEOUT_WITH_EVENT_PLAN_S = 35  # the four event plan texts make the answer about twice as long
 MAX_BODY_BYTES = 2_000_000
 MAX_OUTPUT_TOKENS = 1500
+
+# C14: the endpoint is public, so cap what it can spend (see ai/advisor/limits.py).
+PER_IP_PER_HOUR = 20
+PER_INSTANCE_PER_HOUR = 300
+LIMITER = Limiter(PER_IP_PER_HOUR, PER_INSTANCE_PER_HOUR)
+CACHE = TTLCache(ttl_s=600)
 
 
 def ask_adaption(instructions: str, text: str, timeout: float, max_tokens: int = MAX_OUTPUT_TOKENS):
@@ -50,12 +58,23 @@ class handler(BaseHTTPRequestHandler):
             length = 0
         if length <= 0 or length > MAX_BODY_BYTES:
             return self._send(400, {"error": "send an AdviseRequest as JSON"})
+        raw = self.rfile.read(length)
         try:
-            req = check_request(json.loads(self.rfile.read(length)))
+            req = check_request(json.loads(raw))
         except RequestError as e:
             return self._send(400, {"error": str(e)})
         except ValueError:
             return self._send(400, {"error": "body is not valid JSON"})
+
+        key = body_key(raw)
+        cached = CACHE.get(key)
+        if cached is not None:
+            print(f"advise: {cached['model']} {cached['language']} (cache)", flush=True)
+            return self._send(200, cached)
+        if not ai_enabled():
+            return self._template(req, "template (AI paused)")
+        if not LIMITER.allow(client_ip(self.headers, self.client_address[0] if self.client_address else "")):
+            return self._template(req, "template (limit reached)")
 
         if req.get("eventPlan"):
             plan, note = make_plan(req, lambda i, t, s: ask_adaption(i, t, s, 3 * MAX_OUTPUT_TOKENS), TIMEOUT_WITH_EVENT_PLAN_S)
@@ -63,6 +82,13 @@ class handler(BaseHTTPRequestHandler):
             plan, note = make_plan(req, ask_adaption, TIMEOUT_S)
         # Log what happened, never the key or the request body.
         print(f"advise: {plan['model']} {plan['language']} ({note})", flush=True)
+        if plan["model"] != "fallback":
+            CACHE.put(key, plan)  # only real model answers: a fallback should not hide a recovery
+        self._send(200, plan)
+
+    def _template(self, req, model: str):
+        plan = dict(build_plan(req), model=model)
+        print(f"advise: {model} {plan['language']}", flush=True)
         self._send(200, plan)
 
     def do_GET(self):
