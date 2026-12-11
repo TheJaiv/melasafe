@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react'
+import { toLatLng } from '../shared/geo'
+import type { Layout, SimResult, Vec2 } from '../shared/types'
+import { useMap } from './MapView'
+import { advanceTime, frameAt, interpolatePeople, roadLoadColor } from './playback'
+import { densityBand } from './scenario'
+import { Timeline } from './Timeline'
+
+const PERSON_M = 0.45 // drawn size of a person in metres (kept between 1.2 and 4 px)
+
+/** Plays a SimResult over the map: a canvas for people, cars and road load, plus the timeline. */
+export function Playback({ result, layout }: { result: SimResult; layout: Layout }) {
+  const map = useMap()
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const frames = result.frames
+  const endSec = frames.length ? frames[frames.length - 1].tSec : 0
+  const [t, setT] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [speed, setSpeed] = useState<number>(4)
+
+  // New result: start again from the beginning.
+  useEffect(() => {
+    setT(0)
+    setPlaying(true)
+  }, [result])
+
+  // Clock.
+  useEffect(() => {
+    if (!playing) return
+    let last = performance.now()
+    let raf = requestAnimationFrame(function tick(now) {
+      const dt = now - last
+      last = now
+      setT((prev) => {
+        const r = advanceTime(prev, dt, speed, endSec)
+        if (r.ended) setPlaying(false)
+        return r.t
+      })
+      raf = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [playing, speed, endSec])
+
+  // Draw now, and again whenever the map moves.
+  const drawRef = useRef<() => void>(() => {})
+  drawRef.current = () => {
+    const c = canvas.current
+    if (!map || !c || !frames.length) return
+    const dpr = window.devicePixelRatio || 1
+    const w = c.clientWidth
+    const h = c.clientHeight
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr)
+      c.height = Math.round(h * dpr)
+    }
+    const ctx = c.getContext('2d')
+    if (!ctx) return
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+
+    // Local metres -> screen pixels: project three points once, then it is a straight affine map.
+    const proj = (v: Vec2) => {
+      const p = toLatLng(v, layout.origin)
+      return map.project([p.lng, p.lat])
+    }
+    const o = proj({ x: 0, y: 0 })
+    const ex = proj({ x: 100, y: 0 })
+    const ny = proj({ x: 0, y: 100 })
+    const ax = (ex.x - o.x) / 100
+    const ay = (ex.y - o.y) / 100
+    const bx = (ny.x - o.x) / 100
+    const by = (ny.y - o.y) / 100
+    const sx = (x: number, y: number) => o.x + x * ax + y * bx
+    const sy = (x: number, y: number) => o.y + x * ay + y * by
+    const pxPerM = Math.hypot(ax, ay)
+
+    const { index, fraction } = frameAt(frames, t)
+    const f = frames[index]
+
+    // Roads by load.
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 5
+    ctx.globalAlpha = 0.85
+    for (const seg of layout.roads.segments) {
+      const load = f.roadLoad[seg.id]
+      if (load === undefined || seg.points.length < 2) continue
+      ctx.strokeStyle = roadLoadColor(load)
+      ctx.beginPath()
+      seg.points.forEach((p, i) => (i ? ctx.lineTo(sx(p.x, p.y), sy(p.x, p.y)) : ctx.moveTo(sx(p.x, p.y), sy(p.x, p.y))))
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
+
+    // Cars: small dark squares.
+    ctx.fillStyle = '#1a1a1a'
+    for (let i = 0; i + 1 < f.cars.length; i += 2) ctx.fillRect(sx(f.cars[i], f.cars[i + 1]) - 2, sy(f.cars[i], f.cars[i + 1]) - 2, 4, 4)
+
+    // People, one path per density colour.
+    const people = interpolatePeople(f, frames[index + 1], fraction)
+    const r = Math.max(1.2, Math.min(4, PERSON_M * pxPerM))
+    const byColor = new Map<string, Path2D>()
+    for (let i = 0, k = 0; i + 1 < people.length; i += 2, k++) {
+      const color = densityBand(f.peopleDensity[k] ?? 0).color
+      let path = byColor.get(color)
+      if (!path) byColor.set(color, (path = new Path2D()))
+      const x = sx(people[i], people[i + 1])
+      const y = sy(people[i], people[i + 1])
+      if (x < -r || y < -r || x > w + r || y > h + r) continue
+      path.moveTo(x + r, y)
+      path.arc(x, y, r, 0, Math.PI * 2)
+    }
+    for (const [color, path] of byColor) {
+      ctx.fillStyle = color
+      ctx.fill(path)
+    }
+  }
+
+  useEffect(() => drawRef.current())
+
+  useEffect(() => {
+    if (!map) return
+    const redraw = () => drawRef.current()
+    map.on('move', redraw)
+    map.on('resize', redraw)
+    return () => {
+      map.off('move', redraw)
+      map.off('resize', redraw)
+    }
+  }, [map])
+
+  return (
+    <>
+      <canvas ref={canvas} className="playback-canvas" aria-hidden="true" />
+      <Timeline
+        t={t}
+        endSec={endSec}
+        playing={playing}
+        speed={speed}
+        onPlay={() => {
+          if (t >= endSec) setT(0)
+          setPlaying(true)
+        }}
+        onPause={() => setPlaying(false)}
+        onSpeed={setSpeed}
+        onSeek={(v) => {
+          setPlaying(false)
+          setT(v)
+        }}
+      />
+    </>
+  )
+}

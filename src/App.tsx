@@ -4,6 +4,7 @@ import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
 import { PlaceSearch } from './app/PlaceSearch'
+import { Playback } from './app/PlaybackLayer'
 import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Shell } from './app/Shell'
@@ -47,6 +48,7 @@ function Main() {
       map={(step) => (
         <MapView origin={layout.origin} walkArea={layout.walkArea}>
           <EditorLayer editor={editor} active={step === 'draw'} />
+          {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
         </MapView>
       )}
       panel={(step) => {
