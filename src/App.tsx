@@ -10,6 +10,7 @@ import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Compare } from './app/Compare'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
+import { MapLegend, SpawnTags } from './app/MapLegend'
 import { adviseRequest } from './app/plan'
 import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
 import { Shell } from './app/Shell'
@@ -129,6 +130,8 @@ function Main() {
         return (
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
             <EditorLayer editor={editor} active={step === 'draw'} />
+            <SpawnTags layout={layout} />
+            <MapLegend layout={layout} running={sim.state.status === 'done' && (step === 'run' || step === 'fix')} />
             {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
             {step === 'plan' && plan.state.status === 'done' && (
               <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />

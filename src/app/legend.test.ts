@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { exampleTemple, pushkarTemple } from '../shared/examples'
+import type { Layout } from '../shared/types'
+import { gateRoles, shortLabel, spawnTags } from './legend'
+
+describe('shortLabel', () => {
+  it('drops the note in brackets', () => {
+    expect(shortLabel('From the ghats (Brahma Temple Road, no cars)')).toBe('From the ghats')
+    expect(shortLabel('From the market')).toBe('From the market')
+  })
+})
+
+describe('spawnTags', () => {
+  it('lists where people come from, with the point and a short name', () => {
+    const tags = spawnTags(pushkarTemple)
+    expect(tags.map((t) => t.label)).toEqual(['From the ghats', 'From the market', 'From the parking ground'])
+    expect(tags[0].p).toEqual({ x: 130, y: 17 })
+  })
+
+  it('names unlabelled points', () => {
+    const layout: Layout = { ...exampleTemple, elements: [{ id: 's9', kind: 'spawn', points: [{ x: 1, y: 2 }] }] }
+    expect(spawnTags(layout)[0].label).toBe('People come from here')
+  })
+})
+
+describe('gateRoles', () => {
+  it('says gates are for going in and out unless set otherwise', () => {
+    expect(gateRoles(pushkarTemple)).toEqual({ both: 1, entry: 0, exit: 0 })
+    const split: Layout = {
+      ...exampleTemple,
+      elements: [
+        { id: 'a', kind: 'gate', role: 'entry', points: [] },
+        { id: 'b', kind: 'gate', role: 'exit', points: [] },
+        { id: 'c', kind: 'gate', points: [] },
+      ],
+    }
+    expect(gateRoles(split)).toEqual({ both: 1, entry: 1, exit: 1 })
+  })
+})

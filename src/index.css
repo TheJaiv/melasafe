@@ -159,3 +159,27 @@ button { font: inherit; color: inherit; }
   background: #1a1a1a; color: #fff; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .spot-pin { border: 2px solid #fff; box-shadow: 0 0 0 1px #1a1a1a; cursor: default; }
+
+/* Map key and entry-point tags */
+.map-key {
+  position: absolute; left: 10px; bottom: 96px; z-index: 2; max-width: 300px; max-height: calc(100% - 170px); overflow: auto;
+  background: #fff; border: 1px solid #c9c9c2; border-radius: 4px; padding: 6px 10px; font-size: 13px;
+}
+.map-key summary { cursor: pointer; font-weight: 600; }
+.map-key ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.map-key .key-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.map-key .key-head { margin: 8px 0 0; color: #555; }
+.key-swatch { display: inline-block; vertical-align: middle; margin-right: 4px; flex: none; }
+.key-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.key-ring { width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #c9c9c2; }
+.key-line { width: 18px; height: 4px; border-radius: 2px; background: currentColor; }
+.key-dashed { width: 18px; height: 0; border-top: 2px dashed currentColor; }
+.key-area { width: 14px; height: 10px; background: currentColor; border: 1px solid #55554f; }
+.key-square { width: 6px; height: 6px; background: currentColor; }
+.spawn-tag {
+  pointer-events: none; padding: 1px 6px; background: #fff; border: 1px solid #1a1a1a; border-radius: 3px;
+  font-size: 12px; white-space: nowrap; color: #1a1a1a;
+}
+@media (max-width: 720px) {
+  .map-key { bottom: auto; top: 10px; max-width: calc(100% - 70px); }
+}
