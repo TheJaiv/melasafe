@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C02
 - Files: ai/invent_events.py, ai/data/events.jsonl
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Fri 11 Dec 20:58 IST
 
 ## Goal
 
