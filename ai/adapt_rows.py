@@ -3,7 +3,7 @@
 Run from the repo root with ai/.venv/bin/python, after C05b wrote ai/data/rows.jsonl:
 
     ai/adapt_rows.py --upload      upload rows.jsonl as a dataset (no credits); id saved in ai/data/adapt_job.json
-    ai/adapt_rows.py               price the adaptation (estimate=True, costs nothing)
+    ai/adapt_rows.py               price the adaptation (estimate=True, costs nothing); --hindi-share 0.5 to price another mix
     ai/adapt_rows.py --launch      run it (costs credits; ask Jaiv first)
     ai/adapt_rows.py --download    wait, download, keep rows whose fix is unchanged, read the quality scores
 
@@ -31,8 +31,8 @@ RAW = DATA / "adapted_raw.jsonl"
 OUT = DATA / "adapted.jsonl"
 
 NAME = "melasafe-rows-v1"
-LANGUAGES = ["hi", "mr", "gu", "ta", "bn"]
-SAMPLE_RATE = 0.2  # each language gets a fifth of the rows, so the set about doubles
+LANGUAGES = ["hi"]  # DECISIONS 00:10: no languages beyond Hindi and English
+SAMPLE_RATE = 0.3  # share of rows that also get a Hindi copy (change with --hindi-share)
 
 BLUEPRINT = """You are a calm crowd-safety advisor for Indian temple festivals, melas and housing-society events.
 Each completion is a JSON object with exactly the keys "fix", "why", "volunteer_spots" and "announcements". Keep it valid JSON with the same keys.
@@ -47,6 +47,14 @@ ADAPT = dict(
     training_type="instruction_dataset",
     translate={"languages": LANGUAGES, "sample_rate": SAMPLE_RATE},
 )
+
+
+def adapt_args(hindi_share):
+    if hindi_share is None:
+        return ADAPT
+    if hindi_share <= 0:
+        return {k: v for k, v in ADAPT.items() if k != "translate"}
+    return {**ADAPT, "translate": {"languages": LANGUAGES, "sample_rate": hindi_share}}
 
 
 def client():
@@ -97,6 +105,7 @@ def main():
     ap.add_argument("--upload", action="store_true")
     ap.add_argument("--launch", action="store_true")
     ap.add_argument("--download", action="store_true")
+    ap.add_argument("--hindi-share", type=float, default=None, help=f"share of rows with a Hindi copy (default {SAMPLE_RATE}; 0 = English only)")
     args = ap.parse_args()
     c = client()
 
@@ -150,9 +159,9 @@ def main():
         return
 
     if args.launch:
-        r = c.datasets.adapt(dataset_id, job_specification={"idempotency_key": f"melasafe-c06-{dataset_id}"}, **ADAPT)
+        r = c.datasets.adapt(dataset_id, job_specification={"idempotency_key": f"melasafe-c06-{dataset_id}"}, **adapt_args(args.hindi_share))
     else:
-        r = c.datasets.adapt(dataset_id, estimate=True, **ADAPT)
+        r = c.datasets.adapt(dataset_id, estimate=True, **adapt_args(args.hindi_share))
     print(f"estimate: {r.estimate}, credits: {r.estimated_credits_consumed}, minutes: {r.estimated_minutes}, run: {r.run_id}")
     if args.launch:
         save_job(run_id=r.run_id, estimated_credits=r.estimated_credits_consumed, launched_at=datetime.now(timezone.utc).isoformat())
