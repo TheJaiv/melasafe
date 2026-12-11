@@ -24,4 +24,12 @@ Split from B08: replace the hand-drawn roads of the Pushkar demo venue with real
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Fri 11 Dec 23:40 IST (helper agent): NOT DONE. Overpass refused every request, so there is no `public/venues/pushkar.roads.json` and nothing was fabricated.
+- Tried `node scripts/cache-roads.ts 26.4873527 74.5488305 1500 public/venues/pushkar.roads.json` six times, at 23:15, 23:16, 23:18, 23:24, 23:31 and 23:40 (gaps of 1 to 9 minutes). Each run failed with `status 429` from `https://overpass.private.coffee/api/interpreter` within about 8 s. That is 3 requests per run (the script retries itself after 2 s and 4 s), so about 18 requests in all. `GET /api/status` on the same host answered 500 once.
+- The script and `src/sim/osm.ts` only know that one server (`OVERPASS_URL` is a constant). overpass-api.de is banned for us (DECISIONS.md, 21:35), so it was not tried. A second server would be a lane A change plus a line in DECISIONS.md, so I did not add one.
+- Next step: run the same command from another network or laptop (a phone hotspot is the quickest check of whether it is a per-IP limit), or ask lane A to add a second server. Then check the file: under about 1.5 MB, at least one `edge` node, `parseRoads` accepts it, and `exampleWithRoads(roads)` moves the drop-off to a road whose id starts `w209816501-` (the built-in drop-off sits on OSM way 209816501, at x -30.2, y 15.1, so it should move only a few metres). The parking ground should lie within about 30 m of a road.
+- Baseline to compare against (built-in 0.6 km roads, `pushkarTemple` + `kartikPurnimaMorning` + `APP_SIM_OPTIONS`, measured with `simulate` on this laptop): peak 8.0 people/m2 at 3226 s, 98.7 min at crush risk, 1,027 m longest car queue, 9.8 min average car delay, time to clear 150 min (the whole run), 75 cars that found the lot full (200 parked), no warnings, 4.8 s to run. Stop and report if the cached roads add a "cars had no road" warning or the run takes over about 10 s.
+- Gotcha: `src/app/useSimulation.ts` cannot be imported by tsx or plain node (it uses Vite's `import.meta.glob`). In a scratch script, write `{ ...DEFAULT_SIM_OPTIONS, frameEverySec: 10 }` instead. Vitest is fine.
+- Still to do once the file exists: a test in `src/app/exampleVenue.test.ts` that reads the committed JSON from disk (checks `parseRoads`, an edge node, and that the drop-off snaps), then `npm run check`.
+
 ## Result
