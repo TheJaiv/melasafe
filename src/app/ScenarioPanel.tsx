@@ -1,5 +1,6 @@
-import type { Layout, Scenario } from '../shared/types'
-import { densityBand, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
+import type { Layout, Scenario, ScenarioMode } from '../shared/types'
+import { isMockMetrics, normalizeScenario, PRESETS } from './scenario'
+import { ScoreCard } from './ScoreCard'
 import { inputKey, type SimState } from './useSimulation'
 
 type NumField = { key: keyof Scenario; label: string; unit?: string }
@@ -93,30 +94,22 @@ export function RunPanel({
         </div>
       )}
       {sim.status === 'error' && <p>The simulation stopped: {sim.message}</p>}
-      {sim.status === 'done' && <Summary sim={sim} stale={stale} />}
+      {sim.status === 'done' && <Summary sim={sim} stale={stale} mode={scenario.mode} />}
     </div>
   )
 }
 
-function Summary({ sim, stale }: { sim: Extract<SimState, { status: 'done' }>; stale: boolean }) {
+function Summary({ sim, stale, mode }: { sim: Extract<SimState, { status: 'done' }>; stale: boolean; mode: ScenarioMode }) {
   const m = sim.result.metrics
-  const mock = isMockMetrics(m)
-  const band = densityBand(m.peakDensity)
   return (
     <div className="editor-box">
-      {mock && (
+      {isMockMetrics(m) && (
         <p className="mock-label">
           <strong>Mock data:</strong> the real simulator is not connected yet, so these numbers are placeholders.
         </p>
       )}
       {stale && <p className="muted small">The layout or scenario changed since this run. Run again to update.</p>}
-      <p>
-        Peak crowding: <strong>{m.peakDensity.toFixed(1)} people/m²</strong>{' '}
-        <span className="band" style={{ background: band.color }} /> {band.label}
-      </p>
-      <p className="small">
-        {m.minutesAboveDanger} min with a crush-risk spot · everyone through in {m.timeToClearMin} min · longest car queue {m.maxJamLengthM} m
-      </p>
+      <ScoreCard metrics={m} mode={mode} />
       <p className="muted small">
         {sim.result.frames.length} frames · {sim.worker ? 'ran in the background' : 'ran on this page'}
       </p>
