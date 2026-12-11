@@ -28,9 +28,23 @@ function boundsOf(origin: LatLng, walkArea: Box): LngLatBoundsLike {
   ]
 }
 
-/** Real map (OpenFreeMap tiles, OpenStreetMap data) with the walk area box. Children can use useMap(). */
-export function MapView({ origin, walkArea, children }: { origin: LatLng; walkArea: Box; children?: ReactNode }) {
+/** Real map (OpenFreeMap tiles, OpenStreetMap data) with the walk area box. Children can use useMap().
+ * `plain` hides the real map (plan view), for made-up venues whose roads would not match the streets under them. */
+export function MapView({
+  origin,
+  walkArea,
+  plain = false,
+  onShowRealMap,
+  children,
+}: {
+  origin: LatLng
+  walkArea: Box
+  plain?: boolean
+  onShowRealMap?: () => void
+  children?: ReactNode
+}) {
   const container = useRef<HTMLDivElement>(null)
+  const baseLayers = useRef<string[]>([])
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [failed, setFailed] = useState(false)
   const first = useRef({ origin, walkArea })
@@ -51,6 +65,8 @@ export function MapView({ origin, walkArea, children }: { origin: LatLng; walkAr
     }
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     m.on('load', () => {
+      // The style's own layers (streets, buildings, labels), before ours are added. The background stays.
+      baseLayers.current = m.getStyle().layers.filter((l) => l.type !== 'background').map((l) => l.id)
       m.addSource(WALK_SOURCE, {
         type: 'geojson',
         data: walkAreaFeature(first.current.origin, first.current.walkArea),
@@ -79,6 +95,12 @@ export function MapView({ origin, walkArea, children }: { origin: LatLng; walkAr
     map.fitBounds(boundsOf(origin, walkArea), { padding: 40, maxZoom: 18 })
   }, [map, origin, walkArea])
 
+  // Plan view: hide the real map's layers, keep ours.
+  useEffect(() => {
+    if (!map) return
+    for (const id of baseLayers.current) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', plain ? 'none' : 'visible')
+  }, [map, plain])
+
   return (
     <MapContext.Provider value={map}>
       {/* maplibre-gl.css sets position: relative on the container, so size it inside an absolute wrapper. */}
@@ -86,6 +108,16 @@ export function MapView({ origin, walkArea, children }: { origin: LatLng; walkAr
         <div ref={container} style={{ width: '100%', height: '100%' }} />
       </div>
       {failed && <p className="map-empty muted">This device cannot show the map (WebGL is off).</p>}
+      {plain && !failed && (
+        <p className="map-note small">
+          Plan view: this is a made-up venue, so the real map is hidden.{' '}
+          {onShowRealMap && (
+            <button type="button" className="link-button" onClick={onShowRealMap}>
+              Show the real map
+            </button>
+          )}
+        </p>
+      )}
       {children}
     </MapContext.Provider>
   )

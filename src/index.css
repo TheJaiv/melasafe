@@ -115,3 +115,7 @@ button { font: inherit; color: inherit; }
 /* Sketch photo upload (B12) */
 .sketch { margin: 12px 0; border-top: 1px solid #e2e2dc; padding-top: 10px; }
 .sketch summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 4px 0; }
+
+/* Plan view note (made-up venues, real map hidden) */
+.map-note { position: absolute; top: 10px; left: 10px; right: 56px; z-index: 2; margin: 0; padding: 6px 10px; background: #fff; border: 1px solid #e2e2dc; border-radius: 4px; max-width: 420px; }
+.link-button { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

@@ -27,7 +27,7 @@ function generated(
   return {
     id,
     title,
-    source: `Made-up layout from our training data (event ${eventId}, invented with Adaption). The map under it is only for scale.`,
+    source: `Made-up layout from our training data (event ${eventId}, invented with Adaption). Shown as a plan, without the real map.`,
     kind: 'generated',
     scenario: { ...scenario, name: title, seed },
     load: async () => ({ ...generateVenue(params, seed), name: `${title} (generated)` }),
@@ -46,7 +46,7 @@ export const DEMOS: Demo[] = [
   {
     id: 'example-temple',
     title: 'Example temple, evening aarti',
-    source: 'Simple sample temple with one gate for entry and exit, and cars dropping people at the gate.',
+    source: 'Simple sample temple with one gate for entry and exit, and cars dropping people at the gate. Shown as a plan, without the real map.',
     kind: 'example',
     scenario: exampleEveningRush,
     load: async () => exampleTemple,

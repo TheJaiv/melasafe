@@ -19,6 +19,7 @@ import type { Layout, Scenario } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
+const PLAN_VIEW_KEY = 'melasafe.planView.v1'
 
 function loadScenario(): Scenario {
   try {
@@ -43,9 +44,18 @@ function Main() {
   const [scenario, setScenario] = useState<Scenario>(loadScenario)
   const sim = useSimulation()
   const [step, setStep] = useState<StepId>('place')
+  // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
+  const [planView, setPlanView] = useState(() => {
+    try {
+      return localStorage.getItem(PLAN_VIEW_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
 
-  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning) {
+  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     editor.replaceLayout(demo)
+    setPlanView(madeUp)
     setScenario(demoScenario)
     setStep('run')
     sim.run(demo, demoScenario)
@@ -57,8 +67,16 @@ function Main() {
     const demo = findDemo(new URLSearchParams(location.search).get('demo'))
     if (!demo) return
     history.replaceState(null, '', '/')
-    void demo.load().then((l) => openDemo(l, demo.scenario))
+    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real'))
   }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAN_VIEW_KEY, planView ? '1' : '0')
+    } catch {
+      // storage blocked: fine
+    }
+  }, [planView])
 
   useEffect(() => {
     try {
@@ -73,7 +91,7 @@ function Main() {
       step={step}
       onStep={setStep}
       map={(step) => (
-        <MapView origin={layout.origin} walkArea={layout.walkArea}>
+        <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
           <EditorLayer editor={editor} active={step === 'draw'} />
           {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
         </MapView>
@@ -82,8 +100,13 @@ function Main() {
         if (step === 'place')
           return (
             <>
-              <ExampleButton onLoad={openDemo} />
-              <PlaceSearch onPick={(p) => editor.setOrigin({ lat: p.lat, lng: p.lng })} />
+              <ExampleButton onLoad={(l) => openDemo(l)} />
+              <PlaceSearch
+                onPick={(p) => {
+                  setPlanView(false)
+                  editor.setOrigin({ lat: p.lat, lng: p.lng })
+                }}
+              />
             </>
           )
         if (step === 'draw')
