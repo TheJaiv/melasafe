@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/osm.ts, src/sim/osm.test.ts, src/sim/fixtures/overpass-small.json
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook). Coded from about 20:10, claimed here once it was ready to land
+- Started: Fri 11 Dec 21:32 IST
 
 ## Goal
 
