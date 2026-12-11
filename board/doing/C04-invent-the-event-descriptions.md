@@ -23,4 +23,8 @@ Use Adaption Invent to create about 500 realistic Indian mass-gathering events.
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Fri 21:10: `ai/invent_events.py` written. Subdomains: religion.hinduism, culture.traditions_customs, entertainment.events_live, news.public_safety, transportation.urban_mobility. The prompt asks for an organiser's WhatsApp-style brief; the completion is JSON with `venue` (= A11 `VenueParams`) and `scenario` (= `Scenario` minus name and seed) plus festival, place, citySize, timeOfDay and localHabits.
+- Estimate (estimate=True): **50 credits for 500 rows**; 1,250 credits available. Waiting for Jaiv's go-ahead before `--launch`.
+- Next step: `ai/.venv/bin/python ai/invent_events.py --launch` (saves the dataset id in `ai/data/invent_job.json`, idempotency key makes a retry safe), then `--download` (waits, writes `ai/data/events_raw.jsonl` and the checked `ai/data/events.jsonl`).
+
 ## Result
