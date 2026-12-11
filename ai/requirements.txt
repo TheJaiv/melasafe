@@ -1,3 +1,4 @@
 adaption
 python-dotenv
 pytest
+pillow
