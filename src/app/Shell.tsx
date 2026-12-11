@@ -1,9 +1,18 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { STEPS, Steps, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
-export function Shell({ map, panel }: { map?: (step: StepId) => ReactNode; panel?: (step: StepId) => ReactNode }) {
-  const [step, setStep] = useState<StepId>('place')
+export function Shell({
+  step,
+  onStep,
+  map,
+  panel,
+}: {
+  step: StepId
+  onStep: (step: StepId) => void
+  map?: (step: StepId) => ReactNode
+  panel?: (step: StepId) => ReactNode
+}) {
   const info = STEPS.find((s) => s.id === step)!
   return (
     <div className="app">
@@ -12,7 +21,7 @@ export function Shell({ map, panel }: { map?: (step: StepId) => ReactNode; panel
           <h1>MelaSafe</h1>
           <p className="muted">Test a mela or temple event on a map before it happens.</p>
         </header>
-        <Steps current={step} onChange={setStep} />
+        <Steps current={step} onChange={onStep} />
         <section className="panel">
           <h2>{info.label}</h2>
           <p className="muted">{info.hint}</p>
