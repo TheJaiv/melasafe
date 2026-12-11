@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A03
 - Files: src/sim/metrics.ts, src/sim/metrics.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent)
+- Started: 11 Dec 20:11 IST
 
 ## Goal
 
