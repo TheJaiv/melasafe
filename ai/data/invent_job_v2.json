@@ -1,0 +1,9 @@
+{
+  "dataset_id": "96b6ee8f-f99e-4e58-af57-b65ab5fc0a42",
+  "name": "melasafe-events-v2",
+  "rows": 500,
+  "estimated_credits": 50.0,
+  "launched_at": "2026-12-11T15:55:20.997283+00:00",
+  "status": "running",
+  "constraints_status": "applied"
+}

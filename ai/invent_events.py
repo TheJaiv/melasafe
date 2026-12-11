@@ -2,11 +2,12 @@
 
 Run from the repo root with ai/.venv/bin/python:
 
-    ai/invent_events.py              price it only (estimate=True, costs nothing)
-    ai/invent_events.py --launch     start the generation (costs credits); saves the id in ai/data/invent_job.json
-    ai/invent_events.py --download   wait for it, download, keep the rows whose JSON is valid
+    ai/invent_events.py                      price it only (estimate=True, costs nothing)
+    ai/invent_events.py --launch --job v2    start a generation (costs credits); saves its id in ai/data/invent_job_v2.json
+    ai/invent_events.py --download --job v2  wait for that job, download it, then rebuild events.jsonl
 
-Output: ai/data/events_raw.jsonl (as downloaded) and ai/data/events.jsonl, one event per line:
+Each job is downloaded to ai/data/events_raw_<job>.jsonl. events.jsonl is rebuilt from every
+raw file there, keeping the rows whose JSON is valid, one event per line:
     {"id": "evt-0001", "description": "<organiser's words>", "event": {...see EVENT_SHAPE...}}
 """
 
@@ -22,13 +23,17 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "ai" / "data"
-JOB_FILE = DATA / "invent_job.json"
-RAW_FILE = DATA / "events_raw.jsonl"
 OUT_FILE = DATA / "events.jsonl"
-
 ROWS = 500
-NAME = "melasafe-events-v1"
-IDEMPOTENCY_KEY = "melasafe-c04-events-v1"
+
+
+def job_file(job):
+    return DATA / f"invent_job_{job}.json"
+
+
+def raw_file(job):
+    return DATA / f"events_raw_{job}.jsonl"
+
 SUBDOMAINS = [
     "religion.hinduism",
     "culture.traditions_customs",
@@ -87,15 +92,15 @@ def client():
     return Adaption(timeout=120)
 
 
-def invent(c, estimate: bool):
+def invent(c, estimate: bool, job: str):
     return c.datasets.invent(
-        name=NAME,
+        name=f"melasafe-events-{job}",
         training_type="instruction_dataset",
         subdomains=SUBDOMAINS,
         rows=ROWS,
         dataset_prompt=DATASET_PROMPT,
         estimate=estimate,
-        idempotency_key=None if estimate else IDEMPOTENCY_KEY,
+        idempotency_key=None if estimate else f"melasafe-c04-events-{job}",
     )
 
 
@@ -163,21 +168,11 @@ def clean_event(raw):
     }
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--launch", action="store_true", help="start the generation (costs credits)")
-    ap.add_argument("--download", action="store_true", help="wait for the launched job and download it")
-    args = ap.parse_args()
-    c = client()
-
-    if args.download:
-        job = json.loads(JOB_FILE.read_text())
-        status = wait(c, job["dataset_id"])
-        print(f"status {status.status}, rows {status.row_count}")
-        body = c.datasets.download(job["dataset_id"], file_format="jsonl").read().decode("utf-8")
-        RAW_FILE.write_text(body)
-        kept, dropped = [], 0
-        for line in body.splitlines():
+def rebuild():
+    """events.jsonl from every downloaded job, keeping rows whose JSON is valid."""
+    kept, dropped = [], 0
+    for raw in sorted(DATA.glob("events_raw_*.jsonl")):
+        for line in raw.read_text().splitlines():
             if not line.strip():
                 continue
             row = json.loads(line)
@@ -189,17 +184,36 @@ def main():
             except (ValueError, KeyError, TypeError):
                 dropped += 1
                 continue
-            kept.append({"id": f"evt-{len(kept) + 1:04d}", "description": description, "event": event})
-        OUT_FILE.write_text("".join(json.dumps(k, ensure_ascii=False) + "\n" for k in kept))
-        print(f"kept {len(kept)} events, dropped {dropped} -> {OUT_FILE.relative_to(ROOT)}")
+            kept.append({"id": f"evt-{len(kept) + 1:04d}", "source": raw.stem.removeprefix("events_raw_"), "description": description, "event": event})
+    OUT_FILE.write_text("".join(json.dumps(k, ensure_ascii=False) + "\n" for k in kept))
+    print(f"kept {len(kept)} events, dropped {dropped} -> {OUT_FILE.relative_to(ROOT)}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--launch", action="store_true", help="start the generation (costs credits)")
+    ap.add_argument("--download", action="store_true", help="wait for the job, download it and rebuild events.jsonl")
+    ap.add_argument("--job", default="v1", help="job name: v1, v2, ... (default v1)")
+    args = ap.parse_args()
+    c = client()
+
+    if args.download:
+        job = json.loads(job_file(args.job).read_text())
+        status = wait(c, job["dataset_id"])
+        print(f"{args.job}: status {status.status}, rows {status.row_count}")
+        body = c.datasets.download(job["dataset_id"], file_format="jsonl").read().decode("utf-8")
+        raw_file(args.job).write_text(body)
+        rebuild()
         return
 
-    r = invent(c, estimate=not args.launch)
+    if args.launch and job_file(args.job).exists():
+        sys.exit(f"{job_file(args.job).relative_to(ROOT)} exists: that job was launched already")
+    r = invent(c, estimate=not args.launch, job=args.job)
     print(f"estimate: {r.estimate}, rows: {r.rows}, estimated credits: {r.estimated_credits}, available credits: {r.available_credits}")
     print(f"domains: {r.domains}, subdomains: {r.subdomains}")
     if args.launch:
         DATA.mkdir(parents=True, exist_ok=True)
-        JOB_FILE.write_text(
+        job_file(args.job).write_text(
             json.dumps(
                 {
                     "dataset_id": r.id,
@@ -214,7 +228,7 @@ def main():
             )
             + "\n"
         )
-        print(f"launched dataset {r.id}, status {r.status}, constraints {r.constraints_status} -> {JOB_FILE.relative_to(ROOT)}")
+        print(f"launched dataset {r.id}, status {r.status}, constraints {r.constraints_status} -> {job_file(args.job).relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
