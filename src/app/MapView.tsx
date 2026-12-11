@@ -1,0 +1,91 @@
+import { Map as MapLibreMap, NavigationControl, setWorkerUrl, type LngLatBoundsLike } from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { Box, LatLng } from '../shared/types'
+import { walkAreaFeature } from './mapHelpers'
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty'
+const WALK_SOURCE = 'walk-area'
+
+// MapLibre looks for its worker next to its own file, which Vite moves; point it at the real file.
+setWorkerUrl(workerUrl)
+
+const MapContext = createContext<MapLibreMap | null>(null)
+
+/** The MapLibre map, once its style has loaded (null before). For layers drawn by B03, B05 and later. */
+export function useMap(): MapLibreMap | null {
+  return useContext(MapContext)
+}
+
+function boundsOf(origin: LatLng, walkArea: Box): LngLatBoundsLike {
+  const ring = walkAreaFeature(origin, walkArea).geometry.coordinates[0]
+  const lngs = ring.map((c) => c[0])
+  const lats = ring.map((c) => c[1])
+  return [
+    [Math.min(...lngs), Math.min(...lats)],
+    [Math.max(...lngs), Math.max(...lats)],
+  ]
+}
+
+/** Real map (OpenFreeMap tiles, OpenStreetMap data) with the walk area box. Children can use useMap(). */
+export function MapView({ origin, walkArea, children }: { origin: LatLng; walkArea: Box; children?: ReactNode }) {
+  const container = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<MapLibreMap | null>(null)
+  const [failed, setFailed] = useState(false)
+  const first = useRef({ origin, walkArea })
+
+  useEffect(() => {
+    if (!container.current) return
+    let m: MapLibreMap
+    try {
+      m = new MapLibreMap({
+        container: container.current,
+        style: STYLE_URL,
+        bounds: boundsOf(first.current.origin, first.current.walkArea),
+        fitBoundsOptions: { padding: 40 },
+      })
+    } catch {
+      setFailed(true) // no WebGL on this device
+      return
+    }
+    m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    m.on('load', () => {
+      m.addSource(WALK_SOURCE, {
+        type: 'geojson',
+        data: walkAreaFeature(first.current.origin, first.current.walkArea),
+      })
+      m.addLayer({ id: 'walk-area-fill', type: 'fill', source: WALK_SOURCE, paint: { 'fill-color': '#1a1a1a', 'fill-opacity': 0.04 } })
+      m.addLayer({
+        id: 'walk-area-line',
+        type: 'line',
+        source: WALK_SOURCE,
+        paint: { 'line-color': '#1a1a1a', 'line-width': 2, 'line-dasharray': [2, 2] },
+      })
+      setMap(m)
+    })
+    return () => {
+      setMap(null)
+      m.remove()
+    }
+  }, [])
+
+  // Move the box and fly there whenever the place changes.
+  useEffect(() => {
+    if (!map) return
+    const source = map.getSource(WALK_SOURCE) as unknown as { setData(d: unknown): void } | undefined
+    source?.setData(walkAreaFeature(origin, walkArea))
+    map.fitBounds(boundsOf(origin, walkArea), { padding: 40, maxZoom: 18 })
+  }, [map, origin, walkArea])
+
+  return (
+    <MapContext.Provider value={map}>
+      {/* maplibre-gl.css sets position: relative on the container, so size it inside an absolute wrapper. */}
+      <div className="map">
+        <div ref={container} style={{ width: '100%', height: '100%' }} />
+      </div>
+      {failed && <p className="map-empty muted">This device cannot show the map (WebGL is off).</p>}
+      {children}
+    </MapContext.Provider>
+  )
+}

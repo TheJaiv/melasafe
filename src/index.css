@@ -41,3 +41,24 @@ button { font: inherit; color: inherit; }
   .steps li { flex: 0 0 auto; }
   .map-area { height: 60vh; flex: none; }
 }
+
+/* Map (B02) */
+.map { position: absolute; inset: 0; }
+.map-area > .map-empty { position: absolute; inset: 0; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.small { font-size: 13px; }
+.place-search form { display: flex; gap: 6px; margin: 8px 0; }
+.place-search input {
+  flex: 1; min-width: 0; font: inherit; padding: 6px 8px;
+  border: 1px solid #c9c9c2; border-radius: 4px; background: #fff;
+}
+.place-search button, .place-results button {
+  padding: 6px 10px; border: 1px solid #c9c9c2; border-radius: 4px; background: #fff; cursor: pointer;
+}
+.place-search button:hover, .place-results button:hover { background: #f2f2ee; }
+.place-search button:disabled { cursor: default; color: #666; }
+.place-results { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.place-results button { display: block; width: 100%; text-align: left; font-size: 14px; }
