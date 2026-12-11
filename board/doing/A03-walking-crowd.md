@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A02
 - Files: src/sim/rng.ts, src/sim/crowd.ts, src/sim/crowd.test.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent)
+- Started: 11 Dec 20:10 IST
 
 ## Goal
 
