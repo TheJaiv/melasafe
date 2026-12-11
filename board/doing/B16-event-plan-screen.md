@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: none to start (use a fixture), A18 to finish
 - Files: src/app/EventPlanPanel.tsx (new), src/app/EventPlanLayer.tsx (new), src/app/eventPlanFixture.ts (new), src/app/Steps.tsx, src/app/Shell.tsx, src/app/ScenarioPanel.tsx, src/app/scenario.ts, src/app/scenario.test.ts
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 00:05 IST
 
 ## Goal
 
