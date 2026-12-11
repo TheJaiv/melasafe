@@ -318,18 +318,38 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
     const onSpot = dwelling && next === crowd.spot[i]
     const k = onSpot ? Math.min(1, (speed * dt) / away) : (speed * dt) / away
 
-    // Straight on; failing that, slide along one axis.
-    let nx = Math.fround(crowd.x[i] + dx * k)
-    let ny = Math.fround(crowd.y[i] + dy * k)
+    // Straight on; failing that, slide along one axis. A slide is also tried when the
+    // straight step would end in a full cell we did not pick: someone pressed against the
+    // edge of their cell, turned a little sideways, would otherwise push into the full cell
+    // beside them for ever while the gate straight ahead stays empty (A27).
+    const sx = Math.fround(crowd.x[i] + dx * k)
+    const sy = Math.fround(crowd.y[i] + dy * k)
+    const free = (c: number) => c === here || c === next || (inCell[c] < limit && canPass(here, c))
+    let nx = sx
+    let ny = sy
     let to = cellOf(grid, nx, ny)
-    if (!mayEnter(field, dwelling, to)) {
-      ny = crowd.y[i]
-      to = cellOf(grid, nx, ny)
-      if (!mayEnter(field, dwelling, to)) {
-        nx = crowd.x[i]
-        ny = Math.fround(crowd.y[i] + dy * k)
+    if (!mayEnter(field, dwelling, to) || !free(to)) {
+      const slides: [number, number][] = [
+        [sx, crowd.y[i]],
+        [crowd.x[i], sy],
+      ]
+      const slide = slides.find(([x, y]) => {
+        const c = cellOf(grid, x, y)
+        return mayEnter(field, dwelling, c) && free(c)
+      })
+      if (slide) {
+        ;[nx, ny] = slide
         to = cellOf(grid, nx, ny)
-        if (!mayEnter(field, dwelling, to)) continue
+      } else if (!mayEnter(field, dwelling, to)) {
+        // No free way: keep the old wall slide, so the full-cell rules below decide.
+        ny = crowd.y[i]
+        to = cellOf(grid, nx, ny)
+        if (!mayEnter(field, dwelling, to)) {
+          nx = crowd.x[i]
+          ny = sy
+          to = cellOf(grid, nx, ny)
+          if (!mayEnter(field, dwelling, to)) continue
+        }
       }
     }
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T18:42:51.443Z",
+  "generatedAt": "2026-12-11T18:47:16.223Z",
   "task": "A24",
   "model": {
     "freeSpeedMs": 1.34,
@@ -14,22 +14,22 @@
       {
         "widthM": 0.8,
         "people": 200,
-        "jammed": true,
-        "flowPerSec": null,
-        "specificFlow": null,
+        "jammed": false,
+        "flowPerSec": 1,
+        "specificFlow": 1.25,
         "labSpecificFlow": 1.698,
-        "vsLabPercent": null,
-        "vsGreenGuidePercent": null
+        "vsLabPercent": -26,
+        "vsGreenGuidePercent": -9
       },
       {
         "widthM": 1,
         "people": 200,
-        "jammed": true,
-        "flowPerSec": null,
-        "specificFlow": null,
+        "jammed": false,
+        "flowPerSec": 1,
+        "specificFlow": 1,
         "labSpecificFlow": 1.843,
-        "vsLabPercent": null,
-        "vsGreenGuidePercent": null
+        "vsLabPercent": -46,
+        "vsGreenGuidePercent": -27
       },
       {
         "widthM": 1.2,
@@ -173,16 +173,16 @@
       },
       {
         "density": 4,
-        "speed": 0.626,
+        "speed": 0.625,
         "weidmann": 0.156,
-        "differenceMs": 0.47,
+        "differenceMs": 0.469,
         "vsWeidmannPercent": 301
       },
       {
         "density": 5,
-        "speed": 0.452,
+        "speed": 0.456,
         "weidmann": 0.037,
-        "differenceMs": 0.415,
+        "differenceMs": 0.419,
         "vsWeidmannPercent": null
       }
     ],
@@ -195,8 +195,8 @@
     }
   },
   "summary": [
-    "Walking speed: free walking matches Weidmann (1.34 m/s). In a crowd our walkers are faster than Weidmann's curve: 1.155 vs 1.058 m/s at 1/m², 0.977 vs 0.606 m/s at 2/m², 0.799 vs 0.331 m/s at 3/m², 0.452 vs 0.037 m/s at 5/m². The model's speed reaches zero at 8 people/m² instead of 5.4, so it lets dense crowds move too fast and may understate how long a packed area stays packed.",
-    "Bottlenecks: through 1.2 m, 1.6 m, 2 m, 2.5 m openings our steady flow is 1.111, 1.25, 1, 0.8 people per metre per second, below the Green Guide design figure (1.37) and the lab experiments (1.6 to 2.0 for 0.8 to 1.2 m). So the model is cautious about gates: it lets fewer people through than measured, which overstates queues at gates. The flow also stops growing above 1.6 m (2 people/s at 1.6 m, 2 people/s at 2 m, 2 people/s at 2.5 m), while experiments show it growing in proportion to the width, so widening an already wide gate gains less in the model than it would on the ground.",
-    "Openings one grid cell wide (0.8 m and 1 m) jam for good after the first few people. This is an engine bug, reported to lane A (DECISIONS.md, Sat 12 Dec)."
+    "Walking speed: free walking matches Weidmann (1.34 m/s). In a crowd our walkers are faster than Weidmann's curve: 1.155 vs 1.058 m/s at 1/m², 0.977 vs 0.606 m/s at 2/m², 0.799 vs 0.331 m/s at 3/m², 0.456 vs 0.037 m/s at 5/m². The model's speed reaches zero at 8 people/m² instead of 5.4, so it lets dense crowds move too fast and may understate how long a packed area stays packed.",
+    "Bottlenecks: through 0.8 m, 1 m, 1.2 m, 1.6 m, 2 m, 2.5 m openings our steady flow is 1.25, 1, 1.111, 1.25, 1, 0.8 people per metre per second, below the Green Guide design figure (1.37) and the lab experiments (1.6 to 2.0 for 0.8 to 1.2 m). So the model is cautious about gates: it lets fewer people through than measured, which overstates queues at gates. The flow also stops growing above 1.6 m (2 people/s at 1.6 m, 2 people/s at 2 m, 2 people/s at 2.5 m), while experiments show it growing in proportion to the width, so widening an already wide gate gains less in the model than it would on the ground.",
+    "Flow comes in steps of about one person per second per 1 m grid cell of opening (1/s at 0.8 m, 1/s at 1 m, 1.333/s at 1.2 m, 2/s at 1.6 m, 2/s at 2 m, 2/s at 2.5 m), so it does not grow smoothly with width as in the experiments."
   ]
 }

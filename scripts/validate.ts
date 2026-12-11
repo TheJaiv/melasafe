@@ -103,10 +103,15 @@ const summary = [
     .filter((b) => b.widthM >= 1.6)
     .map((b) => `${b.flowPerSec} people/s at ${b.widthM} m`)
     .join(', ')}), while experiments show it growing in proportion to the width, so widening an already wide gate gains less in the model than it would on the ground.`,
-  `Openings one grid cell wide (${bottleneck
-    .filter((b) => b.jammed)
-    .map((b) => `${b.widthM} m`)
-    .join(' and ')}) jam for good after the first few people. This is an engine bug, reported to lane A (DECISIONS.md, Sat 12 Dec).`,
+  ...(bottleneck.some((b) => b.jammed)
+    ? [
+        `Openings one grid cell wide (${bottleneck
+          .filter((b) => b.jammed)
+          .map((b) => `${b.widthM} m`)
+          .join(' and ')}) jam for good after the first few people. This is an engine bug.`,
+      ]
+    : []),
+  `Flow comes in steps of about one person per second per 1 m grid cell of opening (${working.map((b) => `${b.flowPerSec}/s at ${b.widthM} m`).join(', ')}), so it does not grow smoothly with width as in the experiments.`,
 ]
 
 const out = {
