@@ -81,6 +81,14 @@ export function usePlanOverlay(editor: Editor) {
     if (editor.tool && stateRef.current.moveMode) patch({ moveMode: false })
   }, [editor.tool, patch])
 
+  // While moving the image nothing stays selected: a tap on a shape selects it, and the editor would then
+  // drag that shape along with the image.
+  const { moveMode } = state
+  const { selectedId, select } = editor
+  useEffect(() => {
+    if (moveMode && selectedId) select(null)
+  }, [moveMode, selectedId, select])
+
   const load = useCallback(
     async (file: File) => {
       if (!ACCEPTED.includes(file.type)) {
@@ -292,6 +300,9 @@ export function PlanOverlayPanel({ overlay, editor }: { overlay: PlanOverlay; ed
   const { state, patch, load, remove, nudge, toggleMove, read, undoRead } = overlay
   const { image, widthM, rotationDeg, opacity, moveMode, status } = state
   const [nudgeM, setNudgeM] = useState(1)
+  // The width field keeps what is typed; only a whole value from 10 to 2000 reaches the image, so typing "150" does not pass through 10, 105 and 1050.
+  const [widthText, setWidthText] = useState(String(widthM))
+  useEffect(() => setWidthText(String(widthM)), [widthM])
   const fileInput = useRef<HTMLInputElement>(null)
   const reading = status.kind === 'reading'
   const showRead = state.read && editor.layout === state.read.after // until the user edits anything
@@ -333,9 +344,14 @@ export function PlanOverlayPanel({ overlay, editor }: { overlay: PlanOverlay; ed
                 min={10}
                 max={2000}
                 step={5}
-                value={widthM}
+                value={widthText}
                 disabled={reading}
-                onChange={(e) => patch({ widthM: clamp(Number(e.target.value) || 10, 10, 2000) })}
+                onChange={(e) => {
+                  setWidthText(e.target.value)
+                  const v = Number(e.target.value)
+                  if (e.target.value !== '' && Number.isFinite(v) && v >= 10 && v <= 2000) patch({ widthM: v })
+                }}
+                onBlur={() => setWidthText(String(widthM))}
               />
             </label>
             <label className="field">

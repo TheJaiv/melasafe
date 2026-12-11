@@ -40,6 +40,7 @@ Built by a helper agent in a worktree (branch `worktree-agent-a5fdd7449630b39b4`
 - The image is drawn only on the Draw step (it would cover the playback). Settings come back when Draw is opened again.
 
 **Checked**
+- Regression checks for the two bugs above were written first and failed on the earlier code (width 10 / 105 / 1050 while typing; shape dragged with the image), then passed after the fix.
 - `npx tsc -b`, `npm run check` (build + 248 tests) pass.
 - Real headless Edge over CDP, at 1280 and 375 px (touch), on the dev server (exact numbers through `window.__map`) and on the production build with `?demo=society` (PNG and JPEG of the society plan): placed, corner maths, rotate 90 and -180, fade, move by mouse and by touch, drag outside pans the map, nudge, JPEG replaces PNG, hidden on other steps and back below the editor layers, Remove, no horizontal scroll, no console errors. "Read this plan" with `/api/sketch` answered from a saved reply (temple sample plus a made-up `roads` field): request body is `{image, widthM}`, 7 shapes and 1 road added, the first gate lands where the formula says, ids unique, existing shapes untouched, note shows and goes after an edit, Undo restores. A failed read shows an error and the button works again.
 
@@ -48,6 +49,7 @@ Built by a helper agent in a worktree (branch `worktree-agent-a5fdd7449630b39b4`
 - `readRoads` accepts C12's `[[x, y], ...]` pairs and `{x, y}` points. If C12 changes the shape, change it in `overlay.ts`, not in `sketch.ts`.
 - Pressing "Read this plan" twice adds the shapes twice (Undo only reverts the last read). Not de-duplicated.
 - Width and rotation are fixed while a read is running (width field is disabled); the image centre and rotation used are the ones when the answer arrives.
-- A phone tap on the map while "Move image" is on still selects the shape under it (harmless).
+- While "Move image" is on, any selected shape is deselected straight away (otherwise a tap on a shape, then a drag, moved the shape and the image together). Checked by tapping a parking shape lying on the image and dragging from the same spot: the image moves, the layout in localStorage does not change (1280 px mouse, 375 px touch).
+- The width field keeps what is typed and only passes whole values from 10 to 2000 to the image (typing 150 no longer goes through 10, 105 and 1050). `SketchUpload`'s width field clamps on every keystroke the same way and still has that problem; left alone because it is not part of B14.
 
 ## Result
