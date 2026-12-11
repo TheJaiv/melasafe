@@ -53,19 +53,30 @@ def main(layout_path):
     def centre(points):
         return {"x": sum(p["x"] for p in points) / len(points), "y": sum(p["y"] for p in points) / len(points)}
 
-    # Roads: the public road solid and wide, internal roads dashed.
+    # Roads: the public road wide, internal roads as narrower grey bands with a dashed centre line.
     for seg in layout["roads"]["segments"]:
         a, b = (px(p) for p in seg["points"][:2])
         if seg["kind"] == "service":
-            n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) / 18) or 1
-            for i in range(0, n, 2):
-                t0, t1 = i / n, min(1, (i + 1) / n)
-                d.line([(a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0), (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)], fill=GREY, width=3)
+            half = 2.5 * S
+            d.rectangle([min(a[0], b[0]) - half, min(a[1], b[1]) - half, max(a[0], b[0]) + half, max(a[1], b[1]) + half], fill=LIGHT)
         else:
             x0, x1 = MARGIN, w - MARGIN
             y = a[1]
             d.rectangle([x0, y - 7 * S / 2, x1, y + 7 * S / 2], fill=LIGHT)
             d.line([(x0, y), (x1, y)], fill="white", width=3)
+    for seg in layout["roads"]["segments"]:
+        if seg["kind"] != "service":
+            continue
+        a, b = (px(p) for p in seg["points"][:2])
+        n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) / 14) or 1
+        for i in range(0, n, 2):
+            t0, t1 = i / n, min(1, (i + 1) / n)
+            d.line([(a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0), (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)], fill="white", width=2)
+    loop = [seg for seg in layout["roads"]["segments"] if seg.get("name") == "Inner loop"]
+    if loop:
+        top = max(loop, key=lambda seg: seg["points"][0]["y"] + seg["points"][-1]["y"])
+        mid_x = (top["points"][0]["x"] + top["points"][-1]["x"]) / 2
+        label("INNER ROAD", {"x": mid_x, "y": top["points"][0]["y"] + 5}, 18, True, GREY)
     road_y = next(seg for seg in layout["roads"]["segments"] if seg["kind"] != "service")["points"][0]["y"]
     label("LINK ROAD", {"x": lo["x"] + 30, "y": road_y}, 22, True, GREY)
 

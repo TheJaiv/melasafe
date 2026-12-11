@@ -3,7 +3,8 @@
 Body: {"image": "data:image/jpeg;base64,...", "widthM": 120, "heightM": 90}
   widthM: real width of the drawn area in metres, confirmed by the user.
   heightM: optional; taken from the image's aspect ratio when missing.
-Reply: {"elements": LayoutElement[], "widthM": .., "heightM": .., "model": "adaption:gemma-4-31b-it"}
+Reply: {"elements": LayoutElement[], "roads": [{"points": Vec2[], "name": str}], "widthM": .., "heightM": .., "model": "adaption:gemma-4-31b-it"}
+  roads: drivable road centre lines (internal roads and the road outside the main gate), for B15's addRoad.
   Positions are metres from the image centre, x east (right), y north (up).
   400 for a bad request, 502 when the model could not read the drawing.
 Keep images under about 3 MB (Vercel's request limit is 4.5 MB): resize to 1600 px first.
@@ -35,7 +36,7 @@ def ask_adaption(parts: list, timeout: float):
     reply = client.responses.create(
         model=MODEL,
         input=[{"role": "user", "content": parts}],
-        max_output_tokens=3000,
+        max_output_tokens=5000,
         temperature=0.1,
         store=False,
     )

@@ -40,6 +40,28 @@ export function sketchElements(reply: unknown): LayoutElement[] {
   return out
 }
 
+export interface SketchRoad {
+  points: Vec2[]
+  name?: string
+}
+
+/** Road centre lines from an /api/sketch reply (C12), in the same metres frame as the elements.
+ * For B15's addRoad. A closed loop comes back as one road whose last point is its first. */
+export function sketchRoads(reply: unknown): SketchRoad[] {
+  const raw = (reply as { roads?: unknown } | null)?.roads
+  if (!Array.isArray(raw)) return []
+  const out: SketchRoad[] = []
+  for (const r of raw as { points?: unknown; name?: unknown }[]) {
+    if (!r || !Array.isArray(r.points)) continue
+    const points = (r.points as Partial<Vec2>[]).filter((p) => p && okNum(p.x) && okNum(p.y)).map((p) => ({ x: p.x!, y: p.y! }))
+    if (points.length < 2) continue
+    const road: SketchRoad = { points }
+    if (typeof r.name === 'string' && r.name.trim()) road.name = r.name.trim()
+    out.push(road)
+  }
+  return out
+}
+
 /** Shrink a photo to MAX_PHOTO_PX and return it as a JPEG data URL (browser only). */
 export async function photoToDataUrl(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file)

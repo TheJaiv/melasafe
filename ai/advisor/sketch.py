@@ -29,23 +29,26 @@ ROLES = ("entry", "exit", "both")
 # ask(content_parts, timeout_seconds) -> (text, model label)
 AskImage = Callable[[list, float], Tuple[str, str]]
 
-PROMPT = """This is a hand-drawn or printed plan of a temple, mela ground, pandal or ghat, seen from above.
+PROMPT = """This is a plan of a place seen from above, with north usually up: a hand-drawn or printed plan of a temple, mela ground, pandal or ghat, a housing society or campus plan, or a screenshot of an online map.
 Find the elements below and reply with JSON only, no markdown:
-{"elements": [{"kind": "wall", "points": [[x, y], [x, y]], "label": "", "role": ""}]}
+{"elements": [{"kind": "wall", "points": [[x, y], [x, y]], "label": "", "role": ""}],
+ "roads": [{"points": [[x, y], [x, y]], "name": ""}]}
 
 Coordinates are integers from 0 to 1000 over the whole image: x from the left edge, y from the top edge.
 
 Kinds:
-- wall: a solid line people cannot cross (compound wall, fence, building edge). Follow one continuous line through its corners as one polyline, and stop where the line has a gap.
-- gate: a gap or opening in a wall where people walk through. Exactly two points: the two ends of the opening. role: "entry", "exit" or "both" (from the label; "both" if unclear).
+- wall: a solid line people cannot cross (compound wall, fence, boundary). Follow one continuous line through its corners as one polyline, and stop where the line has a gap.
+- gate: a gap or opening in a wall where people walk through, or a gate marked on the plan. Exactly two points: the two ends of the opening. role: "entry", "exit" or "both" (from the label; "both" if unclear).
 - barrier: a barricade or rope line marked as such.
-- stall: a closed shape for a shop, counter, stage or other obstacle. List its corners in order.
-- target: the place visitors want to reach (darshan hall, sanctum, ghat steps, main stage). List its corners in order.
-- parking: a closed shape marked parking. List its corners in order.
+- stall: a closed shape people cannot walk through: a residential tower, block or wing, a clubhouse or other building (label it with its name, e.g. "Tower A", "B Wing", "Clubhouse"), a shop, counter or stage. List its corners in order. Halls people go into for the event (darshan hall, sanctum, pandal) are targets, not stalls.
+- target: where visitors are going: a darshan hall, sanctum, pandal, ghat steps, or a lawn, ground or stage area labelled as the event place (for example "event lawn", "main stage area"), or the one lawn or ground on the plan when there is only one. Never the whole site or compound. If nothing like that is on the plan, leave it out; the user marks it. List its corners in order. A shape that is the target is never also a stall: list each shape once.
+- parking: a closed shape for car parking, including "visitor parking", "stilt parking" and areas marked "P". List its corners in order.
 - dropoff: one point where vehicles drop people (drop-off, auto or taxi stand).
-- spawn: one point where walking visitors arrive (bus stand, lane mouth).
+- spawn: one point where walking visitors arrive (bus stop, lane mouth).
 
-Use the label written on the drawing for "label". Ignore roads, arrows, the compass, titles and the paper edge."""
+Roads: the centre line of every road cars can drive on: the internal roads inside the place, and the public road outside the main gate. Internal roads are often drawn as dashed or double lines, or as thin white or grey bands on an online map; a dashed loop around the buildings is a road. Follow each road through its bends, split it where roads meet, and give its written name, if any.
+
+Use the label written on the plan for "label". Ignore arrows, the compass, titles, scale bars, shop and restaurant icons on online maps, and the paper or screen edge."""
 
 
 class SketchError(Exception):
@@ -221,6 +224,70 @@ def parse_sketch(text: str, width_m: float, height_m: float) -> List[dict]:
     return elements[:MAX_ELEMENTS]
 
 
+MAX_ROADS = 40
+DROPOFF_REACH_M = 20  # a road this close to a gate gets a drop-off by the gate
+
+
+def parse_roads(text: str, width_m: float, height_m: float) -> List[dict]:
+    """Road centre lines from the model's reply, in metres: [{"points": [...], "name": ""}]. Missing or bad roads give []."""
+    body = re.sub(r"^\s*```(?:json)?|```\s*$", "", text or "").strip()
+    start, end = body.find("{"), body.rfind("}")
+    try:
+        data = json.loads(body[start : end + 1]) if 0 <= start < end else {}
+    except ValueError:
+        return []
+    raw = data.get("roads") if isinstance(data, dict) else None
+    if not isinstance(raw, list):
+        return []
+    roads = []
+    for r in raw[: MAX_ROADS * 2]:
+        if not isinstance(r, dict):
+            continue
+        pts = [p for p in r.get("points") or [] if isinstance(p, (list, tuple)) and len(p) == 2 and _num(p[0]) and _num(p[1])]
+        if len(pts) < 2:
+            continue
+        points = []
+        for p in pts:
+            u = min(max(p[0], 0), GRID) / GRID
+            v = min(max(p[1], 0), GRID) / GRID
+            points.append({"x": round((u - 0.5) * width_m, 2), "y": round((0.5 - v) * height_m, 2)})
+        length = sum(math.hypot(b["x"] - a["x"], b["y"] - a["y"]) for a, b in zip(points, points[1:]))
+        if length < 2:  # a dot, not a road (a closed loop is fine)
+            continue
+        roads.append({"points": points, "name": str(r.get("name") or "").strip()[:40]})
+    return roads[:MAX_ROADS]
+
+
+def _nearest_on(points, p):
+    best, best_d = None, math.inf
+    for a, b in zip(points, points[1:]):
+        dx, dy = b["x"] - a["x"], b["y"] - a["y"]
+        t = 0 if dx == dy == 0 else max(0, min(1, ((p["x"] - a["x"]) * dx + (p["y"] - a["y"]) * dy) / (dx * dx + dy * dy)))
+        q = {"x": round(a["x"] + t * dx, 2), "y": round(a["y"] + t * dy, 2)}
+        d = math.hypot(q["x"] - p["x"], q["y"] - p["y"])
+        if d < best_d:
+            best, best_d = q, d
+    return best, best_d
+
+
+def add_dropoffs(elements: List[dict], roads: List[dict]) -> List[dict]:
+    """A drop-off on the road by each gate a road reaches, unless one is already near that gate."""
+    out = list(elements)
+    have = [e["points"][0] for e in out if e["kind"] == "dropoff"]
+    n = len(have)
+    for g in [e for e in out if e["kind"] == "gate"]:
+        mid = {"x": (g["points"][0]["x"] + g["points"][-1]["x"]) / 2, "y": (g["points"][0]["y"] + g["points"][-1]["y"]) / 2}
+        if any(math.hypot(d["x"] - mid["x"], d["y"] - mid["y"]) <= DROPOFF_REACH_M for d in have):
+            continue
+        best = min((_nearest_on(r["points"], mid) for r in roads), key=lambda qd: qd[1], default=(None, math.inf))
+        if best[0] is not None and best[1] <= DROPOFF_REACH_M:
+            n += 1
+            label = f"Drop-off by {g['label']}" if g.get("label") else "Drop-off"
+            out.append({"id": f"dropoff-{n}", "kind": "dropoff", "points": [best[0]], "label": label})
+            have.append(best[0])
+    return out
+
+
 # ---------------------------------------------------------------- request
 
 
@@ -253,7 +320,9 @@ def read_sketch(req: dict, ask: AskImage, timeout_s: float = 45, clock=time.mono
         try:
             text, model = ask(parts, remaining)
             elements = parse_sketch(text, req["widthM"], req["heightM"])
-            return {"elements": elements, "widthM": req["widthM"], "heightM": req["heightM"], "model": model}, f"try {attempt + 1}"
+            roads = parse_roads(text, req["widthM"], req["heightM"])
+            elements = add_dropoffs(elements, roads)
+            return {"elements": elements, "roads": roads, "widthM": req["widthM"], "heightM": req["heightM"], "model": model}, f"try {attempt + 1}"
         except Exception as e:  # model or answer failed: try again, then give up
             errors.append(f"{type(e).__name__}: {str(e)[:80]}" if isinstance(e, ValueError) else type(e).__name__)
     raise SketchError("; ".join(errors))

@@ -135,3 +135,67 @@ def test_live_drawing_gives_the_right_gates_and_walls():
     gates = {e["label"].lower(): e for e in result["elements"] if e["kind"] == "gate"}
     main = next(g for label, g in gates.items() if "main" in label)
     assert main["points"][0]["y"] < -25  # on the south wall, at y = -30 m
+
+
+# ---------------------------------------------------------------- C12: roads, drop-offs, society plans
+
+from advisor.sketch import add_dropoffs, parse_roads  # noqa: E402
+
+SOCIETY_PNG = (ROOT / "public" / "demos" / "society-plan.png").read_bytes()
+SOCIETY_URL = "data:image/png;base64," + base64.b64encode(SOCIETY_PNG).decode()
+SOCIETY_WIDTH_M = 1700 / 6  # the sample plan is drawn at 6 px per metre
+
+
+def test_parse_roads_converts_and_drops_bad_ones():
+    text = json.dumps(
+        {
+            "elements": [],
+            "roads": [
+                {"points": [[0, 1000], [1000, 1000]], "name": "Link Road"},
+                {"points": [[500, 500]], "name": "too short"},
+                {"points": [[500, 500], [500, 501]]},
+                "nonsense",
+                {"points": [[100, 100], [900, 100], [900, 900], [100, 900], [100, 100]], "name": "Inner loop"},
+            ],
+        }
+    )
+    roads = parse_roads(text, 100, 80)
+    assert roads[0] == {"points": [{"x": -50, "y": -40}, {"x": 50, "y": -40}], "name": "Link Road"}
+    assert [r["name"] for r in roads] == ["Link Road", "Inner loop"]  # a closed loop is a road too
+    assert parse_roads("no json", 100, 80) == []
+
+
+def test_add_dropoffs_puts_one_on_the_road_by_each_gate():
+    gate = {"id": "gate-1", "kind": "gate", "points": [{"x": -3, "y": -30}, {"x": 3, "y": -30}], "label": "Main gate"}
+    far = {"id": "gate-2", "kind": "gate", "points": [{"x": -3, "y": 30}, {"x": 3, "y": 30}]}
+    road = {"points": [{"x": -100, "y": -40}, {"x": 100, "y": -40}], "name": "Link Road"}
+    out = add_dropoffs([gate, far], [road])
+    drops = [e for e in out if e["kind"] == "dropoff"]
+    assert drops == [{"id": "dropoff-1", "kind": "dropoff", "points": [{"x": 0, "y": -40}], "label": "Drop-off by Main gate"}]
+    assert add_dropoffs(out, [road]) == out  # not twice
+
+
+def test_read_sketch_returns_roads_too():
+    def ask(parts, timeout):
+        return json.dumps({"elements": [{"kind": "gate", "points": [[490, 900], [510, 900]]}], "roads": [{"points": [[0, 950], [1000, 950]]}]}), "adaption:test"
+
+    result, _ = read_sketch(check_request({"image": PNG_URL, "widthM": 120}), ask)
+    assert len(result["roads"]) == 1
+    assert [e["kind"] for e in result["elements"]] == ["gate", "dropoff"]
+
+
+@pytest.mark.skipif(os.environ.get("RUN_LIVE") != "1", reason="calls Adaption; run with RUN_LIVE=1")
+def test_live_society_plan_gives_towers_parking_gate_and_roads():
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT / ".env")
+    import sketch
+
+    result, note = read_sketch(check_request({"image": SOCIETY_URL, "widthM": SOCIETY_WIDTH_M}), sketch.ask_adaption, timeout_s=90)
+    kinds = [e["kind"] for e in result["elements"]]
+    print(note, {k: kinds.count(k) for k in set(kinds)}, len(result["roads"]), "roads")
+    print(json.dumps([(e["kind"], e.get("label", "")) for e in result["elements"]]))
+    assert kinds.count("stall") >= 3
+    assert kinds.count("parking") >= 1
+    assert kinds.count("gate") >= 1
+    assert len(result["roads"]) >= 2
