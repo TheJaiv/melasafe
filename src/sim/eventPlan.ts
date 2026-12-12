@@ -1,4 +1,4 @@
-import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type Layout, type PlanLot, type PlanTimeItem, type Scenario, type SimResult, type Vec2 } from '../shared/types'
+import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type Layout, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
 import { planBarricades, planPosts } from './barricades'
 import { arrivalTimes } from './crowd'
 import { expectedPeople } from './safeLimit'
@@ -16,6 +16,8 @@ export interface EventPlanOptions {
   /** From A14's worker call; null until that finishes. */
   safeLimit?: number | null
   fix?: Fix
+  /** From `simulateRange` (A22); put on the plan as `range`. */
+  range?: RunRange
 }
 
 export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimResult, opts: EventPlanOptions = {}): EventPlan {
@@ -43,6 +45,7 @@ export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimRe
     barricades,
     posts,
     timeline: planTimeline(layout, scenario, result, parking),
+    ...(opts.range && { range: opts.range }),
   }
 }
 

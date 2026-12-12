@@ -9,6 +9,8 @@ import { planBarricades, planPosts } from './barricades'
 import { buildEventPlan } from './eventPlan'
 import { expectedPeople, safeLimit } from './safeLimit'
 import { safeLimitInWorker } from './safeLimitInWorker'
+import { simulateRange } from './range'
+import { simulateRangeInWorker } from './rangeInWorker'
 import { runInWorker } from './runInWorker'
 import { score } from './score'
 
@@ -20,4 +22,4 @@ export function simulate(layout: Layout, scenario: Scenario, options: SimOptions
 }
 
 // Fix it: `findFixesInWorker` in the app, `findBestFixes` in scripts and tests.
-export { applyFix, applyStagger, buildEventPlan, candidateFixes, findBestFixes, findFixesInWorker, expectedPeople, mockSimulate, planBarricades, planPosts, planSigns, runInWorker, safeLimit, safeLimitInWorker, score, staggerFix, walkRoute }
+export { applyFix, applyStagger, buildEventPlan, candidateFixes, findBestFixes, findFixesInWorker, expectedPeople, mockSimulate, planBarricades, planPosts, planSigns, runInWorker, safeLimit, safeLimitInWorker, score, simulateRange, simulateRangeInWorker, staggerFix, walkRoute }
