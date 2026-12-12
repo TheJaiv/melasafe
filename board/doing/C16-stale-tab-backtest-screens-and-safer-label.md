@@ -3,8 +3,8 @@
 - Lane: C, before the Sat 18:00 freeze
 - Depends on: nothing
 - Files: vercel.json, src/sim/runInWorker.ts and the other *InWorker wrappers (error path), src/app/useSimulation.ts (message), src/demos/demos.ts (a back-test flag), src/App.tsx and src/app/EventPlanPanel.tsx (hide guest message and slots, add the box), the component that shows "Safer", tests
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent)
+- Started: Sat 16:11
 
 ## Goal
 
@@ -29,5 +29,8 @@ From the fourth review:
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+- 16:20 Part 1 done and pushed (1921d9a): vercel.json leaves /assets/ out of the rewrite; every worker wrapper rejects with `UPDATED_MESSAGE` (`src/sim/workerError.ts`) on the Worker's error event; `useEventPlan` returns `stopped` instead of swallowing the safe-limit error; `src/app/Stopped.tsx` shows the message with a Reload button (plan card, run panel, Fix it). Checked in a local build with the safe-limit and run worker files renamed (a small server that 404s missing /assets/ like Vercel).
+- Next: part 2 (back-test flag on demos: no guest message, no slots, no WhatsApp share; "Reported vs model" box), then part 3 ("Better, still not safe").
 
 ## Result
