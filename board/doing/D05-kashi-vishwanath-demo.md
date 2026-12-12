@@ -3,8 +3,8 @@
 - Lane: D. Start only if a lane D agent claims it by Sat 12 Dec 12:00 IST. After that nobody starts it, and it is deleted at the freeze.
 - Depends on: A21, A22, B20 (done)
 - Files: src/demos/kashiVishwanath.ts (new), src/demos/demos.ts (one card), docs/kashi-vishwanath.md (new)
-- Owner:
-- Started:
+- Owner: Aditya (lane D, MacBook, main tree)
+- Started: Sat 10:10 IST
 
 ## Goal
 
