@@ -127,8 +127,8 @@ export function ValidationPage() {
           between the two main streams, and that is why it misses Gate 6. We took the arrival peak from the reported timeline, so the time (crush
           from about 15:15 in the model, {cb.reported.time} reported) is not a test. {cb.crowd.toLocaleString('en-IN')} people at the gates is an
           assumption; reports say 2 to 3 lakh were around the stadium. The model&apos;s density stops at 8 people/m², and it has no crush forces.
-          Each setup is 3 runs. The run is too big for the browser (40,000 people for three and a half hours), so it is shown here and not as a
-          demo; sources and every input are in docs/backtest-chinnaswamy.md, and scripts/backtest-chinnaswamy re-runs it.
+          Each setup is 3 runs. <a href="/plan?demo=backtest-chinnaswamy">Run it</a> yourself (the ticket-checks setup, 40,000 people for three and
+          a half hours, about a minute in the browser); sources and every input are in docs/backtest-chinnaswamy.md, and scripts/backtest-chinnaswamy re-runs it.
         </p>
       </section>
 

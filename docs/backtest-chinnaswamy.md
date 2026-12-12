@@ -58,7 +58,7 @@ Shown on /validation. Re-run with `scripts/backtest-chinnaswamy` (see the end).
 - **Time is not a test.** The arrival peak was taken from the reported timeline.
 - **Crowd size and arrival shares are assumptions.** 40,000 at the gates against 2 to 3 lakh reported around the stadium.
 - **The engine** caps density at 8 people/m², walks people faster in dense crowds than lab data (see /validation), and has no crush forces. Treat crush density as unsafe, not as a prediction of deaths.
-- **Too big for the browser:** 40,000 people for three and a half hours, so it is a page section, not a demo card.
+- **A big run:** the demo card (`/plan?demo=backtest-chinnaswamy`) runs the ticket-checks setup, 40,000 people for three and a half hours, in about a minute in the browser. Above 20,000 people the plan screen skips the safe limit, "If more come" and the barricade check.
 
 ## Re-run
 
