@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: B16
 - Files: src/app/Home.tsx (new), src/app/Steps.tsx, src/app/Shell.tsx, src/App.tsx, src/main.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 06:25 IST
 
 ## Goal
 
