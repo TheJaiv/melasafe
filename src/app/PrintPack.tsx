@@ -139,7 +139,7 @@ export function PrintPack({
   async function print(v: View) {
     setNote('')
     let image: string | null = null
-    if (v === 'plan') {
+    if (v === 'plan' || v === 'annexure') {
       setBusy(true)
       try {
         image = mainMap ? await captureMapImage(mainMap, layout, mapPins(plan, layout)) : null
@@ -196,7 +196,7 @@ export function PrintPack({
         <button type="button" className="btn" disabled={plan.posts.length === 0 || checking} onClick={() => print('cards')}>
           Volunteer cards
         </button>
-        <button type="button" className="btn" disabled={!metrics || checking} onClick={() => print('annexure')}>
+        <button type="button" className="btn" disabled={busy || !metrics || checking} onClick={() => print('annexure')}>
           Permission annexure
         </button>
         <button type="button" className="btn" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={() => setLetterOpen((o) => !o)}>
@@ -259,6 +259,9 @@ export function PrintPack({
                 mockLine={mock ? mockLine : ''}
                 language={language}
                 link={link}
+                mapImage={mapImage}
+                realMap={realMap}
+                mapAlt={`Map of ${layout.name} with the plan marked`}
               />
             )}
             {view === 'letter' && metrics && (

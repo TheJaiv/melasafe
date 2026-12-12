@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { EventPlan, Metrics } from '../shared/types'
-import { annexureText } from './annexureText'
+import { annexureText, causeInHindi, mergeSameLines } from './annexureText'
 import { mockEventPlan } from './eventPlanFixture'
 
 const metrics: Metrics = {
@@ -76,7 +76,7 @@ describe('annexureText (B22)', () => {
     expect(hi.toFill).toBe('आयोजक द्वारा भरा जाए')
     const capacity = hi.sections[0].items.find((i) => i.num === '1.4')!.lines!
     expect(capacity[0]).toContain('ज़्यादातर 24 मिनट के भीतर आते हुए')
-    expect(capacity[1]).toContain('1,600 to 1,700')
+    expect(capacity[1]).toContain('1,600 से 1,700') // B29: the range's "to" in Hindi too
   })
 })
 
@@ -128,5 +128,48 @@ describe('annexure conditions and ambulance (D06)', () => {
     const hi = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'x', 'hi', '', { ambulance })
     expect(rec(hi).lines![0]).toContain('कोई जाँचा गया बदलाव')
     expect(amb(hi).lines![0]).toContain('लगभग 14 मिनट')
+  })
+})
+
+describe('annexure on paper (B29)', () => {
+  it('puts the recommendation at the top, the same item section 9 points to', () => {
+    const plan = { ...planFor(), verdict: 'unsafe' as const }
+    const a = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'x', 'en')
+    expect(a.recommendation?.lines?.[0]).toMatch(/^No tested change makes/)
+    expect(a.sections[8].items[0]).toBe(a.recommendation)
+    expect(a.recSeeAbove).toMatch(/box under the title/)
+  })
+
+  it('merges sign lines that differ only in their id', () => {
+    expect(
+      mergeSameLines(['S10 “Exit”, turn left, near Gate 2', 'S11 “Way in”, straight on, near Gate 1', 'S12 “Exit”, turn left, near Gate 2', 'S13 “Exit”, turn left, near Gate 2']),
+    ).toEqual(['S10, S12, S13: “Exit”, turn left, near Gate 2', 'S11 “Way in”, straight on, near Gate 1'])
+    expect(mergeSameLines(['None needed.'])).toEqual(['None needed.'])
+  })
+
+  it('gives the limit’s cause in Hindi, keeping names and numbers', () => {
+    expect(causeInHindi('At the peak about 168 people a minute reach the sanctum, which lets in 40 a minute (our assumption)')).toBe(
+      'सबसे व्यस्त समय में लगभग 168 लोग प्रति मिनट the sanctum तक पहुँचते हैं, जहाँ प्रति मिनट 40 लोग अंदर जा पाते हैं (हमारी मान्यता)',
+    )
+    expect(causeInHindi('The 3 gates are 7.5 m wide in all: about 615 people a minute (the Green Guide rate), against 700 arriving at the peak')).toMatch(
+      /^3 द्वार कुल 7.5 मीटर चौड़े: लगभग 615 .* 700 लोग प्रति मिनट आते हैं$/,
+    )
+    expect(causeInHindi('Main gate is 4 m wide: about 328 people a minute (the Green Guide rate), against 90 leaving at the peak')).toMatch(/^Main gate 4 मीटर चौड़ा.*निकलते हैं$/)
+    expect(causeInHindi('Parking: 2 lots hold 70 cars, 152 come, 82 find no space')).toBe('पार्किंग: 2 जगहों में 70 कारों की जगह, 152 कारें आती हैं, 82 को जगह नहीं मिलती')
+    const crowd = causeInHindi(
+      'Nothing is short here: the 2 gates are 6 m wide in all: about 492 people a minute (the Green Guide rate), against 40 arriving at the peak. The busiest spot, the lawn, reaches 1.2 people per m² (crush risk starts at 5).',
+    )
+    expect(crowd).toMatch(/^यहाँ कुछ कम नहीं पड़ता: 2 द्वार कुल 6 मीटर/)
+    expect(crowd).toContain('सबसे भीड़ वाली जगह, the lawn, पर 1.2 लोग प्रति m²')
+    expect(causeInHindi('Something new')).toBe('Something new')
+  })
+
+  it('the Hindi annexure has no English cause and reads its times with से … तक', () => {
+    const hi = annexureText(planFor(), pushkarTemple, kartikPurnimaMorning, metrics, 'the sanctum', 'hi')
+    const capacity = hi.sections[0].items.find((i) => i.num === '1.4')!.lines!
+    expect(capacity.join(' ')).not.toMatch(/At the peak/)
+    expect(capacity.join(' ')).toContain('सबसे व्यस्त समय में लगभग 168')
+    const flow = hi.sections[4].items.find((i) => i.num === '5.6')!.lines!
+    for (const l of flow) expect(l).not.toMatch(/^\S+( [AP]M)? to /)
   })
 })

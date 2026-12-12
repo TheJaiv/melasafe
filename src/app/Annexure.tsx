@@ -12,6 +12,9 @@ export function AnnexurePage({
   mockLine,
   language,
   link = null,
+  mapImage = null,
+  realMap = false,
+  mapAlt = 'Map of the venue with the plan marked',
 }: {
   text: AnnexureText
   venue: string
@@ -20,6 +23,11 @@ export function AnnexurePage({
   language: Language
   /** The plan link (B24): printed with a QR code when it is short enough. */
   link?: string | null
+  /** The one-page plan's map picture (B29), printed after the recommendation. */
+  mapImage?: string | null
+  /** The picture is of the real map, so it carries the map credit. */
+  realMap?: boolean
+  mapAlt?: string
 }) {
   const empty = <p className="ax-fill">{text.toFill}</p>
   const qr = link ? qrPath(link) : null
@@ -30,7 +38,24 @@ export function AnnexurePage({
         {venue}. {when}.
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
-      <p className="ax-intro">{text.intro}</p>
+      {text.recommendation?.lines && (
+        <div className="ax-rec">
+          <h2>{text.recommendation.title}</h2>
+          <ul>
+            {text.recommendation.lines.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {/* B29: the plan's map, with the QR code and how to open the plan beside it. */}
+      <div className="ax-top">
+      {mapImage && (
+        <figure className="ax-map">
+          <img src={mapImage} alt={mapAlt} />
+          {realMap && <figcaption>Map data: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
+        </figure>
+      )}
       {link && (
         <div className="ax-link">
           {qr && (
@@ -39,40 +64,54 @@ export function AnnexurePage({
               <path d={qr.d} fill="#000" />
             </svg>
           )}
+          {/* B29: no raw link on paper (it ran to 1,800 characters); the QR code and the plan file carry it. */}
           <p>
             <strong>{language === 'hi' ? 'यह योजना खोलें और दोबारा चलाएँ:' : 'Open this plan and run it again:'}</strong>{' '}
             {qr
               ? language === 'hi'
-                ? 'QR कोड स्कैन करें या यह लिंक खोलें।'
-                : 'scan the QR code or open this link.'
+                ? 'फ़ोन से QR कोड स्कैन करें, या आयोजक से योजना फ़ाइल माँगें (MelaSafe में "Download plan file")।'
+                : 'scan the QR code with a phone, or ask the organiser for the plan file ("Download plan file" in MelaSafe).'
               : language === 'hi'
-                ? 'यह लिंक खोलें, या आयोजक से योजना फ़ाइल माँगें।'
-                : 'open this link, or ask the organiser for the plan file.'}
-            <span className="ax-url">{link}</span>
+                ? 'आयोजक से योजना फ़ाइल माँगें (MelaSafe में "Download plan file")।'
+                : 'ask the organiser for the plan file ("Download plan file" in MelaSafe).'}
           </p>
         </div>
       )}
+      </div>
+      <p className="ax-intro">{text.intro}</p>
       {text.sections.map((s) => (
-        <div className="ax-section" key={s.num}>
+        <div className={`ax-section${s.num === '9' ? ' ax-approve' : ''}`} key={s.num}>
           <h2>
             {s.num}. {s.title}
+            {/* B29: a heading MelaSafe leaves to the organiser takes one line. */}
+            {s.items.length === 0 && <span className="ax-fill-inline">: {text.toFill}</span>}
           </h2>
-          {s.items.length === 0 && empty}
           {s.items.map((i) => (
             <div className="ax-item" key={i.num + i.title}>
+              {i === text.recommendation ? (
+                <>
+                  <h3>{i.title}</h3>
+                  <p className="ax-fill">{text.recSeeAbove}</p>
+                </>
+              ) : (
+                <>
               <h3>
                 {i.num && <span className="ax-num">{i.num}</span>} {i.title}
+                {/* B29: a short single answer shares the heading's line. */}
+                {i.lines && i.lines.length === 1 && i.lines[0].length <= 40 && <span className="ax-inline">: {i.lines[0]}</span>}
               </h3>
               {i.lines === null ? (
                 empty
-              ) : i.lines.length === 0 ? (
+              ) : i.lines.length === 1 && i.lines[0].length <= 40 ? null : i.lines.length === 0 ? (
                 <p className="ax-blank" aria-hidden="true" />
               ) : (
-                <ul>
+                <ul className={i.lines.length > 5 ? 'ax-cols' : undefined}>
                   {i.lines.map((l) => (
                     <li key={l}>{l}</li>
                   ))}
                 </ul>
+              )}
+                </>
               )}
             </div>
           ))}
@@ -85,7 +124,7 @@ export function AnnexurePage({
       ))}
       <div className="ax-section">
         <h2>{text.assumptionsTitle}</h2>
-        <ul className="ax-small">
+        <ul className="ax-small ax-cols">
           {text.assumptions.map((a) => (
             <li key={a}>{a}</li>
           ))}

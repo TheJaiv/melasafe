@@ -45,6 +45,82 @@ export interface AnnexureText {
   assumptionsTitle: string
   assumptions: string[]
   footer: string
+  /** The recommendation (D06), also printed in a box under the title (B29). The same object as section 9's item. */
+  recommendation: AnnexureItem | null
+  /** Section 9's pointer to that box. */
+  recSeeAbove: string
+}
+
+/**
+ * Lines that differ only in their id, merged (B29): "S10 “Exit”, near Gate 2" and "S12 “Exit”, near Gate 2"
+ * become "S10, S12: “Exit”, near Gate 2". A line whose first word is not an id like S10 is kept as it is.
+ */
+export function mergeSameLines(lines: string[]): string[] {
+  const groups = new Map<string, string[]>()
+  const order: string[] = []
+  for (const l of lines) {
+    const m = /^([A-Z]{1,2}\d+) (.+)$/.exec(l)
+    const key = m ? m[2] : `\u0000${l}`
+    if (!groups.has(key)) {
+      groups.set(key, [])
+      order.push(key)
+    }
+    if (m) groups.get(key)!.push(m[1])
+  }
+  return order.map((k) => {
+    if (k.startsWith('\u0000')) return k.slice(1)
+    const ids = groups.get(k)!
+    return ids.length === 1 ? `${ids[0]} ${k}` : `${ids.join(', ')}: ${k}`
+  })
+}
+
+/**
+ * The simulator's line on what sets the limit (src/sim/eventPlan.ts, limitBecause and parkingCause) in Hindi (B29).
+ * Names and numbers are kept; a line in an unknown shape is returned in English, unchanged.
+ */
+export function causeInHindi(text: string): string {
+  const t = text.trim()
+  const going = (w: string) => (w === 'leaving' ? 'निकलते हैं' : 'आते हैं')
+  const rules: [RegExp, (...m: string[]) => string][] = [
+    [
+      /^At the peak about ([\d,]+) people a minute reach (.+), which lets in ([\d,]+) a minute \(our assumption\)$/,
+      (a, where, b) => `सबसे व्यस्त समय में लगभग ${a} लोग प्रति मिनट ${where} तक पहुँचते हैं, जहाँ प्रति मिनट ${b} लोग अंदर जा पाते हैं (हमारी मान्यता)`,
+    ],
+    [
+      /^The (\d+) gates let in about ([\d,]+) people a minute in all \(checked or metered, our assumption\), against ([\d,]+) (arriving|leaving) at the peak$/,
+      (g, a, b, w) => `${g} द्वार मिलकर लगभग ${a} लोग प्रति मिनट अंदर जाने देते हैं (जाँच या नियंत्रित, हमारी मान्यता), जबकि सबसे व्यस्त समय में ${b} लोग प्रति मिनट ${going(w)}`,
+    ],
+    [
+      /^The (\d+) gates are ([\d.]+) m wide in all: about ([\d,]+) people a minute \(the Green Guide rate\), against ([\d,]+) (arriving|leaving) at the peak$/,
+      (g, wd, a, b, w) => `${g} द्वार कुल ${wd} मीटर चौड़े: लगभग ${a} लोग प्रति मिनट (Green Guide दर), जबकि सबसे व्यस्त समय में ${b} लोग प्रति मिनट ${going(w)}`,
+    ],
+    [
+      /^(.+) lets in about ([\d,]+) people a minute \(checked or metered, our assumption\), against ([\d,]+) (arriving|leaving) at the peak$/,
+      (g, a, b, w) => `${g} लगभग ${a} लोग प्रति मिनट अंदर जाने देता है (जाँच या नियंत्रित, हमारी मान्यता), जबकि सबसे व्यस्त समय में ${b} लोग प्रति मिनट ${going(w)}`,
+    ],
+    [
+      /^(.+) is ([\d.]+) m wide: about ([\d,]+) people a minute \(the Green Guide rate\), against ([\d,]+) (arriving|leaving) at the peak$/,
+      (g, wd, a, b, w) => `${g} ${wd} मीटर चौड़ा: लगभग ${a} लोग प्रति मिनट (Green Guide दर), जबकि सबसे व्यस्त समय में ${b} लोग प्रति मिनट ${going(w)}`,
+    ],
+    [/^Parking: none is marked, and ([\d,]+) cars find no space$/, (c) => `पार्किंग: कोई जगह चिह्नित नहीं, और ${c} कारों को जगह नहीं मिलती`],
+    [
+      /^Parking: (\d+) lots? holds? ([\d,]+) cars, ([\d,]+) come, ([\d,]+) find no space$/,
+      (l, cap, come, none) => `पार्किंग: ${l} जगहों में ${cap} कारों की जगह, ${come} कारें आती हैं, ${none} को जगह नहीं मिलती`,
+    ],
+  ]
+  for (const [re, f] of rules) {
+    const m = re.exec(t)
+    if (m) return f(...m.slice(1))
+  }
+  // The crowd's own line: an optional "Nothing is short here: <one of the lines above>. " and the busiest spot.
+  const crowd = /^(?:Nothing is short here: (.+)\. )?The busiest spot, (.+), reaches ([\d.]+) people per m² \(crush risk starts at ([\d.]+)\)\.$/.exec(t)
+  if (crowd) {
+    const [, lead, where, d, danger] = crowd
+    const leadHi = lead ? causeInHindi(lead.charAt(0).toUpperCase() + lead.slice(1)) : ''
+    const spot = `सबसे भीड़ वाली जगह, ${where}, पर ${d} लोग प्रति m² (दबने का जोखिम ${danger} से शुरू)।`
+    return lead ? `यहाँ कुछ कम नहीं पड़ता: ${leadHi}। ${spot}` : spot
+  }
+  return text
 }
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
@@ -62,6 +138,8 @@ const WORDS = {
     others: 'Other items under this heading',
     assumptionsTitle: 'Assumptions and sources',
     footer: 'Prepared with MelaSafe, a planning aid. Figures are estimates from a simulation.',
+    recSeeAbove: 'In the box under the title, on page 1.',
+    asIn: (num: string) => `As in ${num} above.`,
     s: [
       'Event / venue details',
       'Site plan',
@@ -139,6 +217,8 @@ const WORDS = {
     others: 'इस शीर्षक के अन्य बिंदु',
     assumptionsTitle: 'मान्यताएँ और स्रोत',
     footer: 'MelaSafe की मदद से तैयार, एक योजना सहायक। आँकड़े सिमुलेशन से अनुमान हैं।',
+    recSeeAbove: 'पृष्ठ 1 पर शीर्षक के नीचे के बॉक्स में।',
+    asIn: (num: string) => `ऊपर ${num} के अनुसार।`,
     s: [
       'कार्यक्रम / स्थल का विवरण',
       'स्थल योजना',
@@ -200,7 +280,7 @@ const WORDS = {
     recSafe: (claimed: string) => `इन शर्तों के साथ योजना के अनुसार ${claimed} की अनुमति दें:`,
     recParking: (cap: number) => `पार्किंग: चिह्नित जगहों (2.13) में ${n(cap)} से अधिक कारें नहीं; बाकी लोग कार साझा करें, ऑटो से आएँ, या दूर पार्क करके पैदल आएँ।`,
     recPosts: (people: number, posts: number) => `स्वयंसेवक: 4.5 की ${n(posts)} जगहों पर ${n(people)} लोग, सबसे व्यस्त समय से पहले।`,
-    people: (v: number) => `${n(v)} लोग`,
+    people: (v: number) => `${n(v)} लोगों`,
     ambulanceTitle: 'एम्बुलेंस का रास्ता',
     ambulance: (from: string, at: string, min: number, free: number | null) =>
       `सबसे व्यस्त समय (${at}) पर ${from} से स्थल तक एम्बुलेंस: लगभग ${n(min)} मिनट${free !== null ? `; खाली सड़क पर ${n(free)} मिनट` : ''}।`,
@@ -233,10 +313,20 @@ export function annexureText(
 ): AnnexureText {
   const w = WORDS[language === 'hi' ? 'hi' : 'en']
   const at = (min: number) => clockAt(scenario.startClock, min)
-  const lists = planLists(plan, layout, scenario)
+  const hi = language === 'hi'
+  const raw = planLists(plan, layout, scenario)
+  // B29: identical sign and barricade lines merged; in Hindi, the times read "से ... तक" (the plan's own words stay as written).
+  const lists = {
+    ...raw,
+    banners: mergeSameLines(raw.banners),
+    barricades: mergeSameLines(raw.barricades),
+    timeline: hi ? raw.timeline.map((l) => l.replace(/^(\d{1,2}:\d{2}(?: [AP]M)?) to (\d{1,2}:\d{2}(?: [AP]M)?) – /, '$1 से $2 तक – ')) : raw.timeline,
+  }
   const window = language === 'hi' ? hindiWindow(scenario) : afterPeople(scenario)
   const same = scenario.mode === 'exit-all' ? w.leaving : w.sameTime
-  const limit = limitText(plan)
+  const limitRaw = limitText(plan)
+  // B29: the range's "to" in Hindi too.
+  const limit = limitRaw && hi ? limitRaw.replace(' to ', ' से ') : limitRaw
 
   const gates = layout.elements.filter((e) => e.kind === 'gate')
   const gateLine = (g: (typeof gates)[number]) =>
@@ -254,8 +344,8 @@ export function annexureText(
   const capacity = [
     w.claimed(plan.expectedPeople, window),
     limit ? w.holds(limit, same) : w.holdsUnknown,
-    ...(plan.limitBecause ? [w.because(plan.limitBecause)] : []),
-    ...(plan.crowdNote ? [plan.crowdNote] : []),
+    ...(plan.limitBecause ? [w.because(hi ? causeInHindi(plan.limitBecause) : plan.limitBecause)] : []),
+    ...(plan.crowdNote ? [hi ? causeInHindi(plan.crowdNote) : plan.crowdNote] : []),
     ...(plan.ladder?.length ? [ladderLine(plan.ladder, scenario.startClock, language, nearPeak)] : []),
   ]
   const when = dateText ? `${dateText}, ` : ''
@@ -292,6 +382,7 @@ export function annexureText(
       ]
     : null
 
+  const recItem: AnnexureItem | null = recommendation ? { num: '', title: w.recTitle, lines: recommendation } : null
   const sections: AnnexureSection[] = [
     {
       num: '1',
@@ -320,7 +411,7 @@ export function annexureText(
       num: '3',
       title: w.s[2],
       items: [
-        { num: '', title: w.crowdRisk, lines: [...crowdRisk, w.peak(metrics.peakDensity >= 8 ? (language === 'hi' ? '8 या अधिक (मॉडल की सीमा)' : '8 or more (model limit)') : String(round1(metrics.peakDensity)))] },
+        { num: '', title: w.crowdRisk, lines: [w.asIn('2.17'), w.peak(metrics.peakDensity >= 8 ? (language === 'hi' ? '8 या अधिक (मॉडल की सीमा)' : '8 or more (model limit)') : String(round1(metrics.peakDensity)))] },
         { num: '', title: w.otherHazards, lines: null },
       ],
     },
@@ -331,9 +422,10 @@ export function annexureText(
         { num: '4.3', title: w.signage, lines: lists.banners },
         { num: '4.4', title: w.barricading, lines: lists.barricades },
         { num: '4.5', title: w.crowdMgmt, lines: lists.volunteers },
-        { num: '4.8', title: w.entryArr, lines: gates.length ? gates.map(gateLine) : null },
-        { num: '4.9', title: w.holdingCap, lines: capacity },
-        { num: '4.13', title: w.vehicles, lines: lists.parking },
+        // B29: these three repeat 2.6, 1.4 and 2.13 word for word, so they point there (the annexure must fit on two pages).
+        { num: '4.8', title: w.entryArr, lines: gates.length ? [w.asIn('2.6')] : null },
+        { num: '4.9', title: w.holdingCap, lines: [w.asIn('1.4')] },
+        { num: '4.13', title: w.vehicles, lines: [w.asIn('2.13')] },
       ],
       rest: w.rest4,
     },
@@ -353,7 +445,7 @@ export function annexureText(
       num: '9',
       title: w.s[8],
       items: [
-        ...(recommendation ? [{ num: '', title: w.recTitle, lines: recommendation }] : []),
+        ...(recItem ? [recItem] : []),
         ...w.approvalLines.map((t) => ({ num: '', title: t, lines: [] })),
       ],
     },
@@ -367,6 +459,8 @@ export function annexureText(
     assumptionsTitle: w.assumptionsTitle,
     assumptions: [...assumptions(layout, scenario).map((a) => `${a.label}: ${a.value}`), ...SOURCES],
     footer: w.footer,
+    recommendation: recItem,
+    recSeeAbove: w.recSeeAbove,
   }
 }
 
