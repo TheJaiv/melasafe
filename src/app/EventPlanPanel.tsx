@@ -1,5 +1,5 @@
 import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
-import { nearestLabel, verdictLine } from './eventPlanView'
+import { arrivalWindowText, limitText, nearestLabel, verdictLine } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
@@ -57,16 +57,17 @@ export function EventPlanPanel({
       <p className={`plan-verdict verdict-${plan.verdict === 'safe' ? 'safer' : plan.verdict === 'tight' ? 'small' : 'worse'}`}>
         {verdictLine(plan, scenario, nearestLabel(layout, peakAt), checking)}
       </p>
+      {plan.limitBecause && <p className="plan-because">What sets the limit: {plan.limitBecause}</p>}
       <HowWeKnow
         lines={[
+          ...(plan.limitBecause ? [`What sets the limit: ${plan.limitBecause}`] : []),
           `People: ${peopleArithmetic(scenario)}.`,
           ...[arrivalArithmetic(scenario)].filter((l): l is string => l !== null),
           ...gateArithmetic(layout),
           ...queueArithmetic(layout, scenario),
           ...areaArithmetic(layout),
           crushArithmetic(metrics),
-          ...(plan.safeLimit !== null ? [`Holds about ${(plan.safeLimitRange ? plan.safeLimitRange.low : plan.safeLimit).toLocaleString('en-IN')}${plan.safeLimitRange && plan.safeLimitRange.high !== plan.safeLimitRange.low ? ` to ${plan.safeLimitRange.high.toLocaleString('en-IN')}` : ''}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
-          ...(plan.limitBecause ? [`What sets it: ${plan.limitBecause}`] : []),
+          ...(limitText(plan) ? [`Holds about ${limitText(plan)} ${arrivalWindowText(scenario)}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
         ]}
         range={plan.range}
         assumptions={assumed}

@@ -197,6 +197,7 @@ button { font: inherit; color: inherit; }
 /* Event plan (B16) */
 .event-plan h3, .plan-section { font-size: 15px; margin: 16px 0 4px; }
 .plan-verdict { margin: 0 0 8px; padding: 4px 0 4px 10px; border-left: 4px solid #999; font-size: 16px; font-weight: 600; }
+.plan-because { margin: -2px 0 8px; padding-left: 14px; font-size: 14px; }
 .plan-verdict.verdict-safer { border-left-color: #2e8540; }
 .plan-verdict.verdict-small { border-left-color: #e8a400; }
 .plan-verdict.verdict-worse { border-left-color: #d0021b; }

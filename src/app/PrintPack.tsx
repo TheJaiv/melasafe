@@ -278,6 +278,7 @@ function PlanPage({
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
       <p className="pp-verdict">{verdictLine(plan, scenario, nearestLabel(layout, peakAt), false)}</p>
+      {plan.limitBecause && <p className="pp-because">What sets the limit: {plan.limitBecause}</p>}
       {mapImage ? (
         <figure className="pp-map" style={{ '--pp-map-h': `${mapHeightMm(lists)}mm` } as CSSProperties}>
           <img src={mapImage} alt={`Map of ${layout.name} with the plan marked`} />

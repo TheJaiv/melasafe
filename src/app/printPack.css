@@ -40,6 +40,7 @@
   .pp-plan .pp-venue { font-size: 11pt; }
   .pp-plan .pp-when { font-size: 11pt; }
   .pp-mock, .pp-nomap { border: 0.5pt dashed #000; padding: 1mm 2mm; font-size: 9pt; }
+  .pp-because { margin: 0 0 2mm; padding-left: 4.2mm; font-size: 10.5pt; }
   .pp-verdict { margin: 2mm 0; padding-left: 3mm; border-left: 1.2mm solid #000; font-size: 12.5pt; font-weight: 600; }
   .pp-map { margin: 0 0 3mm; }
   .pp-map img { display: block; max-width: 100%; max-height: var(--pp-map-h, 98mm); border: 0.5pt solid #000; }
