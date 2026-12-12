@@ -3,9 +3,9 @@ import { normalizeScenario } from '../app/scenario'
 import { DEMOS, findDemo } from './demos'
 
 describe('demos', () => {
-  it('has ten demos with their own ids, the three back-test runs first, then the society', () => {
-    expect(DEMOS).toHaveLength(10)
-    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(10)
+  it('has eleven demos with their own ids, the three back-test runs first, then the society', () => {
+    expect(DEMOS).toHaveLength(11)
+    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(11)
     expect(DEMOS.slice(0, 4).map((d) => d.id)).toEqual(['backtest-elphinstone', 'backtest-elphinstone-wider', 'backtest-elphinstone-held', 'society'])
   })
 

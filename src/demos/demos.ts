@@ -4,6 +4,7 @@ import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shar
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
 import { generateVenue, type VenueParams } from '../sim/generate'
+import { kashiRecordDay, kashiVishwanathDham } from './kashiVishwanath'
 
 // Ready-made demos for /demos (task B13). Each opens in the main app at /plan?demo=<id>.
 
@@ -90,6 +91,16 @@ export const DEMOS: Demo[] = [
     kind: 'real',
     scenario: kartikPurnimaMorning,
     load: async () => exampleWithRoads(await fetchExampleRoads()),
+  },
+  {
+    id: 'kashi-vishwanath',
+    title: 'Kashi Vishwanath Dham, Varanasi: busiest 10 minutes of the record day',
+    source:
+      "Outline, gates and lanes traced from OpenStreetMap; 6,55,878 devotees on 27 Jan 2025 (Patrika) turned into 8,200 people in 10 minutes. " +
+      'Gate widths and the peak factor are our assumptions, so this tests the tool and says nothing about the real temple. Inputs in docs/kashi-vishwanath.md.',
+    kind: 'real',
+    scenario: kashiRecordDay,
+    load: async () => kashiVishwanathDham,
   },
   {
     id: 'example-temple',

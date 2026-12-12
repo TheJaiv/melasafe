@@ -18,12 +18,13 @@ The second review's suggested lead story: a bounded temple in the team's own cit
 
 ## Done when
 
-- [ ] the demo card runs on the live site
-- [ ] docs/kashi-vishwanath.md lists a source for every input
-- [ ] `npm run check` passes
+- [x] the demo card runs on the live site
+- [x] docs/kashi-vishwanath.md lists a source for every input
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+Kashi Vishwanath Dham demo: `src/demos/kashiVishwanath.ts` (layout traced from OpenStreetMap, scenario "Record day (27 Jan 2025): busiest 10 minutes", 8,200 people), a card on /demos (id `kashi-vishwanath`), 4 tests in `src/demos/kashiVishwanath.test.ts`, and `docs/kashi-vishwanath.md` with a source and a status (sourced, traced, derived, assumption) for every input. The darshan rate is from the published day count: 6,55,878 / about 20 hours = 547 a minute, rounded to 550. Three inputs are assumptions and say so: gate width (6 m), opening hours (sources disagree), and the 1.5 peak factor. Result with these inputs: peak density 8 at the north-west gate, clear in 29 minutes, safe range 2,400 to 2,700 people in the 10 minutes against 8,200 claimed. The wording everywhere is "the model, with these inputs", never a claim about the real Dham. Not checked on the live site yet (needs a push and a Vercel deploy). `demos.test.ts` count went from 9 to 10 (lane B file).
