@@ -1,4 +1,5 @@
-/* /check (B26). Phone first: one column, the question, then the map. Colours and type come from theme.css. */
+/* /check (B26). Phone first: one column, the question, then the map. Colours and type come from theme.css,
+ * with index.css's neutrals as fallbacks in case the theme changes. */
 .simple { max-width: 560px; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; min-height: 100dvh; }
 .simple h1 { font-size: 24px; margin: 4px 0 0; }
 .simple h2 { margin: 16px 0 6px; }
@@ -14,22 +15,22 @@
 .simple-big { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
 .simple a.btn-main { color: #fff; }
 .simple-field { display: flex; flex-direction: column; gap: 4px; }
-.simple-field input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); }
+.simple-field input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--control, #c9c9c2); border-radius: var(--radius-control, 4px); background: var(--surface, #fff); }
 .simple-hours { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .simple-hours legend { margin-bottom: 4px; padding: 0; }
-.simple .simple-on { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+.simple .simple-on { border-color: var(--accent, #1a1a1a); background: var(--accent-tint, #e8e8e2); font-weight: 600; }
 .simple-card p { margin: 0 0 6px; }
 .simple-verdict { font-size: 22px; font-weight: 600; line-height: 1.25; }
 .simple-card .progress { display: block; }
 .simple-actions { margin: 0; padding-left: 22px; }
 .simple-actions li { margin-bottom: 6px; }
-.simple-links { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--border); }
-.simple-links a { display: flex; align-items: center; min-height: 44px; color: var(--accent); border-bottom: 1px solid var(--border); }
+.simple-links { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--border, #e2e2dc); }
+.simple-links a { display: flex; align-items: center; min-height: 44px; color: var(--accent, #1a1a1a); border-bottom: 1px solid var(--border, #e2e2dc); }
 .simple .print-pack-ui h3 { margin: 16px 0 6px; }
 /* /check stays still: no rise-in on the answer card. */
 .simple .verdict-card { animation: none; }
 
-.simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border); border-radius: var(--radius-sheet); overflow: hidden; background: #e9eeee; }
+.simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); overflow: hidden; background: #e9eeee; }
 .simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 .simple-answer .simple-map { height: 60vh; }
 
