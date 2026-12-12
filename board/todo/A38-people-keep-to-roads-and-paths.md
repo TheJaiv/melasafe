@@ -1,0 +1,34 @@
+# A38 People keep to the roads and paths; open ground is where they wait
+
+- Lane: C (running lane A tonight), after B37, before A35. An exception to the freeze (DECISIONS 22:00).
+- Depends on: A36 (routes with a crowding cost), B30 (tiles), B37
+- Files: src/app/tileRoads.ts or tileBuildings.ts (also keep footpaths), src/shared/types.ts (one optional Layout field), src/sim/field.ts, src/sim/crowd.ts, src/sim/engine.ts, src/sim/fixit.ts (holding area on open ground), src/App.tsx and src/app/Answer.tsx (pass the paths in), tests
+- Owner:
+- Started:
+
+## Goal
+
+Jaiv, on their own place, with the real route drawn in black round the lawn: "but they cant walk thorugh the building like that na / like the black path i marked is the real path", and "u can cosider the ground as waiting area too". Today every open cell costs the same, so people cut straight across lawns and courtyards. The map tiles have the footpaths round that lawn, but the app drops them: tileRoads.ts keeps only roads for cars.
+
+## Interfaces
+
+- **Read the paths too:** keep the tiles' `path`, `pedestrian`, `steps`, `track` and `service` lines (walking only, never for car traffic), with the roads.
+- `Layout.walkways?: { points: Vec2[]; width: number }[]`: roads by class (half the carriageway is fine) and paths at about 3 m. Absent: everything as today, so the demos and back-tests do not change.
+- **Cost of walking:** 1 per metre on a walkway, about 2.5 on other open ground (an assumption; pick it so people cut a corner only when it saves real distance, and say the number in "How we got this"). Use it in the first route and in A36's crowding recompute.
+- **Open ground as waiting space:** because crowding raises the cost of a full path, people spill onto the open ground beside it and wait there. Do not block lawns, parks or pitches.
+- **Make it safer:** the holding-area fix may pick open ground near the entrance (a park, pitch or grass shape from the tiles, if present), and says so: "Hold people on the open ground east of the gate (about 1,900 m²), let 40 a minute in".
+- **A switch** on Your place: "People keep to roads and paths", on by default, for places the map has few paths for.
+
+## Done when
+
+- [ ] a test: with a lawn between an arrival point and the gate, and a path round it, people take the path; with a crowd, some wait on the lawn
+- [ ] a test: without `walkways`, the result is exactly as before
+- [ ] on live, Satish Dhawan hostel with its entrance (B37): the main stream follows the roads and paths round the lawn (Jaiv's black line), nobody crosses the canteen building, and the queue forms at the gate
+- [ ] the demos' numbers are unchanged
+- [ ] `npm run check` passes
+
+## Handoff
+
+(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+## Result
