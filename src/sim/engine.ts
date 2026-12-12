@@ -2,12 +2,15 @@ import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult } from
 import { createCrowd, crowdFields, GOAL_TARGET, stepCrowd, unloadPeople, type Crowd } from './crowd'
 import type { Grid } from './grid'
 import { buildGrid } from './grid'
+import { ambulanceTrip, roadsNearVenue } from './ambulance'
 import { densityPerPerson, MetricsTracker } from './metrics'
 import { mulberry32 } from './rng'
 import { carPositions, carsState, createTraffic, lotReports, roadLoad, stepTraffic, trafficIdle, type Traffic } from './traffic'
 
 /** How often density is measured, in simulated seconds. */
 const OBSERVE_SEC = 2
+/** How often road load is sampled to find the busiest minute for the ambulance, in simulated seconds. */
+const LOAD_SAMPLE_SEC = 60
 /** Step used by fast runs (Fix it, batch data), which also record no frames. */
 const FAST_STEP_SEC = 1
 
@@ -34,6 +37,9 @@ export function runSimulation(
   let strandedSeen = 0
   const tracker = new MetricsTracker()
   const frames: Frame[] = []
+  const nearVenue = roadsNearVenue(layout)
+  let busiest: { atMin: number; load: Record<string, number>; level: number } | null = null
+  let nextLoadSample = 0
 
   const dt = options.fast ? FAST_STEP_SEC : options.dtSec
   const steps = Math.ceil((scenario.durationMin * 60) / dt)
@@ -49,6 +55,12 @@ export function runSimulation(
       stepCrowd(crowd, grid, fields, dt)
     }
 
+    if (t >= nextLoadSample) {
+      nextLoadSample += LOAD_SAMPLE_SEC
+      const load = roadLoad(traffic)
+      const level = Math.max(0, ...Object.entries(load).filter(([id]) => nearVenue.has(id)).map(([, v]) => v))
+      if (!busiest || level > busiest.level) busiest = { atMin: Math.round(t / 6) / 10, load, level }
+    }
     const observing = t >= nextObserve || k === steps
     const recording = !options.fast && t >= nextFrame
     if (observing || recording) {
@@ -69,6 +81,8 @@ export function runSimulation(
   onProgress?.(1)
 
   const result: SimResult = { metrics: tracker.result(), frames, lots: lotReports(traffic), overflowCars: traffic.overflowCars }
+  const ambulance = ambulanceTrip(layout, busiest?.load ?? {}, busiest?.atMin ?? 0)
+  if (ambulance) result.ambulance = ambulance
   const warnings = warningsFor(layout, grid, crowd, traffic.stranded)
   if (warnings.length > 0) result.warnings = warnings
   return result

@@ -10,6 +10,8 @@ export interface CarsState {
   jamLengthM: number
   /** Average delay per car so far, minutes. */
   avgDelayMin: number
+  /** Average delay per through car so far, minutes; absent with no through traffic. */
+  throughDelayMin?: number
 }
 
 /** People per m² of walkable ground in the 3 x 3 cells around each person. */
@@ -30,6 +32,7 @@ export class MetricsTracker {
   private dangerSec = 0
   private jamM = 0
   private delayMin = 0
+  private throughMin: number | undefined
   private clearSec = 0
   private lastSec = 0
 
@@ -48,6 +51,7 @@ export class MetricsTracker {
     if (cars) {
       this.jamM = Math.max(this.jamM, cars.jamLengthM)
       this.delayMin = cars.avgDelayMin
+      if (cars.throughDelayMin !== undefined) this.throughMin = cars.throughDelayMin
     }
     // Still clearing while anyone has not arrived yet.
     this.clearSec = crowd.waiting > 0 ? tSec : crowd.lastReachedSec
@@ -63,6 +67,7 @@ export class MetricsTracker {
       maxJamLengthM: this.jamM,
       avgCarDelayMin: this.delayMin,
       timeToClearMin: this.clearSec / 60,
+      ...(this.throughMin !== undefined && { throughDelayMin: this.throughMin }),
     }
   }
 }

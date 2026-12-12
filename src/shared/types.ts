@@ -145,6 +145,8 @@ export interface Metrics {
   maxJamLengthM: number // longest queue of stopped cars, metres
   avgCarDelayMin: number
   timeToClearMin: number // until everyone reached their target (or left, for exit-all)
+  /** Average delay of ordinary through traffic, minutes; only when `throughTrafficPerHour` > 0 (task A25). */
+  throughDelayMin?: number
 }
 
 export interface SimResult {
@@ -158,7 +160,7 @@ export interface SimResult {
   /** Vehicles that wanted to park but found every lot full (task A15). */
   overflowCars?: number
   /** An ambulance sent from the nearest main road to the venue at the busiest moment (task A25). */
-  ambulance?: { fromNodeId: string; atMin: number; minutes: number; freeFlowMinutes: number }
+  ambulance?: { fromNodeId: string; atMin: number; minutes: number | null; freeFlowMinutes: number | null }
 }
 
 export interface LotReport {

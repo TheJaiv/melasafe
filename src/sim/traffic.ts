@@ -8,7 +8,7 @@ import type { CarsState } from './metrics'
 
 export const FREE_SPEED = 25 / 3.6 // m/s
 export const SLOW_SPEED = 5 / 3.6 // m/s on a road over 80% full
-const SLOW_LOAD = 0.8
+export const SLOW_LOAD = 0.8
 export const CAR_SPACE_M = 7 // road one car takes up, bumper to bumper
 const TWO_WHEELER_UNITS = 0.3 // of a car's space
 export const TWO_WHEELER_PEOPLE = 2
@@ -62,6 +62,10 @@ interface Vehicle {
   movedIn: number
   /** Wanted a lot but found every lot full; counted once. */
   overflowed: boolean
+  /** An ordinary car passing through, not going to the event (A25). */
+  through: boolean
+  /** Through cars only: the edge node it is heading for, else -1. */
+  exitNode: number
 }
 
 interface Stop {
@@ -87,6 +91,13 @@ export interface Unload {
   people: number
 }
 
+/** A through car goes from one edge node to another (A25). */
+interface Arrival {
+  tSec: number
+  isTwoWheeler: boolean
+  through?: { from: number; to: number }
+}
+
 export interface Traffic {
   tSec: number
   /** Cars and two-wheelers that have set off so far. */
@@ -107,7 +118,12 @@ export interface Traffic {
   stops: Stop[]
   entries: number[] // edge nodes
   exitDistance: Float64Array // by node, to the nearest edge
-  arrivals: { tSec: number; isTwoWheeler: boolean }[] // sorted
+  arrivals: Arrival[] // sorted
+  /** Driving distance from each node to one edge node, for through traffic. */
+  edgeDistance: Map<number, Float64Array>
+  /** Through cars that have set off, and their summed delay (A25). */
+  throughStarted: number
+  throughDelaySec: number
   nextArrival: number
   delaySec: number
   peoplePerCar: number
@@ -132,6 +148,7 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
   const edges = roads.nodes.flatMap((n, i) => (n.edge ? [i] : []))
 
   // Cars in an exit-all run come to pick people up, so nobody gets out.
+  const edgeDistance = new Map(edges.map((node) => [node, distances(links, roads.nodes.length, [[node, 0]])]))
   const picksUp = scenario.mode === 'exit-all'
   const arrivalsOf = (n: number, isTwoWheeler: boolean) =>
     Array.from(arrivalTimes(scenario, Math.max(0, Math.floor(n))), (tSec) => ({ tSec, isTwoWheeler }))
@@ -149,6 +166,9 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     entries: edges,
     exitDistance: distances(links, roads.nodes.length, edges.map((node) => [node, 0])),
     arrivals: [...arrivalsOf(scenario.cars, false), ...arrivalsOf(scenario.twoWheelers, true)].sort((a, b) => a.tSec - b.tSec),
+    edgeDistance,
+    throughStarted: 0,
+    throughDelaySec: 0,
     nextArrival: 0,
     delaySec: 0,
     peoplePerCar: picksUp ? 0 : scenario.peoplePerCar,
@@ -157,6 +177,7 @@ export function createTraffic(roads: RoadNetwork, layout: Layout, scenario: Scen
     rng,
   }
   traffic.peopleIn = traffic.arrivals.reduce((sum, a) => sum + (a.isTwoWheeler ? traffic.peoplePerTwoWheeler : traffic.peoplePerCar), 0)
+  traffic.arrivals = throughArrivals(roads, scenario, edges, edgeDistance, rng, traffic.arrivals)
   const drivable = reachableLinks(traffic)
   traffic.stops = stopsOf(layout).map((stop) => {
     const places = placesOn(links, drivable, stop.at, stop.roadId)
@@ -180,13 +201,15 @@ function substep(traffic: Traffic, dtSec: number, blockedSegments: Set<string>, 
   traffic.tSec += dtSec
   traffic.step++
   while (traffic.nextArrival < traffic.arrivals.length && traffic.arrivals[traffic.nextArrival].tSec <= traffic.tSec) {
-    setOff(traffic, traffic.arrivals[traffic.nextArrival++].isTwoWheeler)
+    setOff(traffic, traffic.arrivals[traffic.nextArrival++])
   }
   links.forEach((link, i) => {
     while (link.outside.length > 0 && hasRoom(link, link.outside[0].units) && !blockedSegments.has(link.segment.id)) {
       enter(traffic, link.outside.shift()!, i, 0)
     }
-    traffic.delaySec += link.outside.length * dtSec
+    const waitingThrough = link.outside.reduce((n, v) => n + Number(v.through), 0)
+    traffic.delaySec += (link.outside.length - waitingThrough) * dtSec
+    traffic.throughDelaySec += waitingThrough * dtSec
   })
   // Start from a different link each step, so where roads merge they take turns.
   for (let k = 0; k < links.length; k++) {
@@ -214,6 +237,7 @@ export function carsState(traffic: Traffic): CarsState {
   return {
     jamLengthM: longestJam(traffic),
     avgDelayMin: traffic.started > 0 ? traffic.delaySec / traffic.started / 60 : 0,
+    ...(traffic.throughStarted > 0 && { throughDelayMin: traffic.throughDelaySec / traffic.throughStarted / 60 }),
   }
 }
 
@@ -242,7 +266,9 @@ export function carPositions(traffic: Traffic): Float32Array {
 
 // ---------------------------------------------------------------- driving
 
-function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
+function setOff(traffic: Traffic, arrival: Arrival): void {
+  const { isTwoWheeler } = arrival
+  if (arrival.through) return setOffThrough(traffic, arrival.through.from, arrival.through.to)
   const { stops, rng } = traffic
   const units = isTwoWheeler ? TWO_WHEELER_UNITS : 1
   const wantsDropoff = !isTwoWheeler && rng() < traffic.dropoffShare
@@ -277,6 +303,8 @@ function setOff(traffic: Traffic, isTwoWheeler: boolean): void {
     queueing: false,
     movedIn: -1,
     overflowed: noRoom,
+    through: false,
+    exitNode: -1,
   }
   traffic.started++
   traffic.links[nextLink(traffic, vehicle, entry)].outside.push(vehicle)
@@ -315,7 +343,8 @@ function moveAlong(traffic: Traffic, index: number, dt: number, blocked: Set<str
       if (v.link >= 0 && v.link !== index) driven += v.pos
     }
     v.queueing = driven < QUEUE_SPEED * dt
-    traffic.delaySec += dt - driven / FREE_SPEED
+    if (v.through) traffic.throughDelaySec += dt - driven / FREE_SPEED
+    else traffic.delaySec += dt - driven / FREE_SPEED
     if (v.link === index) limit = Math.min(limit, v.pos - gap)
   }
 }
@@ -372,7 +401,7 @@ function reachStop(traffic: Traffic, v: Vehicle, unloads: Unload[]): void {
 /** At the end of a link: onto the next one if it has room, or off the map. */
 function leaveLink(traffic: Traffic, v: Vehicle, leftover: number, blocked: Set<string>): void {
   const link = traffic.links[v.link]
-  const isOut = v.stop === LEAVING && traffic.exitDistance[link.to] === 0
+  const isOut = v.stop === LEAVING && (v.exitNode >= 0 ? link.to === v.exitNode : traffic.exitDistance[link.to] === 0)
   const next = isOut ? -1 : nextLink(traffic, v, link.to)
   if (next < 0) {
     removeFrom(link, v)
@@ -430,7 +459,7 @@ function aim(traffic: Traffic, v: Vehicle): void {
 function nextLink(traffic: Traffic, v: Vehicle, node: number): number {
   return nearest(traffic.linksFrom[node], (i) => {
     const link = traffic.links[i]
-    if (v.stop === LEAVING) return link.length + traffic.exitDistance[link.to]
+    if (v.stop === LEAVING) return link.length + (v.exitNode >= 0 ? traffic.edgeDistance.get(v.exitNode)![link.to] : traffic.exitDistance[link.to])
     const { places, distance } = traffic.stops[v.stop]
     return Math.min(places.get(i) ?? Infinity, link.length + distance[link.to])
   })
@@ -602,4 +631,67 @@ function longestJam(traffic: Traffic): number {
     return jam
   }
   return links.reduce((longest, _, i) => Math.max(longest, jamFrom(i)), 0)
+}
+
+// ---------------------------------------------------------------- through traffic (A25)
+
+/** How likely a car is to use an edge node, by the biggest road that meets it. */
+const KIND_WEIGHT: Record<RoadSegment['kind'], number> = { primary: 8, secondary: 4, tertiary: 2, residential: 1, service: 0.5, other: 0.5 }
+
+/** Ordinary cars passing through: in at one edge node, out at another, spread evenly over the run. */
+function throughArrivals(
+  roads: RoadNetwork,
+  scenario: Scenario,
+  edges: number[],
+  edgeDistance: Map<number, Float64Array>,
+  rng: () => number,
+  event: Arrival[],
+): Arrival[] {
+  const count = Math.round(((scenario.throughTrafficPerHour ?? 0) * scenario.durationMin) / 60)
+  if (!(count > 0)) return event
+  const index = new Map(roads.nodes.map((n, i) => [n.id, i]))
+  const weight = new Map<number, number>()
+  for (const s of roads.segments) {
+    for (const id of [s.from, s.to]) {
+      const node = index.get(id)
+      if (node !== undefined) weight.set(node, Math.max(weight.get(node) ?? 0, KIND_WEIGHT[s.kind]))
+    }
+  }
+  const exitsFrom = (from: number) => edges.filter((to) => to !== from && edgeDistance.get(to)![from] < Infinity)
+  const entries = edges.filter((from) => exitsFrom(from).length > 0)
+  if (entries.length === 0) return event
+  const pick = (nodes: number[]) => {
+    let r = rng() * nodes.reduce((sum, n) => sum + (weight.get(n) ?? 1), 0)
+    for (const n of nodes) {
+      r -= weight.get(n) ?? 1
+      if (r <= 0) return n
+    }
+    return nodes[nodes.length - 1]
+  }
+  const through = Array.from({ length: count }, (_, i): Arrival => {
+    const from = pick(entries)
+    return { tSec: ((i + 0.5) / count) * scenario.durationMin * 60, isTwoWheeler: false, through: { from, to: pick(exitsFrom(from)) } }
+  })
+  return [...event, ...through].sort((a, b) => a.tSec - b.tSec)
+}
+
+function setOffThrough(traffic: Traffic, from: number, to: number): void {
+  const vehicle: Vehicle = {
+    units: 1,
+    people: 0,
+    stop: LEAVING,
+    link: OFF_ROAD,
+    pos: 0,
+    stopAt: Infinity,
+    holdUntil: -1,
+    queueing: false,
+    movedIn: -1,
+    overflowed: false,
+    through: true,
+    exitNode: to,
+  }
+  const first = nextLink(traffic, vehicle, from)
+  if (first < 0) return
+  traffic.throughStarted++
+  traffic.links[first].outside.push(vehicle)
 }
