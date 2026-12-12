@@ -3,8 +3,8 @@
 - Lane: A (simulation), after A33; the editor field is a small edit in a lane B file (listed)
 - Depends on: nothing
 - Files: src/shared/types.ts (one optional field), src/sim/grid.ts, src/sim/crowd.ts, tests; src/app/editor/EditorPanel.tsx (the field), src/app/editor/editorModel.ts (label on the map); "How we got this" lists the shares
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, running lane A too)
+- Started: Sat 21:27
 
 ## Goal
 
