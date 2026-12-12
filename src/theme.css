@@ -152,9 +152,6 @@
   :root.look-new .home-top .home-section { animation: ms-rise 0.7s var(--ease) 0.25s backwards; }
   :root.look-new .home-pair img { transition: transform 0.4s var(--ease); }
   :root.look-new .home-pair figure:hover img { transform: scale(1.015); }
-  @supports (animation-timeline: view()) {
-    :root.look-new .home > .home-section, :root.look-new .home-foot { animation: ms-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
-  }
 }/* Demos */
 
 

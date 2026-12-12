@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { CHECK_HREF, EXAMPLE_HREF, PLAN_HREF } from './flow'
 import { CrowdScene } from './home/CrowdScene'
-import { Reveal } from './home/Reveal'
 import { densityBand } from './scenario'
 import { Mark } from './Mark'
 import { DarkSwitch } from './DarkSwitch'
@@ -62,28 +61,35 @@ const KEY: [number, string][] = [
 
 const QUESTIONS = ['Where is your event?', 'Where do people go?', 'Where do they come from?', 'How many people, and over how long?']
 
+/** One thing the app gives you: its name, a line on it, and a sample made from the Pushkar example. */
 function Feature({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <Reveal className="home-feature">
-      <div>
-        <h2>{title}</h2>
-        <p>{text}</p>
-      </div>
+    <section className="home-feature">
+      <h3>{title}</h3>
+      <p>{text}</p>
       <div className="home-sample">{children}</div>
-    </Reveal>
+    </section>
   )
 }
 
-/** Front page (B18, B23a, B33): one button to make an event, a moving crowd, then what you get, shown as you scroll. */
+/** Front page (B18, B23a, B33, B38): links at the top, one button to make an event, a moving crowd, then what you get. */
 export function Home() {
   return (
-    <main className="home">
+    <main className="home home-front">
+      <header className="home-bar">
+        <p className="home-name">
+          <Mark />
+          MelaSafe
+        </p>
+        <nav aria-label="More on MelaSafe">
+          <a href="/demos">Example events</a>
+          <a href="/validation">How accurate is it?</a>
+          <a href={PLAN_HREF}>Expert view</a>
+        </nav>
+      </header>
+
       <div className="home-hero">
-        <header className="home-head">
-          <p className="home-name">
-            <Mark />
-            MelaSafe
-          </p>
+        <div className="home-head">
           <h1>Check the crowd before you sign the permission.</h1>
           <p className="home-for">
             MelaSafe simulates your event on a map and says how many people the place can safely hold. For the officer who approves a mela, temple
@@ -99,20 +105,20 @@ export function Home() {
           </div>
           <p className="home-note small">Four questions, no sign-up. Scroll to see what you get.</p>
           <p className="home-note small muted">The moving dots are a drawing. Your own event is simulated on its real map.</p>
-        </header>
+        </div>
         <CrowdScene />
       </div>
 
-      <Reveal className="home-section">
+      <section className="home-section">
         <h2>Four questions</h2>
         <ol className="home-steps">
           {QUESTIONS.map((q) => (
             <li key={q}>{q}</li>
           ))}
         </ol>
-      </Reveal>
+      </section>
 
-      <Reveal className="home-section">
+      <section className="home-section">
         <h2>See where the crowd packs</h2>
         <p className="home-note">
           The same ground, the same morning: {PUSHKAR.scene}
@@ -135,90 +141,82 @@ export function Home() {
             </li>
           ))}
         </ul>
-      </Reveal>
+      </section>
 
-      <p className="home-note home-from">The samples below are from that Pushkar example.</p>
+      <section className="home-section">
+        <h2>What you get</h2>
+        <p className="home-note">The samples are from that Pushkar example.</p>
+        <div className="home-gets-grid">
 
-      <Feature title="Know how many it can hold" text="A plain verdict, a safe number as a range, and where and when the crush starts.">
-        <p className="home-verdict">Not safe</p>
-        <p>
-          <strong>Holds safely:</strong> {PUSHKAR.holds}
-        </p>
-        <p>
-          <strong>Crush risk:</strong> {PUSHKAR.crush}
-        </p>
-      </Feature>
-
-      <Feature title="Know what to do, and when" text="Up to three actions, with times and numbers.">
-        <ol>
-          {PUSHKAR.actions.map((action) => (
-            <li key={action}>{action}</li>
-          ))}
-        </ol>
-      </Feature>
-
-      <Feature title="Parking and site plan" text="Where cars park and how many will not fit, and where banners, barricades and volunteers go, from what time.">
-        <p>
-          <strong>Parking ground:</strong> {PUSHKAR.parking}
-        </p>
-        <p>
-          <strong>Banners:</strong> {PUSHKAR.banners}
-        </p>
-        <p>
-          <strong>Volunteers:</strong> {PUSHKAR.volunteers}
-        </p>
-      </Feature>
-
-      <Feature title="Banners to print" text="One page for each banner, with where to put it up.">
-        <div className="home-banner">
-          <p>Parking ground</p>
-          <span>{PUSHKAR.banner}</span>
+          <Feature title="Know how many it can hold" text="A plain verdict, a safe number as a range, and where and when the crush starts.">
+            <p className="home-verdict">Not safe</p>
+            <p>
+              <strong>Holds safely:</strong> {PUSHKAR.holds}
+            </p>
+            <p>
+              <strong>Crush risk:</strong> {PUSHKAR.crush}
+            </p>
+          </Feature>
+          <Feature title="Know what to do, and when" text="Up to three actions, with times and numbers.">
+            <ol>
+              {PUSHKAR.actions.map((action) => (
+                <li key={action}>{action}</li>
+              ))}
+            </ol>
+          </Feature>
+          <Feature title="Parking and site plan" text="Where cars park and how many will not fit, and where banners, barricades and volunteers go, from what time.">
+            <p>
+              <strong>Parking ground:</strong> {PUSHKAR.parking}
+            </p>
+            <p>
+              <strong>Banners:</strong> {PUSHKAR.banners}
+            </p>
+            <p>
+              <strong>Volunteers:</strong> {PUSHKAR.volunteers}
+            </p>
+          </Feature>
+          <Feature title="Banners to print" text="One page for each banner, with where to put it up.">
+            <div className="home-banner">
+              <p>Parking ground</p>
+              <span>{PUSHKAR.banner}</span>
+            </div>
+          </Feature>
+          <Feature title="Volunteer cards" text="A card for each post: place, duty, time, and when to stop entry.">
+            <p>
+              <strong>{PUSHKAR.card.post}</strong>
+            </p>
+            <p>
+              <strong>Place:</strong> {PUSHKAR.card.place}
+            </p>
+            <p>
+              <strong>Duty:</strong> {PUSHKAR.card.duty}
+            </p>
+            <p>
+              <strong>Time:</strong> {PUSHKAR.card.time}
+            </p>
+            <p>
+              <strong>Stop entry</strong> {PUSHKAR.card.stop}
+            </p>
+          </Feature>
+          <Feature title="A message for your guests" text="Ready for WhatsApp: which way to come in and where to park. You choose who gets it.">
+            {PUSHKAR.message.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </Feature>
+          <Feature title="Paper for the permission" text="A one-page plan, and an annexure to attach to the application.">
+            <p>
+              <strong>Permission annexure</strong>
+            </p>
+            <p>Laid out under NDMA’s plan headings, in English or Hindi. What the model cannot know is left for you to fill in.</p>
+          </Feature>
         </div>
-      </Feature>
-
-      <Feature title="Volunteer cards" text="A card for each post: place, duty, time, and when to stop entry.">
-        <p>
-          <strong>{PUSHKAR.card.post}</strong>
-        </p>
-        <p>
-          <strong>Place:</strong> {PUSHKAR.card.place}
-        </p>
-        <p>
-          <strong>Duty:</strong> {PUSHKAR.card.duty}
-        </p>
-        <p>
-          <strong>Time:</strong> {PUSHKAR.card.time}
-        </p>
-        <p>
-          <strong>Stop entry</strong> {PUSHKAR.card.stop}
-        </p>
-      </Feature>
-
-      <Feature title="A message for your guests" text="Ready for WhatsApp: which way to come in and where to park. You choose who gets it.">
-        {PUSHKAR.message.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </Feature>
-
-      <Feature title="Paper for the permission" text="A one-page plan, and an annexure to attach to the application.">
-        <p>
-          <strong>Permission annexure</strong>
-        </p>
-        <p>Laid out under NDMA’s plan headings, in English or Hindi. What the model cannot know is left for you to fill in.</p>
-      </Feature>
-
-      <Reveal className="home-section">
-        <h2>Go further in Expert view</h2>
         <p className="home-note">
-          Watch the crowd move, draw walls, gates and parking, try a safer layout, see what happens if more people come, and check the traffic around
-          the place.
+          In <a href={PLAN_HREF}>Expert view</a> you can watch the crowd move, draw walls, gates and parking, try a safer layout, see what happens if
+          more people come, and check the traffic around the place.
         </p>
-        <p>
-          <a href={PLAN_HREF}>Open Expert view</a>
-        </p>
-      </Reveal>
+      </section>
 
-      <Reveal className="home-section">
+      <section className="home-section">
         <h2>The crowd that comes is often not the crowd in the permission</h2>
         <p className="home-note">
           At Hathras in 2024, permission was sought for about 80,000 people. 2.5 to 3 lakh came, and 121 died. (
@@ -232,15 +230,12 @@ export function Home() {
             Create My Event
           </a>
         </div>
-      </Reveal>
+      </section>
 
       <footer className="home-foot">
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
         <nav>
-          <a href="/demos">Demos</a>
-          <a href="/validation">How close the model is to lab data</a>
           <a href="/status">Build status</a>
-          <a href={PLAN_HREF}>Expert view</a>
           <DarkSwitch />
         </nav>
       </footer>
