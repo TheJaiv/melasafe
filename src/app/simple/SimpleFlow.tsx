@@ -234,7 +234,7 @@ export default function SimpleFlow() {
           <fieldset className="simple-hours">
             <legend>Over how long do they arrive?</legend>
             {[1, 2, 4].map((h) => (
-              <button type="button" key={h} className={hours === h ? 'btn simple-on' : 'btn'} aria-pressed={hours === h} onClick={() => setHours(h)}>
+              <button type="button" key={h} className={hours === h ? 'btn tool-on' : 'btn'} aria-pressed={hours === h} onClick={() => setHours(h)}>
                 {h} {h === 1 ? 'hour' : 'hours'}
               </button>
             ))}
