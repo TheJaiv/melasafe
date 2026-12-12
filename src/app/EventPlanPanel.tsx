@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react'
 import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
-import { afterPeople, limitText, nearestLabel, nextActions, verdictCard } from './eventPlanView'
+import { afterPeople, limitText, groupSigns, nearestLabel, nextActions, verdictCard } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
@@ -11,6 +12,19 @@ const centre = (pts: Vec2[]): Vec2 => ({
 })
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 const ARROW = { straight: 'straight on', left: 'turn left', right: 'turn right' }
+const ARROW_MARK = { straight: '↑', left: '←', right: '→' }
+
+/** One part of the plan, folded away until asked for; the count says what is inside. */
+function Group({ title, count, children }: { title: string; count: string; children: ReactNode }) {
+  return (
+    <details className="plan-group">
+      <summary>
+        {title} <span className="muted">{count}</span>
+      </summary>
+      {children}
+    </details>
+  )
+}
 
 /** The answer first: verdict and safe limit, then parking, banners, barricades, volunteers and the timeline. */
 export function EventPlanPanel({
@@ -131,7 +145,7 @@ export function EventPlanPanel({
       />
       <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} />
 
-      <h3>Parking</h3>
+      <Group title="Parking" count={plan.overflowCars > 0 ? `${n(plan.overflowCars)} cars will not fit` : `${plan.parking.length}`}>
       {plan.parking.length === 0 ? (
         <p className="muted small">No parking drawn.</p>
       ) : (
@@ -165,18 +179,34 @@ export function EventPlanPanel({
         />
       )}
 
-      <h3>Banners</h3>
+      </Group>
+
+      <Group title="Banners" count={`${plan.signs.length}`}>
       {plan.signs.length === 0 ? (
         <p className="muted small">None needed.</p>
       ) : (
-        <ol className="plan-list">
-          {plan.signs.map((s) =>
-            item(s.id, s.p, s.id, `“${s.label}”, arrow ${ARROW[s.arrow]}, for people ${s.audience === 'drive' ? 'driving' : 'walking'} in`),
-          )}
-        </ol>
+        <ul className="sign-groups">
+          {groupSigns(plan.signs).map((g) => (
+            <li key={`${g.audience} ${g.label}`}>
+              <p>
+                <strong>“{g.label}”</strong> {g.signs.length} {g.signs.length === 1 ? 'banner' : 'banners'} for people{' '}
+                {g.audience === 'drive' ? 'driving' : 'walking'} in
+              </p>
+              <div className="row">
+                {g.signs.map((s) => (
+                  <button type="button" className="btn sign-chip" key={s.id} onClick={() => onFocus(s.p)} aria-label={`${s.id}, arrow ${ARROW[s.arrow]}. Show on the map`}>
+                    {s.id} <span aria-hidden="true">{ARROW_MARK[s.arrow]}</span>
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
-      <h3>Barricades</h3>
+      </Group>
+
+      <Group title="Barricades" count={`${plan.barricades.length}`}>
       {plan.barricades.length === 0 ? (
         <p className="muted small">None needed.</p>
       ) : (
@@ -185,7 +215,9 @@ export function EventPlanPanel({
         </ol>
       )}
 
-      <h3>Volunteers</h3>
+      </Group>
+
+      <Group title="Volunteers" count={`${n(plan.posts.reduce((a, v) => a + v.people, 0))} people`}>
       {plan.posts.length === 0 ? (
         <p className="muted small">None needed.</p>
       ) : (
@@ -197,7 +229,9 @@ export function EventPlanPanel({
         </>
       )}
 
-      <h3>Timeline</h3>
+      </Group>
+
+      <Group title="Timeline" count={`${plan.timeline.length}`}>
       <ol className="plan-list plan-timeline">
         {plan.timeline.map((t, i) => (
           <li key={i}>
@@ -209,6 +243,7 @@ export function EventPlanPanel({
           </li>
         ))}
       </ol>
+      </Group>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { kartikPurnimaMorning } from '../shared/examples'
-import type { EventPlan } from '../shared/types'
-import { nextActions, verdictCard } from './eventPlanView'
+import type { EventPlan, PlanSign } from '../shared/types'
+import { groupSigns, nextActions, verdictCard } from './eventPlanView'
 
 const plan = {
   verdict: 'unsafe',
@@ -42,5 +42,16 @@ describe('nextActions', () => {
     expect(a[0]).toBe('5:51 to 7:30 AM: Crush risk near Sanctum: pause entry and let people in in batches')
     expect(a[1]).toBe('Have 6 volunteers in place before 5:45 AM, when arrivals are busiest.')
     expect(a).toHaveLength(3)
+  })
+})
+
+describe('groupSigns', () => {
+  it('puts banners with the same words for the same people together', () => {
+    const sign = (id: string, label: string, audience: 'walk' | 'drive') => ({ id, label, audience, p: { x: 0, y: 0 }, arrow: 'left' as const, headingDeg: 0, kind: 'direction' }) as unknown as PlanSign
+    const groups = groupSigns([sign('S1', 'Parking', 'drive'), sign('S2', 'Gate', 'walk'), sign('S3', 'Parking', 'drive')])
+    expect(groups.map((g) => [g.label, g.signs.map((s) => s.id)])).toEqual([
+      ['Parking', ['S1', 'S3']],
+      ['Gate', ['S2']],
+    ])
   })
 })

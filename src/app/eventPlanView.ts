@@ -1,5 +1,5 @@
 // Event plan screen wording (pure, tested).
-import type { EventPlan, Layout, PlanTimeItem, Scenario, Vec2 } from '../shared/types'
+import type { EventPlan, Layout, PlanSign, PlanTimeItem, Scenario, Vec2 } from '../shared/types'
 import { clockAt } from './scenario'
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
@@ -128,4 +128,21 @@ export function nearestLabel(layout: Layout, p: Vec2): string {
     }
   }
   return best ? `the ${best.charAt(0).toLowerCase()}${best.slice(1)}` : 'the busiest spot'
+}
+
+export interface SignGroup {
+  label: string
+  audience: PlanSign['audience']
+  signs: PlanSign[]
+}
+
+/** Banners that say the same thing to the same people, together, in the plan's order. */
+export function groupSigns(signs: PlanSign[]): SignGroup[] {
+  const groups: SignGroup[] = []
+  for (const s of signs) {
+    const g = groups.find((x) => x.label === s.label && x.audience === s.audience)
+    if (g) g.signs.push(s)
+    else groups.push({ label: s.label, audience: s.audience, signs: [s] })
+  }
+  return groups
 }

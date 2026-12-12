@@ -259,3 +259,12 @@ a.btn-link { display: inline-flex; align-items: center; text-decoration: none; c
   .app.step-plan .panel > h2 { display: none; }
   .tool, .btn { min-height: 44px; }
 }
+
+/* Folded plan sections and grouped banners (B25) */
+.plan-group { border-top: 1px solid #e2e2dc; }
+.plan-group summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 12px 0; }
+.plan-group summary .muted { font-weight: 400; font-size: 13px; margin-left: 4px; }
+.plan-group[open] { padding-bottom: 10px; }
+.sign-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sign-chip { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+.side :focus-visible { outline: 2px solid #1a1a1a; outline-offset: 2px; }

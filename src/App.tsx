@@ -352,7 +352,11 @@ function Main() {
                     peakAt={base.metrics.peakDensityAt}
                     metrics={base.metrics}
                     onEditAssumptions={() => setStep('event')}
-                    onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
+                    onFocus={(p) => {
+                      setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))
+                      // Stacked on phones, the map is above the list: bring it back into view.
+                      if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0 })
+                    }}
                     onMakeSafer={() => setView('safer')}
                   />
                 )}
