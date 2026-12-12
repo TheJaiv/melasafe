@@ -23,27 +23,57 @@ function scenarioLine(s: Scenario): string {
   return `${MODE_LABEL[s.mode]}: ${n(s.walkers)} on foot, ${n(s.cars)} cars, ${n(s.twoWheelers)} two-wheelers${when}.`
 }
 
+function DemoCard({ d }: { d: Demo }) {
+  return (
+    <li className="demo-card">
+      <h3>{d.title}</h3>
+      <p>{scenarioLine(d.scenario)}</p>
+      <p className="demo-kind">{d.id.startsWith('backtest') ? 'Rebuilt from public reports' : KIND_LABEL[d.kind]}</p>
+      <details className="demo-source">
+        <summary>Where this comes from</summary>
+        <p>{d.source}</p>
+      </details>
+      <a className="btn btn-main" href={`/plan?demo=${d.id}`}>
+        Open and run
+      </a>
+    </li>
+  )
+}
+
 export function DemosPage() {
+  const venues = SHOWN_DEMOS.filter((d) => !d.id.startsWith('backtest'))
+  const backtests = SHOWN_DEMOS.filter((d) => d.id.startsWith('backtest'))
   return (
     <main className="demos">
       <p>
         <a href="/">Back to MelaSafe</a>
       </p>
       <h1>Demos</h1>
-      <p className="muted">Pick a venue. It opens on the map and the simulation starts right away; you can then change the layout or the crowd and run it again.</p>
-      <ul className="demo-list">
-        {SHOWN_DEMOS.map((d) => (
-          <li key={d.id} className="demo-card">
-            <p className="demo-kind muted small">{d.id.startsWith('backtest') ? 'Back-test, rebuilt from public reports' : KIND_LABEL[d.kind]}</p>
-            <h2>{d.title}</h2>
-            <p>{scenarioLine(d.scenario)}</p>
-            <p className="muted small">{d.source}</p>
-            <a className="btn btn-main" href={`/plan?demo=${d.id}`}>
-              Open and run
-            </a>
-          </li>
-        ))}
-      </ul>
+      <p className="demos-lead">
+        Pick a venue. It opens on the map and the simulation starts right away; you can then change the layout or the crowd and run it again.
+      </p>
+      <section>
+        <h2>Venues</h2>
+        <ul className="demo-list">
+          {venues.map((d) => (
+            <DemoCard key={d.id} d={d} />
+          ))}
+        </ul>
+      </section>
+      {backtests.length > 0 && (
+        <section>
+          <h2>Back-test: a real crush, rebuilt</h2>
+          <p className="demos-lead">
+            The Elphinstone Road footbridge in Mumbai, 29 September 2017, rebuilt from public reports: as it was, then with the changes the inquiry
+            recommended.
+          </p>
+          <ul className="demo-list">
+            {backtests.map((d) => (
+              <DemoCard key={d.id} d={d} />
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   )
 }

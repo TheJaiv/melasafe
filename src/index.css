@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; }
 /* App shell: left panel, map on the right; stacked on phones. */
 .app { display: flex; height: 100vh; height: 100dvh; }
 .side {
-  width: 340px; flex: none; display: flex; flex-direction: column;
+  width: clamp(340px, 30vw, 430px); flex: none; display: flex; flex-direction: column;
   border-right: 1px solid #e2e2dc; background: #fff; overflow-y: auto;
 }
 .side-head { padding: 16px 20px 8px; }
@@ -234,7 +234,7 @@ button { font: inherit; color: inherit; }
 .verdict-card.verdict-worse { border-left-color: #d0021b; }
 .panel .verdict-head { margin: 0 0 8px; }
 .verdict-word { display: block; font-size: 24px; line-height: 1.2; }
-.verdict-card dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; align-items: baseline; }
+.verdict-card dl { margin: 0; display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; align-items: baseline; }
 .verdict-card dt { font-size: 13px; color: #555; }
 .verdict-card dd { margin: 0; font-size: 15px; }
 .panel .verdict-card > p.small { margin: 8px 0 0; }

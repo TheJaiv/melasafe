@@ -47,18 +47,19 @@ export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; pa
 
   return (
     <>
-      <div className="row pp-actions">
+      <h4 className="pp-sub">Share the plan itself</h4>
+      <div className="pp-grid">
         <button type="button" className="btn" disabled={!link} onClick={copy}>
           Copy plan link
         </button>
         <button type="button" className="btn" onClick={download}>
           Download plan file
         </button>
-        <button type="button" className="btn" onClick={() => file.current?.click()}>
-          Open plan file
-        </button>
-        <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void open(e.target.files?.[0])} />
       </div>
+      <button type="button" className="pp-textlink small" onClick={() => file.current?.click()}>
+        Open a plan file someone sent you
+      </button>
+      <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void open(e.target.files?.[0])} />
       <p className="muted small" aria-live="polite">
         {note ||
           (long

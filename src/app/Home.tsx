@@ -39,46 +39,48 @@ const KEY: [number, string][] = [
 export function Home() {
   return (
     <main className="home">
-      <header className="home-head">
-        <p className="home-name">MelaSafe</p>
-        <h1>Check the crowd before you sign the permission.</h1>
-        <p className="home-for">
-          MelaSafe simulates your event on a map and says how many people the place can safely hold. For the officer who approves a mela,
-          temple event or pandal, and the organiser who applies.
-        </p>
-        <div className="row home-actions">
-          <a className="btn btn-main" href={PLAN_HREF}>
-            Check my event
-          </a>
-          <a className="btn" href={EXAMPLE_HREF}>
-            See an example plan
-          </a>
-        </div>
-      </header>
+      <div className="home-top">
+        <header className="home-head">
+          <p className="home-name">MelaSafe</p>
+          <h1>Check the crowd before you sign the permission.</h1>
+          <p className="home-for">
+            MelaSafe simulates your event on a map and says how many people the place can safely hold. For the officer who approves a mela, temple
+            event or pandal, and the organiser who applies.
+          </p>
+          <div className="row home-actions">
+            <a className="btn btn-main" href={PLAN_HREF}>
+              Check my event
+            </a>
+            <a className="btn" href={EXAMPLE_HREF}>
+              See an example plan
+            </a>
+          </div>
+        </header>
 
-      <section className="home-section">
-        <h2>The same ground, the same morning</h2>
-        <p className="home-note">Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.</p>
-        <div className="home-pair">
-          {PICTURES.map((p) => (
-            <figure key={p.src}>
-              <img src={p.src} alt={p.alt} width={460} height={400} />
-              <figcaption>
-                <strong>{p.title}</strong>
-                <span>{p.result}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-        <ul className="home-key">
-          {KEY.map(([density, label]) => (
-            <li key={label}>
-              <span className="band" style={{ background: densityBand(density).color }} /> {label}
-            </li>
-          ))}
-        </ul>
-        <p className="home-note">The model holds this layout at about 1,600 to 1,700 people, most arriving within 24 minutes.</p>
-      </section>
+        <section className="home-section">
+          <h2>The same ground, the same morning</h2>
+          <p className="home-note">Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.</p>
+          <div className="home-pair">
+            {PICTURES.map((p) => (
+              <figure key={p.src}>
+                <img src={p.src} alt={p.alt} width={460} height={400} />
+                <figcaption>
+                  <strong>{p.title}</strong>
+                  <span>{p.result}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <ul className="home-key">
+            {KEY.map(([density, label]) => (
+              <li key={label}>
+                <span className="band" style={{ background: densityBand(density).color }} /> {label}
+              </li>
+            ))}
+          </ul>
+          <p className="home-note">The model holds this layout at about 1,600 to 1,700 people, most arriving within 24 minutes.</p>
+        </section>
+      </div>
 
       <section className="home-section">
         <h2>The crowd that comes is often not the crowd in the permission</h2>

@@ -7,6 +7,8 @@ import { clockAt } from './scenario'
 export function LadderPanel({ ladder, startClock }: { ladder: LadderStep[] | undefined; startClock: string | undefined }) {
   if (!ladder) return <p className="muted small">Working out what happens if more people come…</p>
   if (ladder.length === 0) return null
+  // The line above names the first crush spot, so a row repeats the place only when it differs.
+  const named = ladder.find((s) => s.crushRuns > 0)?.where
   return (
     <div className="ladder">
       <h3>If more come</h3>
@@ -30,7 +32,11 @@ export function LadderPanel({ ladder, startClock }: { ladder: LadderStep[] | und
                 {s.crushRuns} of {s.runs}
               </td>
               <td>{minutesText(s.minutesAboveDanger)}</td>
-              <td>{s.firstCrushAtMin === undefined ? '–' : `${clockAt(startClock, s.firstCrushAtMin)}, ${s.where}`}</td>
+              <td>
+                {s.firstCrushAtMin === undefined
+                  ? '–'
+                  : `${clockAt(startClock, s.firstCrushAtMin)}${s.where && s.where !== named ? `, ${s.where}` : ''}`}
+              </td>
             </tr>
           ))}
         </tbody>

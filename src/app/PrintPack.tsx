@@ -178,12 +178,12 @@ export function PrintPack({
         Event date, printed on the plan and in the message
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
-      <div className="row">
-        <button type="button" className="btn btn-main" disabled={busy || checking} onClick={() => print('plan')}>
-          {busy ? 'Getting the map…' : 'Print plan'}
+      <div className="pp-grid">
+        <button type="button" className="btn btn-main pp-wide" disabled={busy || checking} onClick={() => print('plan')}>
+          {busy ? 'Getting the map…' : 'Print the one-page plan'}
         </button>
         <button type="button" className="btn" disabled={plan.signs.length === 0} onClick={() => print('banners')}>
-          Print banners
+          Banners
         </button>
         <button type="button" className="btn" disabled={plan.posts.length === 0 || checking} onClick={() => print('cards')}>
           Volunteer cards

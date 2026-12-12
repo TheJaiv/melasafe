@@ -9,6 +9,12 @@
 }
 .print-pack-ui .pp-message { white-space: pre-wrap; margin: 0 0 8px; }
 .print-pack-ui .pp-actions a.btn { display: inline-block; text-decoration: none; }
+/* Print and share: one main button, the rest in an even two-column grid. */
+.print-pack-ui .pp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+.print-pack-ui .pp-grid .btn { width: 100%; text-align: center; }
+.print-pack-ui .pp-wide { grid-column: 1 / -1; padding-top: 10px; padding-bottom: 10px; }
+.print-pack-ui .pp-sub { margin: 14px 0 6px; font-size: 14px; }
+.print-pack-ui .pp-textlink { display: block; margin: 0 0 6px; padding: 4px 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
 
 /* The print views live in a container that is not shown on screen. */
 .print-root { display: none; }
