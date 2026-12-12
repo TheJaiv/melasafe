@@ -19,7 +19,7 @@ The third review's first 60 seconds: the page sells a parking and banner planner
   - Kashi's record day must not be called "Normal day". Rename the modes to "Steady arrivals", "Sudden rush" and "Everyone leaves", or similar.
   - Back-tests must not say "arriving over 0 min": say "everyone leaving at once".
   - A rush must not hide behind "arriving over 2 hours": say "most arriving within 24 minutes" (use the run's own numbers).
-- **Front page:** moved to B23a (Aditya, with Shrey's OK, Sat 12:00). Do not edit `src/app/Home.tsx` or `src/app/home.css` here.
+- **Front page:** done in B23a (Aditya, with Shrey's OK, Sat 12:10). `src/app/Home.tsx` quotes Pushkar as "arriving over 2 hours", "99 minutes" and "05:52"; if you change the rush wording here, change that line too. The tagline in `src/app/Shell.tsx` changed to match.
 
 ## Done when
 
