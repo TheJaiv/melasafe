@@ -36,4 +36,4 @@ Train our own small advisor model with Adaption AutoScientist.
 
 ## Result
 
-Done Sat 11:22. AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b`, Qwen/Qwen3.5-4B, SFT on 2,582 simulator-checked rows (English and Hindi); best win rate 0.4975 against the untrained model (target 0.7, not reached). Adapter downloaded; the fix success rate is C08's.
+Done Sat 11:22. AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b`, Qwen/Qwen3.5-4B, SFT on 2,582 simulator-checked rows (English and Hindi); AutoScientist's own win rate 0.4975 (its judge comparing whole answers with the untrained model's; its target was 0.7, not reached). The test that counts is C08's: our model's fix lowers the simulated risk in 81% of 126 unseen venues, untrained 27%, the widen-a-gate rule 75% (p = 0.2). The model runs offline, not in the app.

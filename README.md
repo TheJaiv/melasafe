@@ -24,6 +24,7 @@ Open [/demos](https://melasafe-woad.vercel.app/demos) and press "Open and run" o
 | Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,600 to 1,700. Fix it: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 40, not gone |
 | Kashi Vishwanath Dham, record day | 8,200 in the busiest 10 minutes against a safe range of 2,400 to 2,700. Darshan rate from the published day count ([docs](docs/kashi-vishwanath.md)) |
 | Back-test: Elphinstone Road bridge, Mumbai, 2017 | A real crush rebuilt from public reports ([docs](docs/backtest.md)). The model flags crush risk on the exit stairs where the reports place it. Wider stairs or holding people on the platforms alone do not clear it; both together might have lowered it, in the model |
+| Back-test: Chinnaswamy Stadium, Bengaluru, 2025 | A second rebuild, approximate ([docs](docs/backtest-chinnaswamy.md)). With 40,000 people and slow ticket checks the model puts crush density at 13 of its 14 gates: it shows the whole frontage at risk, but cannot say which gate, so we do not count it as a match |
 | Shanti Vihar society (made up) | The small case: a New Year evening, print pack and arrival slots |
 
 For your own event, [/check](https://melasafe-woad.vercel.app/check) asks four questions and answers in plain words. If it is not safe, "Make it safer" offers changes (a faster way in, a cap on numbers, and a search for more), checks the one you pick with a full run, and puts it into the printed plan and the WhatsApp message.
@@ -41,14 +42,25 @@ You can also search any place, draw the venue, or upload a photo of a paper plan
 
 ## Tech
 
-Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vitest (about 440 tests), Vercel hosting. The simulator is our own (`src/sim/`). Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it` for the written plan and for reading sketches; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
+Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vitest (about 580 tests), Vercel hosting. The simulator is our own (`src/sim/`). Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it` for the written plan and for reading sketches; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
 
 ## How we used Adaption
 
 - **Invent:** 999 invented events from short briefs (arrival habits, cars versus autos, queues and checks), turned into 2,497 simulator venues. We ran the simulator on them to find the best fix for each (1,417 usable: 1,291 to train on, 126 held out for testing).
 - **Adaptive Data:** restyled and translated the rows (2,582, English and Hindi), quality score 7.0 to 8.5. The restyle also changed the fix in 1,989 of 2,582 rows, so we check every row against the simulator and keep restyled text only where the fix is intact. A language model cannot be trusted with the numbers or the choice.
-- **AutoScientist:** a supervised training run of Qwen3.5-4B on those checked rows. DPO was refused: it needs 12,000 preference pairs and we have 2,154. **Status when this was written: the run was still going, and nothing about the trained model is claimed here.** The result goes in [ai/results.md](ai/results.md).
-- **Does an advisor's fix make the venue safer?** Tested on the 126 held-out venues by re-running the simulator. The full search works every time; the rule "always widen a gate" works 75% and "widen the narrowest gate" 62%. Widening a gate wins in 65% of rows because our gates are slower than lab data, so a trained model only counts if it beats that rule ([method and caveat](ai/results.md)).
+- **AutoScientist:** a supervised training run of Qwen3.5-4B on those checked rows (DPO was refused: it needs 12,000 preference pairs and we have 2,154). AutoScientist's own win rate was 0.497 against the untrained model, under its 0.7 target; our test is stricter and simpler: does the change make the venue safer in the simulator?
+- **The result, on 126 venues the model never saw** ([method and caveats](ai/results.md)):
+
+  | Advisor | Its fix lowers the risk |
+  | --- | --- |
+  | Full search, about 16 simulator runs (the ceiling) | 100% |
+  | **Our model, Qwen3.5-4B trained on the checked rows** | **81%** |
+  | Rule: always widen a gate | 75% |
+  | Rule: widen the narrowest gate | 62% |
+  | `gemma-4-31b-it`, a general model | 58% |
+  | The same Qwen3.5-4B before training | 27% |
+
+  81% against 75% on 126 venues could still be chance (paired sign test p = 0.2), so we do not say the model beats the rule. Widening a gate wins in 65% of rows because our gates are slower than lab data. **The trained model runs offline; it is not in the app.**
 - **Hosted model:** `gemma-4-31b-it` writes the plan text in Hindi and English; a template takes over if it is down.
 
 ## Limits, said plainly

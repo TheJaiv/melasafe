@@ -4,7 +4,7 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 
 **Before recording:**
 - Open each demo once so its runs are cached; Fix it on Pushkar takes a minute or two on a laptop, and "If more come" a few more.
-- Check that the live site shows the latest build. It deploys from the `live` branch once an hour (about :37 past), so a commit on `main` can take up to an hour to show.
+- Check that the live site shows the latest build. It deploys from the `live` branch, which moves to `main` at most once every 30 minutes, so a new commit can take that long to show.
 - Re-check the numbers with `npx tsx scripts/demo-numbers.ts` if the engine changed after Sat 13:40.
 - Never call Pushkar a crush site: none is recorded there.
 
@@ -29,6 +29,10 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 [Open the third back-test card: wider stairs and people held on the platforms. Show the plan with no red.]
 
 **Narration:** "With wider stairs and people held on the platforms, none of the eight runs reaches crush risk. The model suggests the risk might have been lower with both precautions together. Neither alone was enough."
+
+[/validation, "Back-test 2", the Chinnaswamy map, 8 seconds. Cut this block if the video runs over 3:00.]
+
+**Narration:** "We also rebuilt the 2025 Chinnaswamy Stadium crush. There the model flags almost every gate: the whole frontage was at risk, but it cannot say which gate, and we say so."
 
 ## 0:55 to 1:55: Pushkar, as a permission check
 

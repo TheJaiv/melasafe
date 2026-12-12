@@ -3,8 +3,8 @@
 - Lane: C (lane D is split; lane C is free), Sunday morning, after the freeze fixes
 - Depends on: C08, the Chinnaswamy card, A33, C16
 - Files: README.md, docs/deck.md, docs/video-script.md, docs/backtest-chinnaswamy.md, the /status page text for C07
-- Owner:
-- Started:
+- Owner: Aditya's session (lane C)
+- Started: Sat 22:40 (early: C18's card is in, and Shrey's session needs the deck text). Shrey's B36 edits the Pushkar numbers in the same files; this task leaves those numbers alone.
 
 ## Goal
 
@@ -21,10 +21,12 @@ The fourth review found the submission text already out of date. One agent, one 
 
 ## Done when
 
-- [ ] README, deck, video script and /status agree with ai/results.md and docs/backtest-chinnaswamy.md
+- [x] README, deck, video script and /status agree with ai/results.md and docs/backtest-chinnaswamy.md
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Done Sat 22:33. README (trained-model table, Chinnaswamy in the demo table), docs/deck.md (Chinnaswamy on slide 5; slide 9 keeps only the version that happened), video script (Chinnaswamy block that can be cut; deploy timing), /status (C07's win rate has its context). Not done here: docs/MelaSafe-deck.pptx has the C08 numbers but no Chinnaswamy; add slide 5's block when it moves to the official template (H06). If Jaiv changes the back-test line, change it in README, deck and script.

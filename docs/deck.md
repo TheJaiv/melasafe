@@ -50,6 +50,13 @@ Three steps on one screen: **your place, your event, your plan.**
 
 Speaker, exact wording: "The model suggests the risk might have been lower with both precautions together." Never "would have saved lives".
 
+**Second back-test: M. Chinnaswamy Stadium, Bengaluru, 4 June 2025** (11 died; an approximate reconstruction, with the crowd, gate rates and capacity assumed).
+
+- With ticket checks slowing every gate, the model puts crush density at **13 of its 14 gates**. It shows the whole frontage at risk, **not which gate**, so do not present it as a gate match.
+- With every gate open at full speed: 40 to 134 minutes of crush density instead of 189 to 205. The model suggests the risk might have been lower, not gone.
+
+Speaker: "We rebuilt a second crush, at Chinnaswamy. There the model flags almost every gate, so we do not claim it found the right one."
+
 ## 6. Demo 2: Pushkar as a permission check
 
 **Brahma Temple, Pushkar Mela, Kartik Purnima morning** (real roads within 1.5 km; the sanctum's 40 people a minute is our assumption). No crush is recorded at Pushkar; this is a planning example.
@@ -75,9 +82,9 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 
 ## 9. Adaption: a data pipeline the simulator checks
 
-**Use version A** (C08 landed Sat 14:36: our model's fix works in 81% of held-out venues, against 75% for the rule; `ai/results.md`). Version B stays below in case a re-run changes it. Never say the trained model is in the product: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator.
+**The trained model runs offline; it is not in the product.** Never say otherwise: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator. Table and caveats: `ai/results.md`.
 
-**On the slide, both versions (top half): the pipeline**
+**On the slide (top half): the pipeline**
 
 - Adaption **Invent**: 999 Indian events, from temple festivals to pandals (100 credits).
 - Our simulator turns them into **2,497 venues** and tries every change on each (about 16 per venue): **1,417** have a change that cuts the risk by 5% or more (1,291 to train, 126 held out).
@@ -85,7 +92,7 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 - **The simulator checks every row:** the restyle had changed the fix in **77% of rows** (1,989 of 2,582), though it was told not to. We kept only rows whose fix is the simulator's.
 - Adaption **AutoScientist** fine-tunes Qwen3.5-4B on the 2,582 checked rows, English and Hindi.
 
-**Version A: our model beats the 75% rule** (bottom half)
+**The result** (bottom half)
 
 | Advisor (126 held-out venues) | Its fix lowers the risk |
 | --- | --- |
@@ -99,21 +106,6 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 - Small print on the slide: "81% against 75% on 126 venues could still be chance (paired sign test p = 0.2); training took the same model from 27% to 81%."
 
 Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, the same 4-billion-parameter model went from 27% to 81%: its change makes a venue it has never seen safer four times out of five, ahead of a 31-billion-parameter general model at 58%, and level with or a little ahead of the best simple rule. It is a research result, not yet in the app."
-
-**Version B: our model does not beat the 75% rule** (bottom half)
-
-| Advisor (126 held-out venues) | Its fix lowers the risk |
-| --- | --- |
-| Full search, about 16 runs (ceiling) | 100% |
-| Always widen a gate | 75% |
-| Widen the narrowest gate | 62% |
-| gemma-4-31b-it, general model | 58% |
-| Our model, Qwen3.5-4B trained on checked rows | 81% |
-
-- What it shows: a general 31-billion-parameter model does worse than a one-line rule, so advice on a venue has to be checked against a simulation of that venue. That is why every number in MelaSafe comes from the simulator, not from a model.
-- Next: more varied training rows once our gates pass people at lab rates (widen-gate is the best fix in 65% of rows today), and preference training (DPO) once we have the 12,000 simulator-ranked pairs it needs.
-
-Speaker: "We used Adaption for the whole pipeline: invented events, restyled and translated advice, and a fine-tuned model. The most useful thing it showed us: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Our small trained model does not beat a simple rule yet, and neither does a 31-billion-parameter general model. That is the case for checking every piece of advice against the venue itself, which is what MelaSafe does."
 
 Sources: `ai/results.md` (the table, per fix kind), `board/DECISIONS.md` (C04, C05c, C06, C07, C08 entries), `ai/README.md`.
 
