@@ -3,8 +3,8 @@
 - Lane: B (app), first, by Sat 13:30
 - Depends on: nothing
 - Files: src/app/MapView.tsx, src/app/printText.ts, src/app/plan.ts, src/app/PrintPack.tsx, src/app/scenario.ts, src/app/eventPlanView.ts, src/demos/demos.ts, tests
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent)
+- Started: Sat 12:22
 
 ## Goal
 
