@@ -27,3 +27,5 @@ The fourth review's skeptical judge: Pushkar, Kashi and Chinnaswamy are all red,
 Sat 21:15: the first box cannot be ticked honestly (DECISIONS 21:15). Done: `kashiOrdinaryDay` with a test and a row in `scripts/demo-numbers.ts`, and a limit note in "How we got this" that says "estimate", not "lower bound". Next: Aditya decides whether to add a Kashi ordinary-day card that reads Tight with no crush risk; then move this to done.
 
 ## Result
+
+not on live yet: 6c963c9 (live was at bd8e14b at 21:17 Sat). The only visible change is one new line at the end of "How we got this".
