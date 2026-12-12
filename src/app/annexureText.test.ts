@@ -44,7 +44,7 @@ describe('annexureText (B22)', () => {
   it('sets the claimed crowd against the safe range and its reason, never to the unit', () => {
     const a = annexureText(planFor(), pushkarTemple, kartikPurnimaMorning, metrics, 'the sanctum', 'en')
     const expected = a.sections[0].items.find((i) => i.num === '1.4')!.lines!
-    expect(expected[0]).toBe(`Claimed: ${planFor().expectedPeople.toLocaleString('en-IN')} people arriving over 2 hours.`)
+    expect(expected[0]).toBe(`Claimed: ${planFor().expectedPeople.toLocaleString('en-IN')} people, most arriving within 24 minutes.`)
     expect(expected[1]).toContain('holds about 1,600 to 1,700 in the same time')
     expect(expected[2]).toMatch(/^What sets the limit: At the peak/)
     expect(JSON.stringify(a)).not.toContain('1,650')
@@ -75,7 +75,7 @@ describe('annexureText (B22)', () => {
     expect(hi.sections[0].title).toBe('कार्यक्रम / स्थल का विवरण')
     expect(hi.toFill).toBe('आयोजक द्वारा भरा जाए')
     const capacity = hi.sections[0].items.find((i) => i.num === '1.4')!.lines!
-    expect(capacity[0]).toContain('2 घंटे में आते हुए')
+    expect(capacity[0]).toContain('ज़्यादातर 24 मिनट के भीतर आते हुए')
     expect(capacity[1]).toContain('1,600 to 1,700')
   })
 })

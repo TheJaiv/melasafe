@@ -77,7 +77,7 @@ export function Home() {
             </li>
           ))}
         </ul>
-        <p className="home-note">The model holds this layout at about 1,600 to 1,700 people arriving over 2 hours.</p>
+        <p className="home-note">The model holds this layout at about 1,600 to 1,700 people, most arriving within 24 minutes.</p>
       </section>
 
       <section className="home-section">

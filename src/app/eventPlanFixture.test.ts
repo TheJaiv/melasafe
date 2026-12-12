@@ -85,11 +85,11 @@ describe('verdictLine', () => {
   })
 
   it('says over what time people arrive, or that they leave together', () => {
-    expect(arrivalWindowText(kartikPurnimaMorning)).toBe('arriving over 2 hours')
+    expect(arrivalWindowText(kartikPurnimaMorning)).toBe('most arriving within 24 minutes')
     expect(arrivalWindowText({ ...newYearEvening, arrivalEndMin: 150 })).toBe('arriving over 2.5 hours')
     expect(arrivalWindowText({ ...newYearEvening, arrivalEndMin: 75 })).toBe('arriving over 75 minutes')
     expect(arrivalWindowText({ ...newYearEvening, arrivalEndMin: 0 })).toBe('arriving together')
-    expect(arrivalWindowText({ ...newYearEvening, mode: 'exit-all' })).toBe('leaving together')
+    expect(arrivalWindowText({ ...newYearEvening, mode: 'exit-all' })).toBe('leaving at once')
   })
 
   it('says it is checking while the safe limit is unknown', () => {

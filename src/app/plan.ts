@@ -1,6 +1,7 @@
 // Safety plan helpers (pure, tested): the /api/advise request, checking its reply, and a template plan
 // written on this device when the plan service cannot be reached at all. The server has its own
 // template (model "fallback"); this one (model "local") covers no network or a missing API.
+import { flaggedGate, isExitRun } from './firstScreens'
 import { MAX_PER_M2 } from '../sim/crowd'
 import { slotMessage, trafficAdvisory } from './trafficText'
 import {
@@ -209,8 +210,11 @@ export function eventPlanTexts(
   const start = scenario.startClock
   const gates = layout.elements.filter((e) => e.kind === 'gate')
   const onFoot = (e: { label?: string }) => (e.label ?? '').toLowerCase().includes('foot')
-  const carGate = gates.find((g) => !onFoot(g)) ?? gates[0]
-  const walkGate = gates.find((g) => g !== carGate && onFoot(g))
+  // Never send guests to the gate the run flags for crush risk while another gate is left (B23).
+  const flagged = flaggedGate(layout, req.before)
+  const open = gates.filter((g) => g !== flagged).length ? gates.filter((g) => g !== flagged) : gates
+  const carGate = open.find((g) => !onFoot(g)) ?? open[0]
+  const walkGate = open.find((g) => g !== carGate && onFoot(g))
   const label = (e: { label?: string; id: string }) => (e.label || e.id).replace(' (on foot)', '')
   const lots = [...plan.parking].sort((a, b) => a.fillOrder - b.fillOrder)
   const arrive0 = clockAt(start, scenario.arrivalStartMin)
@@ -239,7 +243,8 @@ export function eventPlanTexts(
   const cleared = Math.max(0, ...plan.timeline.map((i) => i.untilMin ?? i.atMin))
   const window = t.cardTime(arrive0, clockAt(start, Math.max(scenario.arrivalEndMin, cleared)))
   return {
-    guestMessage: clip(guest, 700),
+    // Everyone-leaves runs and back-tests have no guests to invite (B23).
+    ...(isExitRun(scenario) ? {} : { guestMessage: clip(guest, 700) }),
     residentMessage: clip(resident, 500),
     signTexts: plan.signs.map((s) => ({ id: s.id, text: (t.sign[s.kind] ?? ((l: string) => l))(s.label).split(/\s+/).slice(0, 4).join(' ') })),
     postCards: plan.posts.map((p) => ({ id: p.id, text: `${p.duty}\n${window}` })),

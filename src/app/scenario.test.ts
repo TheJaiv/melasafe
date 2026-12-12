@@ -5,9 +5,9 @@ import { mockSimulate } from '../sim/mock'
 import { clockAt, densityBand, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
 
 describe('PRESETS', () => {
-  it('has Normal day, Sudden rush and Everyone leaves with the right modes', () => {
+  it('has Steady arrivals, Sudden rush and Everyone leaves with the right modes', () => {
     expect(PRESETS.map((p) => [p.label, p.scenario.mode])).toEqual([
-      ['Normal day', 'normal'],
+      ['Steady arrivals', 'normal'],
       ['Sudden rush', 'rush'],
       ['Everyone leaves', 'exit-all'],
     ])

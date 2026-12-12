@@ -23,6 +23,7 @@ import { MapGrab, PrintPack } from './app/PrintPack'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
+import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
 import { useTrafficPlan } from './app/useTrafficPlan'
 import { TrafficLayer } from './app/TrafficLayer'
@@ -90,6 +91,7 @@ function Main() {
   // Inside "Your plan": the plan itself, the crowd animation, or Make it safer (Fix it and compare).
   const [view, setView] = useState<PlanView>('plan')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
+  const [planNote, setPlanNote] = useState<string | undefined>()
   const [planView, setPlanView] = useState(() => {
     try {
       return localStorage.getItem(PLAN_VIEW_KEY) === '1'
@@ -116,12 +118,13 @@ function Main() {
   const staggerScenario = checkedFix?.fix.kind === 'stagger-arrivals' ? checkedFix.scenario : undefined
   // Slots cover the stagger fix's window when one is checked, otherwise the event's own arrival window.
   const slotScenario = staggerScenario ?? scenario
-  const slots: ArrivalSlot[] = expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
+  const slots: ArrivalSlot[] = !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
-  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
+  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false, note?: string) {
     fixit.reset()
     editor.replaceLayout(demo)
     setPlanView(madeUp)
+    setPlanNote(note)
     setScenario(demoScenario)
     setStep('plan')
     setView('plan')
@@ -134,7 +137,7 @@ function Main() {
     const demo = findDemo(new URLSearchParams(location.search).get('demo'))
     if (!demo) return
     history.replaceState(null, '', '/plan')
-    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real'))
+    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real', demo.planNote))
   }, [])
 
   useEffect(() => {
@@ -177,7 +180,7 @@ function Main() {
           )
         }
         return (
-          <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
+          <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} note={planNote} onShowRealMap={() => setPlanView(false)}>
             <PlanOverlayLayer overlay={planImage} visible={step === 'place'} />
             <EditorLayer editor={editor} active={step === 'place'} />
             <MapGrab />

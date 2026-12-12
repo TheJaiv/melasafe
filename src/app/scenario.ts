@@ -4,10 +4,10 @@ import { DENSITY_AMBER, DENSITY_CRITICAL, DENSITY_DANGER, type Metrics, type Sce
 
 export const PRESETS: { label: string; hint: string; scenario: Scenario }[] = [
   {
-    label: 'Normal day',
+    label: 'Steady arrivals',
     hint: 'People arrive spread over two hours.',
     scenario: {
-      name: 'Normal day',
+      name: 'Steady arrivals',
       mode: 'normal',
       walkers: 1500,
       cars: 150,

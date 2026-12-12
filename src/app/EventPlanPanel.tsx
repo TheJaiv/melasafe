@@ -1,5 +1,5 @@
 import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
-import { arrivalWindowText, limitText, nearestLabel, verdictLine } from './eventPlanView'
+import { afterPeople, limitText, nearestLabel, verdictLine } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
@@ -68,7 +68,7 @@ export function EventPlanPanel({
           ...queueArithmetic(layout, scenario),
           ...areaArithmetic(layout),
           crushArithmetic(metrics),
-          ...(limitText(plan) ? [`Holds about ${limitText(plan)} ${arrivalWindowText(scenario)}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
+          ...(limitText(plan) ? [`Holds about ${limitText(plan)}${afterPeople(scenario)}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
         ]}
         range={plan.range}
         assumptions={assumed}

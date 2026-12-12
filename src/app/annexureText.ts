@@ -3,7 +3,7 @@
 // "Event application" list, sections 1 to 9). Pure, tested. Headings MelaSafe cannot fill print
 // empty with "To be filled by the organiser"; nothing is invented for them.
 import type { EventPlan, Language, Layout, Metrics, Scenario } from '../shared/types'
-import { arrivalWindowText, limitText } from './eventPlanView'
+import { afterPeople, limitText } from './eventPlanView'
 import { assumptions, GATE_FLOW_PER_M_PER_MIN, SOURCES } from './numbersText'
 import { planLists } from './printText'
 import { ladderLine } from './ladderText'
@@ -86,11 +86,11 @@ const WORDS = {
     gate: (label: string, w: number, role: string) => `${label}: ${w} m wide${role}, about ${n(w * GATE_FLOW_PER_M_PER_MIN)} people a minute at the Green Guide rate`,
     wayOut: ', way out only',
     wayIn: ', way in only',
-    claimed: (people: number, window: string) => `Claimed: ${n(people)} people ${window}.`,
+    claimed: (people: number, window: string) => `Claimed: ${n(people)} people${window}.`,
     holds: (limit: string, same: string) => `This layout holds about ${limit} ${same}, with no spot at crush risk (MelaSafe, several runs).`,
     holdsUnknown: 'Safe limit not worked out yet: run the check in MelaSafe before attaching this page.',
     because: (b: string) => `What sets the limit: ${b}`,
-    duration2: (from: string, to: string, window: string) => `${from} to ${to}; people ${window}.`,
+    duration2: (from: string, to: string, window: string) => `${from} to ${to}; people${window}.`,
     target: (label: string, perMin: number) => `${label}: people queue and are let in about ${n(perMin)} a minute (an assumption).`,
     batch: (size: number, every: number) => `People are held and let in ${n(size)} at a time every ${n(every)} minutes.`,
     noHolding: 'No holding area drawn.',
@@ -100,7 +100,7 @@ const WORDS = {
     minutes: (min: number, max: number, runs: number) => `Minutes at crush risk across ${runs} runs: ${n(min)} to ${n(max)}.`,
     peak: (v: string) => `Peak density: ${v} people per m².`,
     sameTime: 'in the same time',
-    leaving: 'leaving together',
+    leaving: 'leaving at once',
   },
   hi: {
     title: 'भीड़ प्रबंधन संलग्नक',
@@ -170,6 +170,7 @@ function hindiWindow(scenario: Scenario): string {
   if (scenario.mode === 'exit-all') return 'एक साथ निकलते हुए'
   const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
   if (minutes <= 0) return 'एक साथ आते हुए'
+  if (scenario.mode === 'rush') return `ज़्यादातर ${Math.max(1, Math.round(minutes * 0.2))} मिनट के भीतर आते हुए`
   if (minutes < 90) return `${Math.round(minutes)} मिनट में आते हुए`
   return `${Math.round((minutes / 60) * 2) / 2} घंटे में आते हुए`
 }
@@ -187,7 +188,7 @@ export function annexureText(
   const w = WORDS[language === 'hi' ? 'hi' : 'en']
   const at = (min: number) => clockAt(scenario.startClock, min)
   const lists = planLists(plan, layout, scenario)
-  const window = language === 'hi' ? hindiWindow(scenario) : arrivalWindowText(scenario)
+  const window = language === 'hi' ? hindiWindow(scenario) : afterPeople(scenario)
   const same = scenario.mode === 'exit-all' ? w.leaving : w.sameTime
   const limit = limitText(plan)
 

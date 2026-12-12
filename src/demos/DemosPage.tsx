@@ -1,4 +1,5 @@
 import type { Scenario } from '../shared/types'
+import { arrivalWindowText } from '../app/eventPlanView'
 import { SHOWN_DEMOS, type Demo } from './demos'
 import './demos.css'
 
@@ -11,14 +12,15 @@ const KIND_LABEL: Record<Demo['kind'], string> = {
 }
 
 const MODE_LABEL: Record<Scenario['mode'], string> = {
-  normal: 'Normal day',
-  rush: 'Festival rush',
+  normal: 'Steady arrivals',
+  rush: 'Sudden rush',
   'exit-all': 'Everyone leaves at once',
 }
 
 function scenarioLine(s: Scenario): string {
   const n = (v: number) => v.toLocaleString('en-IN')
-  return `${MODE_LABEL[s.mode]}: ${n(s.walkers)} on foot, ${n(s.cars)} cars, ${n(s.twoWheelers)} two-wheelers, arriving over ${s.arrivalEndMin - s.arrivalStartMin} min.`
+  const when = s.mode === 'exit-all' ? '' : `, ${arrivalWindowText(s)}`
+  return `${MODE_LABEL[s.mode]}: ${n(s.walkers)} on foot, ${n(s.cars)} cars, ${n(s.twoWheelers)} two-wheelers${when}.`
 }
 
 export function DemosPage() {
@@ -32,7 +34,7 @@ export function DemosPage() {
       <ul className="demo-list">
         {SHOWN_DEMOS.map((d) => (
           <li key={d.id} className="demo-card">
-            <p className="demo-kind muted small">{KIND_LABEL[d.kind]}</p>
+            <p className="demo-kind muted small">{d.id.startsWith('backtest') ? 'Back-test, rebuilt from public reports' : KIND_LABEL[d.kind]}</p>
             <h2>{d.title}</h2>
             <p>{scenarioLine(d.scenario)}</p>
             <p className="muted small">{d.source}</p>

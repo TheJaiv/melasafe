@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import { isExitRun } from './firstScreens'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
@@ -95,7 +96,7 @@ export function PrintPack({
   const [note, setNote] = useState('')
 
   const dateText = formatEventDate(date)
-  const message = guestMessage(plan, layout, scenario, safety, dateText)
+  const message = guestMessage(plan, layout, scenario, safety, dateText, metrics)
   const whenText = `${dateText || '____________'}, ${eventStart(scenario)}`
 
   // The browser says when the print dialog is closed: put the app back.
@@ -183,6 +184,9 @@ export function PrintPack({
         <p className="muted small">Banners and cards use the plan’s own words. For Hindi, write the safety plan below in Hindi first.</p>
       )}
 
+      {/* Everyone-leaves runs and back-tests have no guests to invite (B23). */}
+      {!isExitRun(scenario) && (
+        <>
       <h3 className="plan-section">Message for guests</h3>
       <p className="editor-box small pp-message">{message}</p>
       <div className="row pp-actions">
@@ -196,6 +200,8 @@ export function PrintPack({
       <p className="muted small" aria-live="polite">
         {note || 'WhatsApp opens with the message ready. You pick who gets it; nothing is sent for you.'}
       </p>
+        </>
+      )}
 
       {view &&
         createPortal(

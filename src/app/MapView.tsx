@@ -34,12 +34,15 @@ export function MapView({
   origin,
   walkArea,
   plain = false,
+  note = 'Plan view: the real map is hidden.',
   onShowRealMap,
   children,
 }: {
   origin: LatLng
   walkArea: Box
   plain?: boolean
+  /** Why the real map is hidden, per demo (B23): only Shanti Vihar is made up; back-tests are rebuilt from public reports. */
+  note?: string
   onShowRealMap?: () => void
   children?: ReactNode
 }) {
@@ -112,7 +115,7 @@ export function MapView({
       {failed && <p className="map-empty muted">This device cannot show the map (WebGL is off).</p>}
       {plain && !failed && (
         <p className="map-note small">
-          Plan view: this is a made-up venue, so the real map is hidden.{' '}
+          {note}{' '}
           {onShowRealMap && (
             <button type="button" className="link-button" onClick={onShowRealMap}>
               Show the real map

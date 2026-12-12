@@ -1,6 +1,7 @@
 // Print pack wording (pure, tested): the guest message, banner pages, volunteer cards and the
 // one-page plan lists. No DOM and no maplibre import, so this runs in Node tests.
-import type { EventPlan, Layout, LayoutElement, PlanTimeItem, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
+import type { EventPlan, Layout, Metrics, PlanTimeItem, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
+import { guestGates } from './firstScreens'
 import { nearestLabel } from './eventPlanView'
 import { clockAt } from './scenario'
 
@@ -12,8 +13,9 @@ const centre = (pts: Vec2[]): Vec2 => ({
   y: pts.reduce((a, p) => a + p.y, 0) / pts.length,
 })
 
-/** "Main gate" becomes "the main gate"; "BC gate" keeps its capitals. */
-const the = (label: string) => `the ${/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label}`
+/** "Main gate" becomes "the main gate"; "BC gate" and names like "Ganga Dwar side gate" keep their capitals. */
+const the = (label: string) =>
+  `the ${/^[A-Z][a-z-]*( [a-z(]|$)/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label}`
 
 /** `https://wa.me/?text=<message>`: opens WhatsApp with the text ready, and the user picks who gets it. */
 export const whatsappUrl = (text: string) => 'https://wa.me/?text=' + encodeURIComponent(text)
@@ -34,25 +36,24 @@ export function formatEventDate(iso: string): string {
   return `${DAYS[date.getUTCDay()]}, ${d} ${MONTHS[mo - 1]} ${y}`
 }
 
-/** The gate guests are asked to use: the widest one people can enter by. */
-function entryGate(layout: Layout): LayoutElement | undefined {
-  const width = (g: LayoutElement) =>
-    g.width ?? (g.points.length > 1 ? Math.hypot(g.points[1].x - g.points[0].x, g.points[1].y - g.points[0].y) : 0)
-  return layout.elements
-    .filter((e) => e.kind === 'gate' && e.points.length > 0 && e.role !== 'exit')
-    .sort((a, b) => width(b) - width(a))[0]
-}
-
 /**
  * The message for guests. The written one (SafetyPlan.guestMessage) when there is one, otherwise a template:
  * event, start time, which gate, where to park and what to do when the lots are full. Numbers: only the time.
  */
-export function guestMessage(plan: EventPlan, layout: Layout, scenario: Scenario, safety?: SafetyPlan | null, dateText = ''): string {
+export function guestMessage(
+  plan: EventPlan,
+  layout: Layout,
+  scenario: Scenario,
+  safety?: SafetyPlan | null,
+  dateText = '',
+  metrics?: Metrics | null,
+): string {
   const written = clean(safety?.guestMessage)
   if (written) return written
 
   const lines = [`${scenario.name} at ${layout.name}${dateText ? `, ${dateText}` : ''}: it starts at ${eventStart(scenario)}.`]
-  const gate = entryGate(layout)
+  // The widest gate people can enter by, never the one the run flags for crush risk while another is left (B23).
+  const gate = guestGates(layout, metrics)[0]
   if (gate?.label) lines.push(`Please come in by ${the(gate.label)}.`)
   const lots = [...plan.parking].sort((a, b) => a.fillOrder - b.fillOrder)
   if (lots.length === 0) {

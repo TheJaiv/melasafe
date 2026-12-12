@@ -3,6 +3,7 @@ import type { EventPlan, Fix, LadderStep, Layout, Scenario, SimResult } from '..
 import * as sim from '../sim'
 import { startLadder } from '../sim'
 import { mockEventPlan } from './eventPlanFixture'
+import { forExitRun, isExitRun } from './firstScreens'
 
 type Build = (
   layout: Layout,
@@ -58,7 +59,9 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
   const safeLimitRange = limit && limit.result === result ? limit.range : undefined
   const plan = useMemo(() => {
     if (!result) return null
-    return build ? build(layout, scenario, result, { safeLimit, safeLimitRange, ladder, fix }) : { ...mockEventPlan(layout, scenario, result), safeLimit }
+    const made = build ? build(layout, scenario, result, { safeLimit, safeLimitRange, ladder, fix }) : { ...mockEventPlan(layout, scenario, result), safeLimit }
+    // Everyone leaves: no banners for people walking in, no "stop entry" duties (B23).
+    return isExitRun(scenario) ? forExitRun(made) : made
   }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix])
 
   return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null }

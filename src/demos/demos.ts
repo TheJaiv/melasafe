@@ -14,9 +14,13 @@ export interface Demo {
   /** One line on where the venue and the numbers come from. */
   source: string
   kind: 'real' | 'example' | 'generated'
+  /** Why the street map is hidden, for venues shown as a plan (B23). */
+  planNote?: string
   scenario: Scenario
   load: () => Promise<Layout>
 }
+
+const BACKTEST_NOTE = 'Rebuilt from public reports and drawn as a plan, so the street map is hidden.'
 
 /** A venue made by the generator (A11) from one invented event (C04). Same seed as `<eventId>-v1` in the training data. */
 function generated(
@@ -32,6 +36,7 @@ function generated(
     title,
     source: `Made-up layout from our training data (event ${eventId}, invented with Adaption). Shown as a plan, without the real map.`,
     kind: 'generated',
+    planNote: 'Plan view: this venue was made by our generator, so the real map is hidden.',
     scenario: { ...scenario, name: title, seed },
     load: async () => ({ ...generateVenue(params, seed), name: `${title} (generated)` }),
   }
@@ -48,6 +53,7 @@ export const DEMOS: Demo[] = [
       `${elphinstoneResults.asItHappened.minutesAtCrushRisk.join(' to ')} min; it says the bridge holds about ${elphinstoneResults.asItHappened.safeLimit} people leaving at once. ` +
       'Sources in docs/backtest.md. Shown as a plan.',
     kind: 'example',
+    planNote: BACKTEST_NOTE,
     scenario: elphinstoneMorning,
     load: async () => elphinstoneBridge,
   },
@@ -59,6 +65,7 @@ export const DEMOS: Demo[] = [
       `(${elphinstoneResults.withPrecautions.crushRuns} of ${elphinstoneResults.withPrecautions.runs} runs), worst on ${elphinstoneResults.withPrecautions.worst}; ` +
       `the bridge holds about ${elphinstoneResults.withPrecautions.safeLimit}. The model suggests the risk might have been lower, not gone. Shown as a plan.`,
     kind: 'example',
+    planNote: BACKTEST_NOTE,
     scenario: elphinstoneMorning,
     load: async () => elphinstoneWiderStairs,
   },
@@ -73,6 +80,7 @@ export const DEMOS: Demo[] = [
       `${elphinstoneResults.held.minutesAtCrushRisk.join(' to ')} min of crush risk in ${elphinstoneResults.held.crushRuns} of ${elphinstoneResults.held.runs} runs, and ` +
       `${Math.round(elphinstoneResults.held.allOffMin[0])} to ${Math.round(elphinstoneResults.held.allOffMin[1])} min to clear. The model suggests the risk might have been lower. Shown as a plan.`,
     kind: 'example',
+    planNote: BACKTEST_NOTE,
     scenario: elphinstoneHeldWider,
     load: async () => elphinstoneWiderStairs,
   },
@@ -81,6 +89,7 @@ export const DEMOS: Demo[] = [
     title: 'Shanti Vihar society, New Year evening (made-up)',
     source: 'A made-up housing society: 4 towers, an event lawn, 2 parking lots for 70 cars, and 120 cars coming. Shown as a plan, without the real map.',
     kind: 'example',
+    planNote: 'Plan view: this is a made-up venue, so the real map is hidden.',
     scenario: newYearEvening,
     load: async () => shantiVihar,
   },
@@ -107,6 +116,7 @@ export const DEMOS: Demo[] = [
     title: 'Example temple, evening aarti',
     source: 'Simple sample temple with one gate for entry and exit, and cars dropping people at the gate. Shown as a plan, without the real map.',
     kind: 'example',
+    planNote: 'Plan view: this is a simple sample temple, so the real map is hidden.',
     scenario: exampleEveningRush,
     load: async () => exampleTemple,
   },

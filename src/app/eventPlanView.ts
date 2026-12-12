@@ -13,14 +13,22 @@ export function crushWindow(timeline: PlanTimeItem[]): { atMin: number; untilMin
 
 const VERDICT = { safe: 'Safe for', tight: 'Tight for', unsafe: 'Not safe for' }
 
-/** Over what time the crowd comes: "arriving over 2 hours", or "leaving together" when everyone heads out. */
+/** Over what time the crowd comes: "arriving over 2 hours", "most arriving within 24 minutes" for a rush, or "leaving at once". */
 export function arrivalWindowText(scenario: Scenario): string {
-  if (scenario.mode === 'exit-all') return 'leaving together'
+  if (scenario.mode === 'exit-all') return 'leaving at once'
   const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
   if (minutes <= 0) return 'arriving together'
+  // A rush puts 60% of people in the middle fifth of the window (arrivalTimes in src/sim/crowd.ts).
+  if (scenario.mode === 'rush') return `most arriving within ${Math.max(1, Math.round(minutes * 0.2))} minutes`
   if (minutes < 90) return `arriving over ${Math.round(minutes)} minutes`
   const hours = Math.round((minutes / 60) * 2) / 2
   return `arriving over ${hours} hours`
+}
+
+/** The window after "people": " arriving over 2 hours", or ", most arriving within 24 minutes" for a rush. */
+export function afterPeople(scenario: Scenario): string {
+  const t = arrivalWindowText(scenario)
+  return t.startsWith('most') ? `, ${t}` : ` ${t}`
 }
 
 /** A limit never shows to the unit (DECISIONS 09:45): to the nearest 10 under 1,000, else the nearest 100. */
@@ -36,8 +44,8 @@ export function limitText(plan: EventPlan): string | null {
 /** "Not safe for 1,200 people arriving over 2 hours. This layout holds about 700 to 800 in the same time. Crush risk near the main gate, 7:40 to 8:10 PM."
  * The limit is A28's range for the same arrival pace, never "at once". */
 export function verdictLine(plan: EventPlan, scenario: Scenario, nearLabel: string, checking = true): string {
-  const parts = [`${VERDICT[plan.verdict]} ${n(plan.expectedPeople)} people ${arrivalWindowText(scenario)}.`]
-  const same = scenario.mode === 'exit-all' ? 'leaving together' : 'in the same time'
+  const parts = [`${VERDICT[plan.verdict]} ${n(plan.expectedPeople)} people${afterPeople(scenario)}.`]
+  const same = scenario.mode === 'exit-all' ? 'leaving at once' : 'in the same time'
   const limit = limitText(plan)
   if (limit) parts.push(`This layout holds about ${limit} ${same}.`)
   else if (checking) parts.push('Checking how many it holds…')

@@ -23,11 +23,17 @@ The third review's first 60 seconds: the page sells a parking and banner planner
 
 ## Done when
 
-- [ ] every demo card's map, plan, print pack and annexure read with no contradiction (list what you changed in Result)
-- [ ] `npm run check` passes
+- [x] every demo card's map, plan, print pack and annexure read with no contradiction (list what you changed in Result): checked in a fresh headless browser on Kashi, Elphinstone, Shanti Vihar, the example temple and Pushkar, no console errors
+- [x] `npm run check` passes (app tests 220/220; full check in the pre-push hook)
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Done (Shrey's lane B agent, Sat 12:55). New `src/app/firstScreens.ts` (+ test):
+- **Map note per demo** (`Demo.planNote`, `MapView note`): back-tests say "Rebuilt from public reports and drawn as a plan, so the street map is hidden"; only Shanti Vihar says made-up; the example temple and generated venues say what they are. /demos labels the back-tests "Back-test, rebuilt from public reports".
+- **Everyone-leaves runs and back-tests:** no guest message (print pack and `eventPlanTexts`), no arrival slots, no banners for people walking in, gate and hotspot duties say "keep the way out clear and moving; stop people stopping in the gateway" / "on landings and in doorways", and the crush item says "hold people back and let them out in batches" (`forExitRun` in `useEventPlan`).
+- **Guest gate:** never the gate nearest a crush-risk peak while another gate is left (`guestGates`, `flaggedGate`, also in `plan.ts`). Kashi now says "Please come in by the Ganga Dwar side gate". Also fixed "the ganga Dwar" capitals. Limit: a guest message written by /api/advise (lane C) is not changed.
+- **Mode labels:** "Steady arrivals", "Sudden rush", "Everyone leaves (at once)". A rush reads "6,700 people, most arriving within 24 minutes" (60% of a rush arrive in the middle fifth of the window, `arrivalTimes` in `src/sim/crowd.ts`), in the verdict, the plan details, the annexure (English and Hindi) and the /demos cards; back-tests say "leaving at once", never "arriving over 0 min". `src/app/Home.tsx`'s holds line changed to match.
