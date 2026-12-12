@@ -3,8 +3,8 @@
 - Lane: A (simulation); one small edit in a lane B file
 - Depends on: A14, A17, A28
 - Files: src/sim/barricades.ts (planPosts), src/sim/eventPlan.ts, tests, src/app/printText.ts (print the line on the card). `PlanPost.stopEntry` is already in src/shared/types.ts.
-- Owner:
-- Started:
+- Owner: Aditya (lane A, MacBook, main tree)
+- Started: Sat 12:39 IST
 
 ## Goal
 
