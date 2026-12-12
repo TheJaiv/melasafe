@@ -7,7 +7,7 @@ name: deploy-live
 
 on:
   schedule:
-    - cron: '7 * * * *'
+    - cron: '7 * * * *' # minute 7 UTC = about :37 past each hour IST
   workflow_dispatch:
 
 permissions:
