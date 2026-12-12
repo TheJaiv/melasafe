@@ -29,6 +29,8 @@ export interface AnnexureExtra {
   /** Only a change MelaSafe checked with a full run; `safer` is the Safer rule's verdict (fixCompare.ts). */
   tested?: { description: string; after: Metrics; safer: boolean }
   ambulance?: SimResult['ambulance']
+  /** The plan is the quick check's (/check, B39): too little is drawn to approve anything, or to say nothing is needed. */
+  quick?: boolean
 }
 
 /** The name of a road at an ambulance's starting node, or "" when it has none. */
@@ -198,7 +200,12 @@ const WORDS = {
     recLowers: (limit: string, d: string, b: number, a: number) =>
       `Approve up to ${limit}. A tested change, ${d.charAt(0).toLowerCase() + d.slice(1)}, cuts time at crush risk from ${n(b)} to ${n(a)} min in a full run, but does not remove it.`,
     recNone: (limit: string, claimed: string) => `No tested change makes ${claimed} safe. Approve up to ${limit}.`,
+    recUntested: (limit: string) => `No change was tested. Approve up to ${limit}.`,
+    recQuick:
+      'No recommendation: this was a quick check. It did not count the venue’s own walls, vehicles or stalls. Use the Full planner for a recommendation.',
+    notWorkedOut: 'Not worked out in the quick check.',
     recSafe: (claimed: string) => `Approve ${claimed} as planned, with these conditions:`,
+    recSafeAlone: (claimed: string) => `Approve ${claimed} as planned.`,
     recParking: (cap: number) => `Parking: no more than ${n(cap)} cars in the marked lots (2.13); the rest share cars, come by auto, or park away and walk.`,
     recPosts: (people: number, posts: number) => `Volunteers: ${n(people)} people at the ${n(posts)} posts in 4.5, in place before the busiest time.`,
     people: (v: number) => `${n(v)} people`,
@@ -277,7 +284,12 @@ const WORDS = {
     recLowers: (limit: string, d: string, b: number, a: number) =>
       `${limit} तक की अनुमति दें। एक जाँचा गया बदलाव (${d}) पूरे रन में जोखिम के मिनट ${n(b)} से ${n(a)} करता है, पर जोखिम खत्म नहीं करता।`,
     recNone: (limit: string, claimed: string) => `कोई जाँचा गया बदलाव ${claimed} को सुरक्षित नहीं बनाता। ${limit} तक की अनुमति दें।`,
+    recUntested: (limit: string) => `कोई बदलाव जाँचा नहीं गया। ${limit} तक की अनुमति दें।`,
+    recQuick:
+      'कोई सिफ़ारिश नहीं: यह एक त्वरित जाँच थी। इसमें स्थल की अपनी दीवारें, वाहन और स्टॉल नहीं गिने गए। सिफ़ारिश के लिए Full planner का उपयोग करें।',
+    notWorkedOut: 'त्वरित जाँच में नहीं निकाला गया।',
     recSafe: (claimed: string) => `इन शर्तों के साथ योजना के अनुसार ${claimed} की अनुमति दें:`,
+    recSafeAlone: (claimed: string) => `योजना के अनुसार ${claimed} की अनुमति दें।`,
     recParking: (cap: number) => `पार्किंग: चिह्नित जगहों (2.13) में ${n(cap)} से अधिक कारें नहीं; बाकी लोग कार साझा करें, ऑटो से आएँ, या दूर पार्क करके पैदल आएँ।`,
     recPosts: (people: number, posts: number) => `स्वयंसेवक: 4.5 की ${n(posts)} जगहों पर ${n(people)} लोग, सबसे व्यस्त समय से पहले।`,
     people: (v: number) => `${n(v)} लोगों`,
@@ -314,7 +326,7 @@ export function annexureText(
   const w = WORDS[language === 'hi' ? 'hi' : 'en']
   const at = (min: number) => clockAt(scenario.startClock, min)
   const hi = language === 'hi'
-  const raw = planLists(plan, layout, scenario)
+  const raw = planLists(plan, layout, scenario, extra.quick ? w.notWorkedOut : undefined)
   // B29: identical sign and barricade lines merged; in Hindi, the times read "से ... तक" (the plan's own words stay as written).
   const lists = {
     ...raw,
@@ -363,12 +375,13 @@ export function annexureText(
   // The crowd itself fits (no minute at crush risk and the claim is under the safe limit), even when the verdict is only "Tight"
   // for the parking (A33, Shanti Vihar): approve the claim with conditions, never "no tested change makes it safe".
   const fits = metrics.minutesAboveDanger < 1 && (plan.safeLimitRange?.low ?? plan.safeLimit ?? 0) >= plan.expectedPeople
-  if (limit) {
-    if (plan.verdict === 'safe' || fits) recommendation = [w.recSafe(claimed), ...conditions]
+  if (extra.quick) recommendation = [w.recQuick]
+  else if (limit) {
+    if (plan.verdict === 'safe' || fits) recommendation = [conditions.length ? w.recSafe(claimed) : w.recSafeAlone(claimed), ...conditions]
     else if (t?.safer && t.after.minutesAboveDanger < 1)
       recommendation = [w.recWithConditions(limit, claimed), w.recFix(t.description, before, t.after.minutesAboveDanger), ...conditions]
     else if (t?.safer) recommendation = [w.recLowers(limit, t.description, before, t.after.minutesAboveDanger)]
-    else recommendation = [w.recNone(limit, claimed)]
+    else recommendation = [t ? w.recNone(limit, claimed) : w.recUntested(limit)]
   }
 
   // D06: A25's ambulance, sent from the nearest main road at the busiest moment.

@@ -15,7 +15,7 @@ import { inputKey, useSimulation } from '../useSimulation'
 import { CrowdMap } from './CrowdMap'
 import { MakeSafer } from './MakeSafer'
 import { PlaceMap } from './PlaceMap'
-import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
+import { answerMessage, expertWouldReplace, headline, isRough, limitAssumes, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
 
 /** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run.
  * `buildings`: the map's buildings around a place of the person's own; null for the example, or if they did not load.
@@ -138,6 +138,7 @@ export function Answer({
                   </p>
                 )
               )}
+              {!example && card.limit && <p className="muted small">{limitAssumes(layout)}</p>}
               {card.risk && (
                 <p>
                   <strong>{card.risk.label}:</strong> {card.risk.text}
@@ -225,6 +226,7 @@ export function Answer({
                     safety={null}
                     metrics={result.metrics}
                     roadsFrom={example ? { demo: 'pushkar' } : 'tiles'}
+                    quick={example ? undefined : head}
                   />
                 </div>
               </details>

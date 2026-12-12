@@ -79,6 +79,7 @@ export function PrintPack({
   onOpenPlan,
   annexureExtra,
   backtest = false,
+  quick,
 }: {
   plan: EventPlan
   mock: boolean
@@ -107,6 +108,8 @@ export function PrintPack({
   annexureExtra?: AnnexureExtra
   /** A back-test demo (C16): a past disaster has no guests to invite, so no guest message and no WhatsApp share. */
   backtest?: boolean
+  /** The quick check's headline (/check, B39). Paper then uses it instead of "Safe for ...", and recommends nothing. */
+  quick?: string
 }) {
   const [date, setDate] = useState(initialDate)
   const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
@@ -123,6 +126,7 @@ export function PrintPack({
   const dateBox = useRef<HTMLInputElement>(null)
 
   const dateText = formatEventDate(date)
+  const extra: AnnexureExtra = { ...annexureExtra, ...(quick && { quick: true }) }
   const message = guestMessage(plan, layout, scenario, safety, dateText, metrics)
   const whenText = `${dateText || '____________'}, ${eventStart(scenario)}`
 
@@ -273,11 +277,12 @@ export function PrintPack({
                 mapImage={mapImage}
                 realMap={realMap}
                 mockLine={mock ? mockLine : ''}
+                quick={quick}
               />
             )}
             {view === 'annexure' && metrics && (
               <AnnexurePage
-                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, annexureExtra)}
+                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, extra)}
                 venue={venue}
                 when={whenText}
                 mockLine={mock ? mockLine : ''}
@@ -290,7 +295,7 @@ export function PrintPack({
             )}
             {view === 'letter' && metrics && (
               <PermissionLetterPage
-                text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, annexureExtra ?? {}, applicant)}
+                text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, extra, applicant)}
                 language={language}
                 mockLine={mock ? mockLine : ''}
               />
@@ -357,6 +362,7 @@ function PlanPage({
   mapImage,
   realMap,
   mockLine,
+  quick,
 }: {
   plan: EventPlan
   layout: Layout
@@ -366,8 +372,9 @@ function PlanPage({
   mapImage: string | null
   realMap: boolean
   mockLine: string
+  quick?: string
 }) {
-  const lists = planLists(plan, layout, scenario)
+  const lists = planLists(plan, layout, scenario, quick && 'Not worked out in the quick check.')
   const sections: [string, string[]][] = [
     ['Parking', lists.parking],
     ['Banners', lists.banners],
@@ -383,7 +390,7 @@ function PlanPage({
         <strong>Date and start time:</strong> {when}
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
-      <p className="pp-verdict">{verdictLine(plan, scenario, nearestLabel(layout, peakAt), false)}</p>
+      <p className="pp-verdict">{verdictLine(plan, scenario, nearestLabel(layout, peakAt), false, quick)}</p>
       {plan.limitBecause && <p className="pp-because">What sets the limit: {plan.limitBecause}</p>}
       {plan.crowdNote && <p className="pp-because">The crowd: {plan.crowdNote}</p>}
       {mapImage ? (

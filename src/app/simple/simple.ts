@@ -4,7 +4,8 @@ import type { ElementKind, EventPlan, FixResult, Layout, LayoutElement, Scenario
 import type { VerdictCard } from '../eventPlanView'
 import { addEntrance, entrancesOf } from '../entrances'
 import { isExample } from '../newPlace'
-import { withoutBuildings } from '../tileBuildings'
+import { DWELL_SEC } from '../../sim/crowd'
+import { area, withoutBuildings } from '../tileBuildings'
 
 /** One tap makes a square this wide where people go. */
 export const TARGET_SIZE_M = 20
@@ -152,6 +153,16 @@ export const onOpenGround = (limit: string | null, blocked = false, entered = fa
   limit && limit !== 'checking'
     ? `${limit}, ${entered ? 'by the entrances you marked, with no other walls counted' : blocked ? 'with no walls or gates counted' : 'on open ground'}`
     : limit
+
+/** The two assumptions the safe number rests on most, said under it (B39): how big the place is and how long people stay. */
+export function limitAssumes(layout: Layout): string {
+  const pts = destination(layout)?.points ?? []
+  const xs = pts.map((p) => p.x)
+  const ys = pts.map((p) => p.y)
+  const square = pts.length === 4 && Math.round(Math.max(...xs) - Math.min(...xs)) === TARGET_SIZE_M && Math.round(Math.max(...ys) - Math.min(...ys)) === TARGET_SIZE_M
+  const m2 = Math.round(area(pts) / 50) * 50
+  return `Assumes ${square ? `a ${TARGET_SIZE_M} × ${TARGET_SIZE_M} m spot` : `the marked place, about ${m2.toLocaleString('en-IN')} m², is all open inside,`} and that each person stays ${DWELL_SEC / 60} minutes.`
+}
 
 /** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
 export const NOTHING_FOUND = 'Add the real walls, gates and any queue in the Full planner, and check again before relying on this.'

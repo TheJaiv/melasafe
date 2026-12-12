@@ -8,7 +8,7 @@ import { cellCentre, lineCells, type Grid, type Places } from './grid'
 export const WALK_SPEED = 1.34 // m/s with nobody around
 export const MAX_PER_M2 = 8 // no more people fit in a square metre
 const SLOWEST = 0.05 // share of WALK_SPEED kept in a packed crowd
-const DWELL_SEC = 5 * 60 // time spent at the target
+export const DWELL_SEC = 5 * 60 // time spent at the target
 const SPAWN_SPREAD_M = 3 // visitors appear within this distance of a spawn point
 const SEES_TARGET_M = 30 // this close, people head for their own spot if they can see it
 const FAN_OUT = 0.8 // how far people stray from the shortest way: up to 0.32 rad, 18 degrees

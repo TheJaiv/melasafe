@@ -223,7 +223,8 @@ export function permissionLetterText(
     { title: w.titles.volunteers, lines: lines('4.5') },
     { title: w.titles.timeline, lines: lines('5.6') },
     { title: w.titles.ambulance, lines: lines('5.7') },
-    ...(recommendation?.lines ? [{ title: w.titles.recommendation, lines: recommendation.lines }] : []),
+    // The quick check recommends nothing (B39), and a letter asking for permission need not say so.
+    ...(recommendation?.lines && !extra.quick ? [{ title: w.titles.recommendation, lines: recommendation.lines }] : []),
     { title: w.titles.loudspeaker, lines: [speaker] },
     { title: w.titles.firstAid, lines: [typed(applicant.firstAid)] },
     { title: w.titles.fire, lines: [typed(applicant.fire)] },

@@ -150,9 +150,10 @@ export interface PlanLists {
 }
 
 /** The five lists of the printed plan, one short line each, numbered like the pins on the map. */
-export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario): PlanLists {
+export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, nothing = 'None needed.'): PlanLists {
   const at = (min: number) => clockAt(scenario.startClock, min)
-  const none = (lines: string[], text = 'None needed.') => (lines.length ? lines : [text])
+  // `nothing`: the quick check knows too little to say none is needed (B39).
+  const none = (lines: string[], text = nothing) => (lines.length ? lines : [text])
 
   const parking = plan.parking.map(
     (l, i) =>

@@ -50,7 +50,7 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 
 [Back to Plan. Print and share, then Permission annexure. Scroll to section 9, the recommendation, then 5.7, the ambulance, then the QR code at the top.]
 
-**Narration:** "So the annexure says it plainly: no tested change makes 6,700 safe; approve up to 1,600 to 1,700. It gives the ambulance time at the busiest moment, under the headings of NDMA's own plan template. And the QR code opens this exact plan, so the officer can change the crowd and run it again."
+**Narration:** "So the annexure says it plainly: approve up to 1,600 to 1,700; the change we tested lowers the risk, but does not remove it. It gives the ambulance time at the busiest moment, under the headings of NDMA's own plan template. And the QR code opens this exact plan, so the officer can change the crowd and run it again."
 
 ## 1:55 to 2:30: it works small too
 

@@ -50,8 +50,8 @@ export function CrowdMap({ layout, result, noBuildings }: { layout: Layout; resu
             y={-c.y - CELL_M}
             width={CELL_M}
             height={CELL_M}
-            fill={c.danger ? '#111' : c.busy ? '#e8a400' : '#8a8a82'}
-            fillOpacity={c.danger ? shade(c.danger, longest) : c.busy ? 0.45 : 0.25}
+            fill={c.danger ? '#d0021b' : c.busy ? '#e8a400' : '#8a8a82'}
+            fillOpacity={c.danger ? shade(c.danger, longest) : c.busy ? 0.45 : 0.14}
           />
         ))}
         {shown.map((e) =>

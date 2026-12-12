@@ -10,6 +10,7 @@ import {
   expertWouldReplace,
   headline,
   isRough,
+  limitAssumes,
   notCounted,
   onOpenGround,
   parseCount,
@@ -127,6 +128,12 @@ describe('honesty', () => {
     const [shapes] = notCounted(entered, simpleScenario(800, 1, '18:00'), true)
     expect(shapes).toMatch(/^Walls, barriers and stalls: none are drawn\. The place people go is walled, with the entrances marked\. Buildings from the map do block/)
     expect(onOpenGround('About 900 people', true, true)).toBe('About 900 people, by the entrances you marked, with no other walls counted')
+  })
+
+  it('says under the safe number what it assumes: the size of the place and how long people stay (B39)', () => {
+    expect(limitAssumes(drawn)).toBe('Assumes a 20 × 20 m spot and that each person stays 5 minutes.')
+    const building = withEdge(drawn, [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 40 }, { x: 0, y: 40 }])
+    expect(limitAssumes(building)).toBe('Assumes the marked place, about 2,400 m², is all open inside, and that each person stays 5 minutes.')
   })
 
   it('says beside the number that it was worked out on open ground', () => {

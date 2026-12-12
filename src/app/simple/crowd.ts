@@ -47,7 +47,7 @@ export function crowdCells(frames: Pick<Frame, 'tSec' | 'people' | 'peopleDensit
   return [...found.values()]
 }
 
-/** How dark a crush square is: the longest is black, a brief one still clearly there. */
+/** How strong the red of a crush square is: full for the longest, a brief one still clearly there. */
 export const shade = (minutes: number, longest: number) => Math.round((0.4 + 0.6 * (longest ? minutes / longest : 0)) * 100) / 100
 
 const MIN_SPAN_M = 80

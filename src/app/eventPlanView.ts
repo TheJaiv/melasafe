@@ -102,8 +102,10 @@ export function limitText(plan: EventPlan): string | null {
 
 /** "Not safe for 1,200 people arriving over 2 hours. This layout holds about 700 to 800 in the same time. Crush risk near the main gate, 7:40 to 8:10 PM."
  * The limit is A28's range for the same arrival pace, never "at once". */
-export function verdictLine(plan: EventPlan, scenario: Scenario, nearLabel: string, checking = true): string {
-  const parts = [`${VERDICT[plan.verdict]} ${n(plan.expectedPeople)} people${afterPeople(scenario)}.`]
+/** `headline`: the quick check's own words ("No crush risk found in this rough check"), so paper never says more than its screen (B39). */
+export function verdictLine(plan: EventPlan, scenario: Scenario, nearLabel: string, checking = true, headline?: string): string {
+  const who = `${n(plan.expectedPeople)} people${afterPeople(scenario)}.`
+  const parts = [headline ? `${headline}, for ${who}` : `${VERDICT[plan.verdict]} ${who}`]
   const same = scenario.mode === 'exit-all' ? 'leaving at once' : 'in the same time'
   const limit = limitText(plan)
   if (limit) parts.push(`This layout holds about ${limit} ${same}.`)

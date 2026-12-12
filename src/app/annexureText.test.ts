@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { verdictLine } from './eventPlanView'
 import { kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { EventPlan, Metrics } from '../shared/types'
@@ -85,10 +86,12 @@ describe('annexure conditions and ambulance (D06)', () => {
   const amb = (a: ReturnType<typeof annexureText>) => a.sections[4].items.find((i) => i.num === '5.7')!
   const ambulance = { fromNodeId: 'none', atMin: 51, minutes: 14, freeFlowMinutes: 4 }
 
-  it('with no tested change, says so and approves only up to the safe range', () => {
+  it('with no change tested, says that and approves only up to the safe range; "no tested change" only when one was (B39)', () => {
     const plan = { ...planFor(), verdict: 'unsafe' as const }
     const a = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'the sanctum', 'en', '', { ambulance })
-    expect(rec(a).lines).toEqual([`No tested change makes ${plan.expectedPeople.toLocaleString('en-IN')} people safe. Approve up to 1,600 to 1,700.`])
+    expect(rec(a).lines).toEqual(['No change was tested. Approve up to 1,600 to 1,700.'])
+    const failed = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'the sanctum', 'en', '', { tested: { description: 'Widen the main steps', after: metrics, safer: false } })
+    expect(rec(failed).lines).toEqual([`No tested change makes ${plan.expectedPeople.toLocaleString('en-IN')} people safe. Approve up to 1,600 to 1,700.`])
     expect(amb(a).lines![0]).toBe('An ambulance from the nearest main road to the venue at the busiest moment (5:51 AM): about 14 min; on a free road, 4 min.')
   })
 
@@ -126,8 +129,33 @@ describe('annexure conditions and ambulance (D06)', () => {
   it('prints in Hindi too', () => {
     const plan = { ...planFor(), verdict: 'unsafe' as const }
     const hi = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'x', 'hi', '', { ambulance })
-    expect(rec(hi).lines![0]).toContain('कोई जाँचा गया बदलाव')
+    expect(rec(hi).lines![0]).toContain('कोई बदलाव जाँचा नहीं गया')
     expect(amb(hi).lines![0]).toContain('लगभग 14 मिनट')
+  })
+})
+
+describe('the quick check approves nothing (B39)', () => {
+  const calm = { ...metrics, minutesAboveDanger: 0, peakDensity: 1.3 }
+  const safe = { ...planFor(), verdict: 'safe' as const, posts: [], barricades: [], parking: [], signs: [] }
+
+  it('no approval, no conditions and no "None needed", in either language, even for a run with no crush risk', () => {
+    for (const language of ['en', 'hi'] as const) {
+      const text = JSON.stringify(annexureText(safe, pushkarTemple, kartikPurnimaMorning, calm, 'x', language, '', { quick: true }))
+      expect(text).not.toMatch(/Approve |as planned|with these conditions|None needed|अनुमति दें|इन शर्तों के साथ/)
+      expect(text).toContain(language === 'en' ? 'No recommendation: this was a quick check.' : 'कोई सिफ़ारिश नहीं')
+    }
+    const volunteers = annexureText(safe, pushkarTemple, kartikPurnimaMorning, calm, 'x', 'en', '', { quick: true }).sections[3].items.find((i) => i.num === '4.5')!
+    expect(volunteers.lines).toEqual(['Not worked out in the quick check.'])
+  })
+
+  it('a full plan with nothing to ask for has no empty "with these conditions"', () => {
+    const a = annexureText(safe, pushkarTemple, kartikPurnimaMorning, calm, 'x', 'en')
+    expect(a.recommendation!.lines).toEqual([`Approve ${safe.expectedPeople.toLocaleString('en-IN')} people as planned.`])
+  })
+
+  it('the one-page plan uses the headline of the screen', () => {
+    expect(verdictLine(safe, kartikPurnimaMorning, 'x', false, 'No crush risk found in this rough check')).toMatch(/^No crush risk found in this rough check, for 6,700 people, most arriving/)
+    expect(verdictLine(safe, kartikPurnimaMorning, 'x', false)).toMatch(/^Safe for 6,700 people/)
   })
 })
 
@@ -135,7 +163,7 @@ describe('annexure on paper (B29)', () => {
   it('puts the recommendation at the top, the same item section 9 points to', () => {
     const plan = { ...planFor(), verdict: 'unsafe' as const }
     const a = annexureText(plan, pushkarTemple, kartikPurnimaMorning, metrics, 'x', 'en')
-    expect(a.recommendation?.lines?.[0]).toMatch(/^No tested change makes/)
+    expect(a.recommendation?.lines?.[0]).toMatch(/^No change was tested\. Approve up to/)
     expect(a.sections[8].items[0]).toBe(a.recommendation)
     expect(a.recSeeAbove).toMatch(/box under the title/)
   })
