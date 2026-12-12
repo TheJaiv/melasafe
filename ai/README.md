@@ -36,3 +36,16 @@ The safety plan uses `gemma-4-31b-it` (see board/DECISIONS.md).
 | Festival and place | | scenario name |
 
 In the 999 events: arrival sharp 627, spread 103, as stated 269; drop-off share 0.8 for 238, 0.6 for 606, 0.3 for 155; target throughput 40 for 399, 25 for 49, none for 551. The rates (40 and 25 people a minute) are assumptions for one line, not measured values. Each line of `batch_in.jsonl` keeps the `details` it was built from. `throughputPerMin` and `dropoffShare` take effect once the engine reads them (A21).
+
+## Preference pairs for training (C07a)
+
+`ai/build_pairs.py` turns the C05c batch into DPO pairs: for each training venue, chosen = the completion for the simulator's best fix, rejected = the same venue's other scored fixes, written the same way. A pair is kept only when the rejected fix scores at least 2% of the starting score worse. Prompts and chosen completions are the same text as `rows.jsonl`; held-out events give no pairs.
+
+| | Count |
+| --- | --- |
+| Training venues | 1,291 |
+| Pairs | 2,154 (195 too close to call, dropped) |
+| Chosen fix: widen-gate | 1,444 (67%) |
+| Pairs where widen-gate is the rejected one | 239 (these teach when not to widen) |
+
+Uploaded raw (no credits) as `melasafe-pairs-v1`; the dataset id is in `ai/data/train_job.json`.
