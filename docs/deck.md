@@ -54,12 +54,10 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 
 **Brahma Temple, Pushkar Mela, Kartik Purnima morning** (real roads within 1.5 km; the sanctum's 40 people a minute is our assumption). No crush is recorded at Pushkar; this is a planning example.
 
-- Claimed: **6,700 people arriving over 2 hours.** MelaSafe: the layout holds **about 1,600 to 1,700** in that time.
+- Claimed: **6,700 people, most arriving within 24 minutes.** MelaSafe: the layout holds **about 1,600 to 1,700** in the same time.
 - What sets it: at the peak about 168 people a minute reach the sanctum, which lets in 40 a minute.
-- Fixes, each checked with a full run:
-  - let people in over 4 hours in steady waves: crush risk from **about 99 minutes to 0**;
-  - hold people in a pen before the entrance and let in 130 every 5 minutes: **about 99 to 40 minutes** (the pen is sized, not simulated).
-- Then print the **permission annexure**, under NDMA's Appendix 3.2 headings.
+- Best practical fix, checked with a full run: hold people in a pen before the entrance and let in 130 every 5 minutes: crush risk from **about 99 to 40 minutes** (the pen is sized, not simulated). Better, not safe. (Letting people in over 4 hours reaches 0, but nobody can stagger arrivals on a bath day.)
+- The **permission annexure**, under NDMA's Appendix 3.2 headings: "No tested change makes 6,700 people safe. Approve up to 1,600 to 1,700." Plus the ambulance time at the busiest moment, and a **QR code that opens this plan** so the officer can change the crowd and run it again.
 
 ## 7. It works small too: a housing society
 

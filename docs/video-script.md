@@ -1,10 +1,11 @@
 # MelaSafe: 3-minute video script (draft)
 
-For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45). Narration is about 420 words, which fits 3 minutes at a calm pace. Screen directions are in brackets.
+For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45, and the video notes at 11:50 and 12:22). Narration is about 425 words, which fits 3 minutes at a calm pace. Screen directions are in brackets. Updated Sat 13:40 for B23, B24, D06 and A29.
 
 **Before recording:**
-- Open each demo once so its runs are cached; Fix it on Pushkar takes a minute or two on a laptop.
-- Check that the live site shows the latest build. Vercel has been rate-limiting deploys, so check the commit status first.
+- Open each demo once so its runs are cached; Fix it on Pushkar takes a minute or two on a laptop, and "If more come" a few more.
+- Check that the live site shows the latest build. It deploys from the `live` branch once an hour (about :37 past), so a commit on `main` can take up to an hour to show.
+- Re-check the numbers with `npx tsx scripts/demo-numbers.ts` if the engine changed after Sat 13:40.
 - Never call Pushkar a crush site: none is recorded there.
 
 ---
@@ -33,25 +34,29 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45)
 
 [Front page, "See an example plan". The Pushkar plan opens: the verdict in red at the top.]
 
-**Narration:** "Now a planning example: the Brahma Temple at the Pushkar Mela, on the real roads around it. The organiser expects 6,700 people over two hours. MelaSafe says this layout holds about 1,600 to 1,700 in that time, and says why: at the peak about 168 people a minute reach the sanctum, which lets in about 40 a minute. That rate is our assumption, and you can change it."
+**Narration:** "Now a planning example: the Brahma Temple at the Pushkar Mela, on the real roads around it. The organiser expects 6,700 people, most arriving within 24 minutes. MelaSafe says this layout holds about 1,600 to 1,700 in the same time, and says why: at the peak about 168 people a minute reach the sanctum, which lets in about 40 a minute. That rate is our assumption, and you can change it."
 
 [Open "How we got this" for two seconds, then close it.]
 
 **Narration:** "Every number opens to its arithmetic and its sources."
 
-[Make it safer. Show the fix list, then Check and compare on "Let people in over 4 hours". Side-by-side maps play together.]
+[Make it safer. Show the fix list, then Check and compare on "Hold people in a pen ... let in 130 every 5 minutes". Side-by-side maps play together. Do not lead with "Let people in over 4 hours": nobody can stagger arrivals on a bath day (DECISIONS 11:50).]
 
-**Narration:** "Make it safer tries changes and checks each one with a full run. Letting people in over four hours, in steady waves, takes the time at crush risk from about 99 minutes to none. Holding people in a pen and letting 130 in every five minutes brings it to about 40."
+**Narration:** "Make it safer tries changes and checks each one with a full run. Holding people in a pen and letting 130 in every five minutes cuts the time at crush risk from about 99 minutes to about 40. Better, not safe."
 
-[Back to Plan. Print and share, then Permission annexure. Show the printed pages scrolling.]
+[Back to Plan. Print and share, then Permission annexure. Scroll to section 9, the recommendation, then 5.7, the ambulance, then the QR code at the top.]
 
-**Narration:** "Then print the annexure for the permission, under the headings of NDMA's own plan template. What MelaSafe cannot know, like medical and fire cover, is left for the organiser to fill."
+**Narration:** "So the annexure says it plainly: no tested change makes 6,700 safe; approve up to 1,600 to 1,700. It gives the ambulance time at the busiest moment, under the headings of NDMA's own plan template. And the QR code opens this exact plan, so the officer can change the crowd and run it again."
 
 ## 1:55 to 2:30: it works small too
 
 [/demos, Shanti Vihar society. The plan opens: "Tight", with "82 cars find no parking".]
 
 **Narration:** "It works for a housing society too. 920 guests is fine for this lawn. The cars are the problem: 82 will not find a space, and Parking A is full by 7:20."
+
+[Show "If more come" under the verdict: no run reaches crush risk at 1, 1.5, 2 or 3 times the guests.]
+
+**Narration:** "And if three times as many turn up, the lawn still holds: no run reaches crush risk."
 
 [Print plan, then banners, then the WhatsApp message and the arrival slots with Copy message.]
 
