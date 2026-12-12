@@ -3,8 +3,8 @@
 - Lane: C, now (an exception to the freeze, DECISIONS 16:35); finish Sun 12:00 at the latest
 - Depends on: B22 (annexure), B24 (plan link and QR), D06 (conditions)
 - Files: src/app/PermissionLetter.tsx (new), src/app/permissionLetterText.ts (new), src/app/permissionLetter.css (new), src/app/permissionLetterText.test.ts (new), one button in the print and share section, docs/permission-letter.md (new)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent)
+- Started: Sat 16:50
 
 ## Goal
 
