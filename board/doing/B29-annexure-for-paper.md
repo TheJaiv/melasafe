@@ -3,8 +3,8 @@
 - Lane: B (app), Sunday before 12:00
 - Depends on: B22, B24, D06
 - Files: src/app/Annexure.tsx, src/app/annexureText.ts, src/app/annexure.css, src/app/planQr.ts
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows), at Shrey's request
+- Started: Sat 20:56
 
 ## Goal
 
