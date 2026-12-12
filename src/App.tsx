@@ -24,21 +24,27 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { useEventPlan } from './app/useEventPlan'
+import { useTrafficPlan } from './app/useTrafficPlan'
+import { TrafficLayer } from './app/TrafficLayer'
+import { TrafficPanel } from './app/TrafficPanel'
+import { SlotsPanel } from './app/SlotsPanel'
+import { arrivalSlots, trafficAdvisory } from './app/trafficText'
 import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
-import type { Language, Layout, Scenario, Vec2 } from './shared/types'
+import type { ArrivalSlot, Language, Layout, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 import { ValidationPage } from './validation/ValidationPage'
 
-type PlanView = 'plan' | 'crowd' | 'safer'
+type PlanView = 'plan' | 'crowd' | 'safer' | 'traffic'
 const PLAN_VIEWS: { id: PlanView; label: string }[] = [
   { id: 'plan', label: 'Plan' },
   { id: 'crowd', label: 'See the crowd' },
   { id: 'safer', label: 'Make it safer' },
+  { id: 'traffic', label: 'Traffic' },
 ]
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
@@ -95,6 +101,16 @@ function Main() {
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
   const event = useEventPlan(layout, scenario, base, tested?.fix)
   const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
+  const traffic = useTrafficPlan(layout, scenario, base, step === 'plan' && view === 'traffic')
+  const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
+  // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
+  const checkedFix =
+    fixit.search.status === 'done' && fixit.check?.status === 'done' ? fixit.search.fixes[fixit.check.index] : undefined
+  const staggerScenario =
+    checkedFix && (checkedFix.fix.kind as string) === 'stagger-arrivals'
+      ? (checkedFix as { scenario?: Scenario }).scenario
+      : undefined
+  const slots: ArrivalSlot[] = staggerScenario ? arrivalSlots(layout, staggerScenario) : []
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     fixit.reset()
@@ -160,13 +176,17 @@ function Main() {
             <EditorLayer editor={editor} active={step === 'place'} />
             <MapGrab />
             <SpawnTags layout={layout} />
-            <MapLegend
-              layout={layout}
-              running={sim.state.status === 'done' && onPlan && view !== 'plan'}
-              plan={onPlan && view === 'plan' && !!event.plan}
-            />
-            {sim.state.status === 'done' && onPlan && view !== 'plan' && <Playback result={sim.state.result} layout={layout} />}
+            {/* Traffic has its own key in the panel; the layout key would cover the roads. */}
+            {!(onPlan && view === 'traffic') && (
+              <MapLegend
+                layout={layout}
+                running={sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer')}
+                plan={onPlan && view === 'plan' && !!event.plan}
+              />
+            )}
+            {sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer') && <Playback result={sim.state.result} layout={layout} />}
             {onPlan && view === 'plan' && event.plan && <EventPlanLayer plan={event.plan} layout={layout} />}
+            {onPlan && view === 'traffic' && traffic.plan && <TrafficLayer plan={traffic.plan} layout={layout} />}
             {onPlan && view === 'plan' && <MapFocus to={focus} layout={layout} />}
             {onPlan && view === 'plan' && !event.plan && plan.state.status === 'done' && (
               <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />
@@ -240,6 +260,22 @@ function Main() {
                 }}
               />
             )}
+            {view === 'safer' && staggerScenario && (
+              <SlotsPanel slots={slots} layout={layout} scenario={staggerScenario} messages={safety?.slotMessages} />
+            )}
+            {view === 'traffic' && !base && runPanel}
+            {view === 'traffic' && base && (
+              <TrafficPanel
+                plan={traffic.plan}
+                mock={traffic.mock}
+                searching={traffic.searching}
+                failed={traffic.failed}
+                layout={layout}
+                scenario={scenario}
+                result={base}
+                aiAdvisory={safety?.trafficAdvisory}
+              />
+            )}
             {view === 'plan' && !base && runPanel}
             {view === 'plan' && base && (
               <>
@@ -266,7 +302,16 @@ function Main() {
                     scenario={scenario}
                     peakAt={base.metrics.peakDensityAt}
                     realMap={!planView}
-                    safety={plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null}
+                    safety={safety}
+                    traffic={
+                      traffic.plan
+                        ? {
+                            plan: traffic.plan,
+                            mock: traffic.mock,
+                            text: safety?.trafficAdvisory || trafficAdvisory(traffic.plan, layout, scenario),
+                          }
+                        : undefined
+                    }
                   />
                 )}
                 {event.plan && <h3 className="plan-section">Safety plan text</h3>}
@@ -284,6 +329,8 @@ function Main() {
                       {
                         ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
                         ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
+                        ...(traffic.plan && !traffic.mock ? { trafficPlan: traffic.plan } : {}),
+                        ...(slots.length ? { slots } : {}),
                       },
                       planKey,
                     )

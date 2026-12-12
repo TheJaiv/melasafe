@@ -1,0 +1,21 @@
+/* Traffic plan and arrival slots (B21). Road traffic colours only, from TRAFFIC_STYLE. */
+.traffic-headline { margin: 8px 0; padding-left: 10px; border-left: 4px solid #1a1a1a; font-weight: 600; }
+.traffic-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 10px; }
+.traffic-table th, .traffic-table td { text-align: left; padding: 3px 4px; border-bottom: 1px solid #e2e2dc; vertical-align: top; }
+.traffic-table th { font-weight: 600; color: #444; }
+.traffic-key { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 2px; font-size: 13px; }
+.traffic-key .swatch { display: inline-block; width: 26px; height: 0; vertical-align: 4px; margin-right: 6px; }
+.traffic-list { margin: 0 0 8px; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }
+.traffic-advisory { white-space: pre-wrap; margin: 0 0 8px; }
+.traffic-actions a.btn { display: inline-block; text-decoration: none; }
+.slots { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 8px; }
+.slot { border: 1px solid #e2e2dc; border-radius: 4px; padding: 8px; background: #fff; }
+.slot-head { margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+.slot-text { margin: 0 0 6px; font-size: 13px; }
+
+@page traffic { size: A4 portrait; margin: 12mm; }
+@media print {
+  .pp-traffic { page: traffic; }
+  .print-root .pp-traffic-text { font-size: 13pt; line-height: 1.4; margin: 3mm 0; }
+  .pp-traffic .pp-list { margin-bottom: 2mm; font-size: 10pt; }
+}

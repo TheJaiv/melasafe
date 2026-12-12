@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import type { EventPlan, Layout, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
+import type { EventPlan, Layout, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
 import { nearestLabel, verdictLine } from './eventPlanView'
 import { useMap } from './MapView'
 import { captureMapImage } from './printMap'
@@ -18,8 +18,9 @@ import {
   type BannerPage,
 } from './printText'
 import './printPack.css'
+import { TrafficAdvisoryPage } from './TrafficPanel'
 
-type View = 'plan' | 'banners' | 'cards'
+type View = 'plan' | 'banners' | 'cards' | 'traffic'
 
 // The main map, for the picture on the printed plan. MapGrab sits inside <MapView> and registers it.
 let mainMap: MapLibreMap | null = null
@@ -63,6 +64,7 @@ export function PrintPack({
   peakAt,
   safety,
   realMap,
+  traffic,
 }: {
   plan: EventPlan
   mock: boolean
@@ -75,6 +77,8 @@ export function PrintPack({
   safety: SafetyPlan | null
   /** The real map is showing (not the plain plan view), so the picture carries the map credit. */
   realMap: boolean
+  /** The traffic plan for this run and its advisory text (B21), for the "Traffic advisory" page. */
+  traffic?: { plan: TrafficPlan; mock: boolean; text: string }
 }) {
   const [date, setDate] = useState('')
   const [view, setView] = useState<View | null>(null)
@@ -157,6 +161,9 @@ export function PrintPack({
         <button type="button" className="btn" disabled={plan.posts.length === 0} onClick={() => print('cards')}>
           Volunteer cards
         </button>
+        <button type="button" className="btn" disabled={!traffic} onClick={() => print('traffic')}>
+          Traffic advisory
+        </button>
       </div>
       {checking && <p className="muted small">The one-page plan prints when the check of how many people it holds is done.</p>}
       {!safety && (
@@ -191,6 +198,9 @@ export function PrintPack({
                 realMap={realMap}
                 mockLine={mock ? mockLine : ''}
               />
+            )}
+            {view === 'traffic' && traffic && (
+              <TrafficAdvisoryPage text={traffic.text} plan={traffic.plan} layout={layout} scenario={scenario} mock={traffic.mock} />
             )}
             {view === 'banners' &&
               bannerPages(plan, layout, safety).map((b) => (
