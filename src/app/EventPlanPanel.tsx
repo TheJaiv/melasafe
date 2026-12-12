@@ -1,5 +1,5 @@
 import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
-import { afterPeople, limitText, nearestLabel, verdictLine } from './eventPlanView'
+import { afterPeople, limitText, nearestLabel, nextActions, verdictCard } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
@@ -22,7 +22,7 @@ export function EventPlanPanel({
   peakAt,
   metrics,
   onFocus,
-  onSeeCrowd,
+  onMakeSafer,
   onEditAssumptions,
 }: {
   plan: EventPlan
@@ -34,10 +34,12 @@ export function EventPlanPanel({
   /** The run's numbers, for "How we got this" (B19). */
   metrics: Metrics
   onFocus: (p: Vec2) => void
-  onSeeCrowd: () => void
+  onMakeSafer: () => void
   onEditAssumptions: () => void
 }) {
   const assumed = assumptions(layout, scenario)
+  const card = verdictCard(plan, scenario, nearestLabel(layout, peakAt), checking)
+  const actions = nextActions(plan, scenario)
   const at = (min: number) => clockAt(scenario.startClock, min)
   const item = (key: string, p: Vec2 | undefined, label: string, body: string) => (
     <li key={key}>
@@ -55,10 +57,63 @@ export function EventPlanPanel({
           rough.
         </p>
       )}
-      <p className={`plan-verdict verdict-${plan.verdict === 'safe' ? 'safer' : plan.verdict === 'tight' ? 'small' : 'worse'}`}>
-        {verdictLine(plan, scenario, nearestLabel(layout, peakAt), checking)}
-      </p>
-      {plan.limitBecause && <p className="plan-because">What sets the limit: {plan.limitBecause}</p>}
+      <div className={`verdict-card verdict-${plan.verdict === 'safe' ? 'safer' : plan.verdict === 'tight' ? 'small' : 'worse'}`}>
+        <p className="verdict-head">
+          <strong className="verdict-word">{card.word}</strong> {card.crowd}
+        </p>
+        <dl>
+          {card.limit && (
+            <>
+              <dt>Holds safely</dt>
+              <dd aria-live="polite">
+                {card.limit === 'checking' ? (
+                  <>
+                    Working it out…
+                    <span className="progress progress-busy" role="progressbar" aria-label="Working out the safe limit">
+                      <span className="progress-bar" />
+                    </span>
+                  </>
+                ) : (
+                  <strong>{card.limit}</strong>
+                )}
+              </dd>
+            </>
+          )}
+          {card.risk && (
+            <>
+              <dt>{card.risk.label}</dt>
+              <dd>{card.risk.text}</dd>
+            </>
+          )}
+          {card.cause && (
+            <>
+              <dt>Main cause</dt>
+              <dd>{card.cause}</dd>
+            </>
+          )}
+        </dl>
+        {card.parking && <p className="small">{card.parking}</p>}
+      </div>
+      {actions.length > 0 && (
+        <>
+          <h3>What to do now</h3>
+          <ol className="plan-actions">
+            {actions.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div className="row">
+        {plan.verdict !== 'safe' && (
+          <button type="button" className="btn btn-main" onClick={onMakeSafer}>
+            Make it safer
+          </button>
+        )}
+        <a className="btn btn-link" href="#print-share">
+          Print and share
+        </a>
+      </div>
       <HowWeKnow
         lines={[
           ...(plan.limitBecause ? [`What sets the limit: ${plan.limitBecause}`] : []),
@@ -75,9 +130,6 @@ export function EventPlanPanel({
         onEditAssumptions={onEditAssumptions}
       />
       <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} />
-      <button type="button" className="btn" onClick={onSeeCrowd}>
-        See the crowd
-      </button>
 
       <h3>Parking</h3>
       {plan.parking.length === 0 ? (

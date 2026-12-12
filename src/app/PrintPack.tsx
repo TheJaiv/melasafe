@@ -170,7 +170,9 @@ export function PrintPack({
 
   return (
     <div className="print-pack-ui">
-      <h3 className="plan-section">Print and share</h3>
+      <h3 className="plan-section" id="print-share">
+        Print and share
+      </h3>
       {mock && <p className="muted small">This is a mock plan, so every printed page says so.</p>}
       <label className="pp-date small">
         Event date, printed on the plan and in the message

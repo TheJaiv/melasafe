@@ -16,7 +16,7 @@ export function Shell({
 }) {
   const info = STEPS.find((s) => s.id === step)!
   return (
-    <div className="app">
+    <div className={`app step-${step}`}>
       <aside className="side">
         <header className="side-head">
           <h1>

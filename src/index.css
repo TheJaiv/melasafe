@@ -226,3 +226,36 @@ button { font: inherit; color: inherit; }
 @media (max-width: 720px) {
   .map-area > .map-note, .map-note { top: 52px; }
 }
+
+/* Verdict card and next actions (B25) */
+.verdict-card { border: 1px solid #e2e2dc; border-left: 6px solid #999; border-radius: 4px; padding: 10px 12px; margin: 0 0 12px; }
+.verdict-card.verdict-safer { border-left-color: #2e8540; }
+.verdict-card.verdict-small { border-left-color: #e8a400; }
+.verdict-card.verdict-worse { border-left-color: #d0021b; }
+.panel .verdict-head { margin: 0 0 8px; }
+.verdict-word { display: block; font-size: 24px; line-height: 1.2; }
+.verdict-card dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; align-items: baseline; }
+.verdict-card dt { font-size: 13px; color: #555; }
+.verdict-card dd { margin: 0; font-size: 15px; }
+.panel .verdict-card > p.small { margin: 8px 0 0; }
+.verdict-card .progress { display: block; margin: 4px 0 0; }
+.progress-busy .progress-bar { display: block; width: 35%; animation: busy 1.4s ease-in-out infinite alternate; }
+@keyframes busy { from { margin-left: 0; } to { margin-left: 65%; } }
+@media (prefers-reduced-motion: reduce) { .progress-busy .progress-bar { animation: none; width: 100%; opacity: 0.4; } }
+.plan-actions { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; }
+a.btn-link { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+
+/* The step tabs already say where you are; on the plan step the space goes to the verdict (B25). */
+.app.step-plan .panel > h2 + p { display: none; }
+
+/* Phones: the verdict must be on the first screen of the plan step (B25). */
+@media (max-width: 720px) {
+  .side-head { padding: 10px 16px 4px; }
+  .side-head p { display: none; }
+  .steps { flex-wrap: nowrap; justify-content: space-between; padding: 6px 8px; }
+  .step { padding: 8px 6px; font-size: 14px; white-space: nowrap; }
+  .step .icon { display: none; }
+  .app.step-plan .map-area:not(:has(> .compare)) { height: 30vh; }
+  .app.step-plan .panel > h2 { display: none; }
+  .tool, .btn { min-height: 44px; }
+}

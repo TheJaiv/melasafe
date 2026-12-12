@@ -7,7 +7,7 @@ export const HINTS_KEY = 'melasafe.hints.v1'
 export const HINTS: Record<StepId, string> = {
   place: 'Search for your place. Then draw where people go and where they come from.',
   event: 'Pick a preset, then change the numbers if you know them.',
-  plan: 'Press Run to get your plan. Tap an item to see it on the map.',
+  plan: 'Tap an item to see it on the map.',
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>

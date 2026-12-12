@@ -353,7 +353,7 @@ function Main() {
                     metrics={base.metrics}
                     onEditAssumptions={() => setStep('event')}
                     onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
-                    onSeeCrowd={() => setView('crowd')}
+                    onMakeSafer={() => setView('safer')}
                   />
                 )}
                 {event.plan && base && (
