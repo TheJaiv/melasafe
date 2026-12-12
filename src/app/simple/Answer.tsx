@@ -58,10 +58,10 @@ export function Answer({
 
   const skipped = notCounted(layout, scenario, blocked)
   const onPaper = printNote(skipped, changes)
-  // The printed plan carries the same warning (see simple.css); PrintPack itself is unchanged.
+  // The printed plan carries the same warning (see simple.css).
   useEffect(() => {
     if (!onPaper) return
-    document.body.dataset.checkNote = ''
+    document.body.dataset.checkNote = onPaper // PrintPack reads it, to leave room for it on the page
     document.body.style.setProperty('--check-note', JSON.stringify(onPaper))
     return () => {
       delete document.body.dataset.checkNote

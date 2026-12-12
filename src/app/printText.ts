@@ -204,7 +204,7 @@ export function mapHeightMm(lists: PlanLists, verdict = '', notes: string[] = []
     .flat()
     .reduce((sum, line) => sum + rows(line, 55), 0)
   const listsMm = (lines * 4 + 5 * 6.5) / 2
-  const headMm = 35 + rows(verdict, 84) * 5.7 + notes.reduce((sum, note) => sum + rows(note, 100) * 4.8 + 2, 0)
+  const headMm = 35 + rows(verdict, 90) * 5.7 + notes.reduce((sum, note) => sum + rows(note, 100) * 4.8 + 2, 0)
   return Math.round(Math.max(45, Math.min(185, 277 - headMm - listsMm - 5)))
 }
 

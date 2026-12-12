@@ -378,7 +378,9 @@ function PlanPage({
   const verdict = verdictLine(plan, scenario, nearestLabel(layout, peakAt), false, quick)
   const limit = plan.limitBecause && `What sets the limit: ${plan.limitBecause}`
   const crowd = plan.crowdNote && `The crowd: ${plan.crowdNote}`
-  const mapMm = mapHeightMm(lists, verdict, [mockLine, limit, crowd].filter((t): t is string => !!t))
+  // /check prints what it did not count above the verdict, through CSS (simple.css, `data-check-note`): it takes room too.
+  const checkNote = document.body.dataset.checkNote
+  const mapMm = mapHeightMm(lists, verdict, [mockLine, checkNote, limit, crowd].filter((t): t is string => !!t))
   const sections: [string, string[]][] = [
     ['Parking', lists.parking],
     ['Banners', lists.banners],
