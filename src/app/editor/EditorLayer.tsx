@@ -1,3 +1,4 @@
+import type { FeatureCollection } from 'geojson'
 import type { MapLayerMouseEvent, MapLayerTouchEvent, Map as MapLibreMap } from 'maplibre-gl'
 import { useEffect, useRef } from 'react'
 import { toLocal } from '../../shared/geo'
@@ -13,7 +14,7 @@ const TAP_PX = 14 // how close a tap must be to pick an element
 type SetData = { setData(d: unknown): void }
 
 export function addLayers(map: MapLibreMap) {
-  const empty = { type: 'FeatureCollection', features: [] } as const
+  const empty: FeatureCollection = { type: 'FeatureCollection', features: [] }
   map.addSource(LAYOUT_SRC, { type: 'geojson', data: empty })
   map.addSource(DRAFT_SRC, { type: 'geojson', data: empty })
   const isPoly = ['==', ['geometry-type'], 'Polygon'] as const

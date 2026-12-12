@@ -24,6 +24,7 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { useEventPlan } from './app/useEventPlan'
+import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
@@ -66,6 +67,7 @@ function Main() {
   const editor = useEditor()
   const { layout } = editor
   const planImage = usePlanOverlay(editor)
+  const tileRoads = useTileRoads(editor)
   const [scenario, setScenario] = useState<Scenario>(loadScenario)
   const sim = useSimulation()
   const fixit = useFixIt()
@@ -181,8 +183,10 @@ function Main() {
                 onPick={(p) => {
                   setPlanView(false)
                   editor.setOrigin({ lat: p.lat, lng: p.lng })
+                  void tileRoads.load({ lat: p.lat, lng: p.lng })
                 }}
               />
+              {tileRoadsLine(tileRoads.state) && <p className="muted small">{tileRoadsLine(tileRoads.state)}</p>}
               <h3 className="plan-section">Draw the place</h3>
               <EditorPanel editor={editor} />
               <PlanOverlayPanel overlay={planImage} editor={editor} />
