@@ -3,8 +3,8 @@
 - Lane: A (simulation), next after A33 and before A35. An exception to the freeze (DECISIONS 17:05).
 - Depends on: nothing
 - Files: src/sim/crowd.ts, src/sim/field.ts (a weighted field), src/sim/engine.ts, src/shared/types.ts (one optional Scenario field), src/app/scenario.ts (the app's default), tests
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, running lane A too)
+- Started: Sat 19:33
 
 ## Goal
 
