@@ -23,9 +23,9 @@ The reviewer: "The quick check prints approvals it has not earned." Trust is the
 
 ## Done when
 
-- [ ] a quick check of a hostel prints an annexure with no approval anywhere
-- [ ] items 1 to 7 are live, checked at 375 px and 1366 px
-- [ ] `npm run check` passes
+- [x] a quick check of a hostel prints an annexure with no approval anywhere
+- [x] items 1 to 7 are live, checked at 375 px and 1366 px
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -39,3 +39,7 @@ The reviewer: "The quick check prints approvals it has not earned." Trust is the
 - One loophole left on purpose: "Open in Full planner" carries the quick drawing over, and there the annexure can approve again, because the Full planner asks for walls and parking.
 
 ## Result
+
+All ten items are done and on the live site since Sun 01:22 (`831a452`), checked there at Satish Dhawan hostel and on the Pushkar plan at 375 px, and at 1366 px on the dev server and on the live example. 596 tests pass. Printed pages were measured on the dev server, not on paper.
+
+Found while checking, not fixed here: on a "Not safe" answer the cause line can start with "Nothing is short here" (hostel, 5,000 people, one 3 m entrance). `limitBecause` in `src/sim/eventPlan.ts` compares the entrance with the people arriving only, and leaves out those coming back out through it.
