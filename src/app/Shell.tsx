@@ -24,7 +24,7 @@ export function Shell({
               MelaSafe
             </a>
           </h1>
-          <p className="muted">Plan where your crowd parks, walks and queues, before the day.</p>
+          <p className="muted">Check the crowd before you sign the permission.</p>
         </header>
         <Steps current={step} onChange={onStep} />
         <section className="panel">
