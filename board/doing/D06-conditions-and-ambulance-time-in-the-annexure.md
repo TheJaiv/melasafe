@@ -3,8 +3,8 @@
 - Lane: D. If no lane D agent claims it by Sat 13:00, lane B takes it after B24.
 - Depends on: B22, A23, A25; A29 when it lands
 - Files: src/app/annexureText.ts, src/app/annexureText.test.ts, src/app/Annexure.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent; no lane D claim by 13:00, as the card says)
+- Started: Sat 13:05
 
 ## Goal
 
