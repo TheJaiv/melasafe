@@ -16,8 +16,8 @@ Train our own small advisor model with Adaption AutoScientist.
 
 ## Done when
 
-- [ ] run id and best_win_rate in DECISIONS.md
-- [ ] checkpoint downloaded
+- [x] run id and best_win_rate in DECISIONS.md
+- [x] checkpoint downloaded
 
 ## Handoff
 
@@ -32,5 +32,8 @@ Train our own small advisor model with Adaption AutoScientist.
 - Sat 09:32: Jaiv approved the launch (09:30, no price shown, since `autoscientist.create` has no estimate). DPO on C07a's pairs was refused before anything ran: "Alignment (DPO) AutoScientist requires at least 12,000 preference rows. Current effective size is 2,154." Nothing was billed. Going with SFT, the DECISIONS 00:10 fallback: instruction training of Qwen/Qwen3.5-4B on C06's restyled English and Hindi rows once C06's download has checked every fix is unchanged (`ai/train.py --upload`, then `--launch`). Gotcha: after a raw upload the platform renames the columns to `original_prompt` / `original_completion` (and keeps `chosen` / `rejected`); a column_mapping with the old names is rejected.
 - DPO later would need about 12,000 simulator pairs: the batch keeps only the best 3 fix kinds per venue, so it would mean a new batch that saves every candidate's score (about 4 h on this Mac), then DPO starting from the SFT checkpoint (`warm_start`). Not started; for Jaiv to decide.
 - Sat 10:05: launched. C06's checked rows (`ai/data/adapted.jsonl`, 2,582 rows, English and Hindi) uploaded raw as `1699e913-8b80-4717-a97c-c9797e457e18`; AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b`: instruction (SFT) training of Qwen/Qwen3.5-4B, up to 3 iterations, target win rate 0.7. `ai/train.py --wait` polls every 5 min on Jaiv's MacBook and writes the status into `ai/data/train_job.json`. If this session stops: `ai/.venv/bin/python ai/train.py` shows the status; when it succeeds, `--download` (checkpoint is git-ignored), then write run id and best_win_rate in DECISIONS and tick the boxes.
+- Sat 11:22: succeeded at 11:21 after 3 iterations; best win rate 0.4975 (target 0.7). Best settings: LoRA r 32, alpha 64, 4 epochs, lr 2e-4, on q/k/v/o and the MLP projections of the language model. Checkpoint downloaded (Jaiv approved): `ai/data/checkpoint/588c2dca-...tar.gz`, 161 MB, a PEFT LoRA adapter for Qwen3.5-4B (git-ignored). C08 runs it on this Mac with mlx-lm (`ai/answer_local.py --peft`).
 
 ## Result
+
+Done Sat 11:22. AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b`, Qwen/Qwen3.5-4B, SFT on 2,582 simulator-checked rows (English and Hindi); best win rate 0.4975 against the untrained model (target 0.7, not reached). Adapter downloaded; the fix success rate is C08's.
