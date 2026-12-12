@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { DrawingWarnings } from './app/DrawingWarnings'
 import { EditorPanel } from './app/editor/EditorPanel'
@@ -27,7 +27,8 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
-import { fetchTileRoads, withRoads } from './app/tileRoads'
+import { fetchTileMap, withRoads } from './app/tileRoads'
+import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
@@ -67,6 +68,8 @@ const PLAN_VIEWS = (
 const SCENARIO_KEY = 'melasafe.scenario.v1'
 const PLAN_VIEW_KEY = 'melasafe.planView.v1'
 const ROADS_FROM_KEY = 'melasafe.roadsFrom.v1'
+/** "Buildings on the map block walking" (B30): on unless switched off. */
+const BUILDINGS_KEY = 'melasafe.buildings.v1'
 
 /** Where this layout's roads came from, for the plan link (B24): a demo's own roads, or the map tiles. */
 function loadRoadsFrom(): RoadsFrom {
@@ -124,7 +127,42 @@ function Main() {
     }
   })
 
-  const baseKey = inputKey(layout, scenario)
+  // B30: on a place picked on the map, the map's buildings block walking. They are merged into the layout the
+  // simulation runs on (every run: the plan, Make it safer, the safe limit, If more come, the barricade check);
+  // the editor, the print pack and the plan link keep the user's own layout. Demos keep their drawn layouts.
+  const [buildingsOn, setBuildingsOn] = useState(() => {
+    try {
+      return localStorage.getItem(BUILDINGS_KEY) !== '0'
+    } catch {
+      return true
+    }
+  })
+  const tb = tileRoads.buildings
+  const mapBuildings =
+    // The built-in example (Pushkar) is a demo too, even before it is opened from a demo card.
+    roadsFrom === 'tiles' && !isExample(layout) && tb && tb.origin.lat === layout.origin.lat && tb.origin.lng === layout.origin.lng ? tb.buildings : null
+  const simFor = (l: Layout, found = mapBuildings) => (buildingsOn && found ? withBuildings(withoutBuildings(l), found) : withoutBuildings(l))
+  const simLayout = useMemo(() => simFor(layout), [layout, mapBuildings, buildingsOn])
+  const blocked = useMemo(() => (mapBuildings ? withBuildings(layout, mapBuildings).elements.filter(isMapBuilding).length : 0), [layout, mapBuildings])
+  useEffect(() => {
+    try {
+      localStorage.setItem(BUILDINGS_KEY, buildingsOn ? '1' : '0')
+    } catch {
+      // storage blocked: fine
+    }
+  }, [buildingsOn])
+  // A saved place from the map (after a reload): read its buildings again, as plan links do.
+  useEffect(() => {
+    if (roadsFrom !== 'tiles' || isExample(layout) || tb || !layout.roads.segments.length) return
+    const origin = layout.origin
+    const ctrl = new AbortController()
+    void fetchTileMap(origin, undefined, ctrl.signal)
+      .then((m) => tileRoads.setBuildings({ origin, buildings: m.buildings }))
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [roadsFrom, tb, layout.origin.lat, layout.origin.lng])
+
+  const baseKey = inputKey(simLayout, scenario)
   const base = sim.state.status === 'done' && sim.state.inputKey === baseKey ? sim.state.result : null
   // A fix that was checked in full in the Fix it step goes into the plan too.
   const tested =
@@ -132,9 +170,9 @@ function Main() {
       ? { fix: fixit.search.fixes[fixit.check.index].fix, after: fixit.check.result.metrics }
       : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
-  const event = useEventPlan(layout, scenario, base, tested?.fix)
+  const event = useEventPlan(simLayout, scenario, base, tested?.fix)
   const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
-  const traffic = useTrafficPlan(layout, scenario, base, step === 'plan' && view === 'traffic')
+  const traffic = useTrafficPlan(simLayout, scenario, base, step === 'plan' && view === 'traffic')
   const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
   const checkedFix =
@@ -147,7 +185,14 @@ function Main() {
   const slots: ArrivalSlot[] =
     !backtestDemo && !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
-  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false, note?: string, roads: RoadsFrom = 'tiles') {
+  function openDemo(
+    demo: Layout,
+    demoScenario: Scenario = kartikPurnimaMorning,
+    madeUp = false,
+    note?: string,
+    roads: RoadsFrom = 'tiles',
+    found?: Vec2[][],
+  ) {
     fixit.reset()
     setRoadsFrom(roads)
     editor.replaceLayout(demo)
@@ -156,7 +201,9 @@ function Main() {
     setScenario(demoScenario)
     setStep('plan')
     setView('plan')
-    sim.run(demo, demoScenario)
+    // Demos keep their drawn layouts; a plan link of a place from the map brings that place's buildings (B30).
+    tileRoads.setBuildings(found ? { origin: demo.origin, buildings: found } : null)
+    sim.run(found ? simFor(demo, found) : demo, demoScenario)
   }
 
   // /plan?demo=<id> from the /demos page (B13) and the front page (B18): open that demo and run it. The URL is cleared first,
@@ -170,13 +217,16 @@ function Main() {
 
   // /plan#p=<code>, a plan link (B24): open the organiser's plan with its roads and run it. The hash is cleared first.
   function openPlan(p: PlanPayload) {
-    const roads = p.roads === 'tiles' ? fetchTileRoads(p.layout.origin) : (findDemo(p.roads.demo)?.load().then((l) => l.roads) ?? Promise.reject())
-    void roads
-      .catch((): RoadNetwork => ({ nodes: [], segments: [] }))
-      .then((r) => {
+    const map: Promise<{ roads: RoadNetwork; buildings?: Vec2[][] }> =
+      p.roads === 'tiles'
+        ? fetchTileMap(p.layout.origin)
+        : (findDemo(p.roads.demo)?.load().then((l) => ({ roads: l.roads })) ?? Promise.reject())
+    void map
+      .catch(() => ({ roads: { nodes: [], segments: [] } as RoadNetwork, buildings: undefined }))
+      .then(({ roads: r, buildings: found }) => {
         setLinkDate(p.date ?? '')
         const demo = p.roads !== 'tiles' ? findDemo(p.roads.demo) : undefined
-        openDemo(withRoads({ ...p.layout, roads: r }, r), normalizeScenario(p.scenario), !!p.planView, demo?.planNote, p.roads)
+        openDemo(withRoads({ ...p.layout, roads: r }, r), normalizeScenario(p.scenario), !!p.planView, demo?.planNote, p.roads, found)
       })
   }
   useEffect(() => {
@@ -290,6 +340,15 @@ function Main() {
                 }}
               />
               {tileRoadsLine(tileRoads.state) && <p className="muted small">{tileRoadsLine(tileRoads.state)}</p>}
+              {mapBuildings && mapBuildings.length > 0 && (
+                <label className="buildings-switch small">
+                  <input type="checkbox" checked={buildingsOn} onChange={(e) => setBuildingsOn(e.target.checked)} />
+                  <span>
+                    Buildings on the map block walking ({blocked.toLocaleString('en-IN')} {blocked === 1 ? 'building' : 'buildings'}). Switch off
+                    for open ground floors or passages the map does not know.
+                  </span>
+                </label>
+              )}
               <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
               <h3 className="plan-section">Draw the place</h3>
               <DrawingWarnings layout={layout} />
@@ -307,10 +366,10 @@ function Main() {
           )
         const runPanel = (
           <RunPanel
-            layout={layout}
+            layout={simLayout}
             scenario={scenario}
             sim={sim.state}
-            onRun={() => sim.run(layout, normalizeScenario(scenario))}
+            onRun={() => sim.run(simLayout, normalizeScenario(scenario))}
             onCancel={sim.cancel}
           />
         )
@@ -333,17 +392,19 @@ function Main() {
             {view === 'crowd' && runPanel}
             {view === 'safer' && (
               <FixPanel
-                layout={layout}
+                layout={simLayout}
                 scenario={scenario}
                 sim={sim.state}
                 fixit={fixit}
-                onRunBaseline={() => sim.run(layout, normalizeScenario(scenario))}
+                onRunBaseline={() => sim.run(simLayout, normalizeScenario(scenario))}
                 onUse={(fixed, changed) => {
                   fixit.reset()
-                  editor.replaceLayout(fixed)
+                  // A fix found on the simulation layout carries the map's buildings: the editor gets the user's own layout back.
+                  const own = withoutBuildings(fixed)
+                  editor.replaceLayout(own)
                   if (changed) setScenario(changed)
                   setView('plan')
-                  sim.run(fixed, normalizeScenario(changed ?? scenario))
+                  sim.run(simFor(own), normalizeScenario(changed ?? scenario))
                 }}
               />
             )}
@@ -370,7 +431,7 @@ function Main() {
                     mock={event.mock}
                     checking={event.checking}
                     stopped={event.stopped}
-                    layout={layout}
+                    layout={simLayout}
                     scenario={scenario}
                     peakAt={base.metrics.peakDensityAt}
                     metrics={base.metrics}
@@ -439,7 +500,7 @@ function Main() {
                   stale={plan.state.status === 'done' && plan.state.key !== planKey}
                   language={language}
                   onLanguage={setLanguage}
-                  onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
+                  onRunFirst={() => sim.run(simLayout, normalizeScenario(scenario))}
                   onAsk={() =>
                     base &&
                     plan.ask(

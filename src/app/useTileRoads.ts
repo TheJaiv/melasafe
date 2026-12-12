@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { LatLng } from '../shared/types'
+import type { LatLng, Vec2 } from '../shared/types'
 import type { Editor } from './editor/useEditor'
-import { fetchTileRoads, ROAD_RADIUS_M, withRoads } from './tileRoads'
+import { fetchTileMap, ROAD_RADIUS_M, withRoads } from './tileRoads'
 
 export type TileRoadsState =
   | { kind: 'idle' }
@@ -9,9 +9,13 @@ export type TileRoadsState =
   | { kind: 'done'; segments: number; km: number }
   | { kind: 'error' }
 
-/** Roads for a searched place, from the map's own tiles (B20). A later pick cancels an earlier one. */
+/** The map's buildings for one place (B30), in that place's local metres. */
+export type TileBuildings = { origin: LatLng; buildings: Vec2[][] }
+
+/** Roads (B20) and buildings (B30) for a searched place, from the map's own tiles. A later pick cancels an earlier one. */
 export function useTileRoads(editor: Editor) {
   const [state, setState] = useState<TileRoadsState>({ kind: 'idle' })
+  const [buildings, setBuildings] = useState<TileBuildings | null>(null)
   const editorRef = useRef(editor)
   editorRef.current = editor
   const current = useRef<AbortController | null>(null)
@@ -24,12 +28,13 @@ export function useTileRoads(editor: Editor) {
     setState({ kind: 'loading' })
     const timer = setTimeout(() => ctrl.abort(), 20_000)
     try {
-      const roads = await fetchTileRoads(origin, ROAD_RADIUS_M, ctrl.signal)
+      const { roads, buildings: found } = await fetchTileMap(origin, ROAD_RADIUS_M, ctrl.signal)
       if (current.current !== ctrl) return
       const layout = editorRef.current.layout
       // The place may have changed while the tiles loaded: only lay these roads where they belong.
       if (layout.origin.lat !== origin.lat || layout.origin.lng !== origin.lng) return
       editorRef.current.replaceLayout(withRoads(layout, roads))
+      setBuildings({ origin, buildings: found })
       const m = roads.segments.reduce((s, g) => s + g.points.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - g.points[i].x, p.y - g.points[i].y), 0), 0)
       setState({ kind: 'done', segments: roads.segments.length, km: Math.round(m / 100) / 10 })
     } catch {
@@ -39,7 +44,7 @@ export function useTileRoads(editor: Editor) {
     }
   }, [])
 
-  return { state, load }
+  return { state, load, buildings, setBuildings }
 }
 
 export function tileRoadsLine(s: TileRoadsState): string | null {

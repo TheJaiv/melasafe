@@ -301,3 +301,7 @@ a.btn-link { display: inline-flex; align-items: center; text-decoration: none; c
 .plan-guide-item span { font-size: 13px; color: #555; }
 .plan-guide-item:focus-visible { outline: 2px solid #1a1a1a; outline-offset: 2px; }
 .plan-section, .plan-group, .ladder { scroll-margin-top: 12px; }
+
+/* "Buildings on the map block walking" (B30) */
+.buildings-switch { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; cursor: pointer; }
+.buildings-switch input { margin-top: 3px; flex: none; width: 16px; height: 16px; }

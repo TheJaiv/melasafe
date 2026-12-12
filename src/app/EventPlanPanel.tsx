@@ -4,6 +4,7 @@ import { afterPeople, limitText, groupSigns, nearestLabel, nextActions, verdictC
 import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
 import { PlanGuide } from './PlanGuide'
+import { isMapBuilding } from './tileBuildings'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
 import { Stopped } from './Stopped'
@@ -160,6 +161,9 @@ export function EventPlanPanel({
           ...gateArithmetic(layout),
           ...queueArithmetic(layout, scenario),
           ...areaArithmetic(layout),
+          ...(layout.elements.some(isMapBuilding)
+            ? ['Buildings from OpenStreetMap block walking; courtyards and ground-floor passages the map does not know are treated as solid.']
+            : []),
           crushArithmetic(metrics),
           ...(limitText(plan) ? [`Holds about ${limitText(plan)}${afterPeople(scenario)}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
         ]}

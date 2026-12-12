@@ -8,6 +8,7 @@ import { toLatLng, toLocal } from '../shared/geo'
 import type { Layout, LatLng, RoadNetwork, Vec2 } from '../shared/types'
 import { parseOverpass } from '../sim/osm'
 import { nearestRoadPoint } from './editor/editorModel'
+import { buildingsFromRings, decodeBuildingRings } from './tileBuildings'
 
 export const TILEJSON_URL = 'https://tiles.openfreemap.org/planet'
 /** The tiles' most detailed zoom: every road is there, ungeneralised. */
@@ -93,20 +94,31 @@ export function decodeTile(data: ArrayBuffer | Uint8Array, x: number, y: number,
 
 /** Roads within `radiusM` of `origin`, from the map's tiles. Throws if the tiles cannot be loaded. */
 export async function fetchTileRoads(origin: LatLng, radiusM = ROAD_RADIUS_M, signal?: AbortSignal): Promise<RoadNetwork> {
+  return (await fetchTileMap(origin, radiusM, signal)).roads
+}
+
+/** Roads and buildings (B30) from the same tiles, in one load. */
+export async function fetchTileMap(
+  origin: LatLng,
+  radiusM = ROAD_RADIUS_M,
+  signal?: AbortSignal,
+): Promise<{ roads: RoadNetwork; buildings: Vec2[][] }> {
   const tileJson = (await (await fetch(TILEJSON_URL, { signal })).json()) as { tiles?: string[] }
   const template = tileJson.tiles?.[0]
   if (!template) throw new Error('The map tiles did not say where they are.')
-  const all = { lines: [] as TileLine[], names: [] as TileName[] }
+  const all = { lines: [] as TileLine[], names: [] as TileName[], rings: [] as [number, number][][] }
   await Promise.all(
     tilesAround(origin, radiusM).map(async ({ x, y, z }) => {
       const res = await fetch(template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)), { signal })
       if (!res.ok) throw new Error(`A map tile answered ${res.status}.`)
-      const t = decodeTile(await res.arrayBuffer(), x, y, z)
+      const data = await res.arrayBuffer()
+      const t = decodeTile(data, x, y, z)
       all.lines.push(...t.lines)
       all.names.push(...t.names)
+      for (const r of decodeBuildingRings(data, x, y, z)) all.rings.push(r)
     }),
   )
-  return roadsFromLines(all.lines, all.names, origin, radiusM)
+  return { roads: roadsFromLines(all.lines, all.names, origin, radiusM), buildings: buildingsFromRings(all.rings, origin) }
 }
 
 // ---------------------------------------------------------------- joining pieces

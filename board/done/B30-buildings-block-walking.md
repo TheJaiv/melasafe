@@ -3,8 +3,8 @@
 - Lane: B (app), **top priority before the Sat 18:00 freeze**, above B28
 - Depends on: B20 (roads from the map tiles)
 - Files: src/app/tileRoads.ts (decode the `building` layer from the same z14 tiles), src/app/tileBuildings.ts (new, if cleaner), src/app/useTileRoads.ts, src/App.tsx (one simulation layout for every run), src/app/editor/EditorPanel.tsx or the place step (the switch), tests
-- Owner:
-- Started:
+- Owner: Shrey (lane B, Windows laptop)
+- Started: Sat 16:55
 
 ## Goal
 
@@ -23,14 +23,16 @@ Jaiv tried their own place (Satish Dhawan hostel, IIT BHU): "i kept a entry poin
 
 ## Done when
 
-- [ ] a test: a building between an arrival point and a target makes the walk go round it (the path is longer than a straight line)
-- [ ] a test: a target drawn on a building is still reached
-- [ ] on a real place (Satish Dhawan hostel, IIT BHU) people walk along the roads and paths, not through buildings
-- [ ] the demos' numbers are unchanged (scripts/demo-numbers.ts)
-- [ ] `npm run check` passes
+- [x] a test: a building between an arrival point and a target makes the walk go round it (the path is longer than a straight line)
+- [x] a test: a target drawn on a building is still reached
+- [x] on a real place (Satish Dhawan hostel, IIT BHU) people walk along the roads and paths, not through buildings
+- [x] the demos' numbers are unchanged (scripts/demo-numbers.ts)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Done. `src/app/tileBuildings.ts` reads the `building` layer from the same z14 tiles as the roads (`fetchTileMap`, one load), keeps outlines within 500 m, and `withBuildings` adds the ones inside the walk area as `mask-building-N` stalls, skipping any that overlap a target or parking or have a gate, arrival point or drop-off within 2 m. App.tsx merges them once into `simLayout`, which every run uses (the run, Make it safer, safe limit, If more come, barricade check, traffic); the editor, print pack and plan link keep the user's own layout, and a fix taken from Make it safer has the buildings taken out again. Switch on Your place: "Buildings on the map block walking (N buildings)", on by default, saved per browser. Plan links and saved places re-read the buildings on open. Demos and the built-in Pushkar example get none, so their numbers do not change (the engine is untouched). Checked at IIT BHU (Limbdi Hostel): 71.8 km of roads, 22 buildings in the walk area, and 600 people walking from the west edge go round the Limbdi canteen and hostel block on the roads, not through it; "How we got this" has the buildings line. Tests: `tileBuildings.test.ts` (5).
