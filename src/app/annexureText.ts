@@ -6,6 +6,7 @@ import type { EventPlan, Language, Layout, Metrics, Scenario } from '../shared/t
 import { arrivalWindowText, limitText } from './eventPlanView'
 import { assumptions, GATE_FLOW_PER_M_PER_MIN, SOURCES } from './numbersText'
 import { planLists } from './printText'
+import { ladderLine } from './ladderText'
 import { clockAt } from './scenario'
 
 export interface AnnexureItem {
@@ -207,6 +208,7 @@ export function annexureText(
     w.claimed(plan.expectedPeople, window),
     limit ? w.holds(limit, same) : w.holdsUnknown,
     ...(plan.limitBecause ? [w.because(plan.limitBecause)] : []),
+    ...(plan.ladder?.length ? [ladderLine(plan.ladder, scenario.startClock, language)] : []),
   ]
   const when = dateText ? `${dateText}, ` : ''
 

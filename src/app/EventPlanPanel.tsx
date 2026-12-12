@@ -1,6 +1,7 @@
 import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
 import { arrivalWindowText, limitText, nearestLabel, verdictLine } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
+import { LadderPanel } from './LadderPanel'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
 
@@ -73,6 +74,7 @@ export function EventPlanPanel({
         assumptions={assumed}
         onEditAssumptions={onEditAssumptions}
       />
+      <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} />
       <button type="button" className="btn" onClick={onSeeCrowd}>
         See the crowd
       </button>

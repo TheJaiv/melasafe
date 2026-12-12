@@ -2,6 +2,7 @@ import type { FixResult, Layout, Scenario } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
 import { candidateFixes, pickBest, tryCandidate, tryEventFixes, type TriedFix } from './fixit'
+import { shareJobs, type RunJob } from './pool'
 import { score } from './score'
 
 // `findBestFixes` cut into jobs that do not depend on each other, so several workers can
@@ -40,30 +41,13 @@ export async function searchFixes(
   layout: Layout,
   k: number,
   workers: number,
-  run: (worker: number, job: FixJob, onProgress: (fraction: number) => void) => Promise<FixJobResult>,
+  run: RunJob<FixJob, FixJobResult>,
   onProgress?: (fraction: number) => void,
 ): Promise<FixSearchResult> {
   // The long job goes first, so it is not left running alone at the end.
   const jobs: FixJob[] = [{ type: 'events' }, ...candidateFixes(layout).map((_, index): FixJob => ({ type: 'candidate', index }))]
   const weights = jobs.map((job) => (job.type === 'events' ? EVENTS_WEIGHT : 1))
-  const total = weights.reduce((a, b) => a + b, 0)
-  const share = jobs.map(() => 0)
-  const report = (j: number, fraction: number) => {
-    share[j] = fraction
-    onProgress?.(share.reduce((sum, s, i) => sum + s * weights[i], 0) / total)
-  }
-  const results: FixJobResult[] = []
-  let next = 0
-  const work = async (worker: number) => {
-    while (next < jobs.length) {
-      const j = next++
-      results[j] = await run(worker, jobs[j], (fraction) => report(j, fraction))
-      report(j, 1)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(workers, jobs.length)) }, (_, w) => work(w)))
-
-  const [events, ...candidates] = results
+  const [events, ...candidates] = await shareJobs(jobs, weights, workers, run, onProgress)
   if (events.type !== 'events') throw new Error('Fix it lost the first job')
   // Candidates first, then the event fixes: the order `findBestFixes` tries them in, so ties rank the same.
   const tried = [...candidates.flatMap((r) => (r.type === 'candidate' ? [r.tried] : [])), ...events.tried]

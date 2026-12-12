@@ -35,6 +35,8 @@ export class MetricsTracker {
   private throughMin: number | undefined
   private clearSec = 0
   private lastSec = 0
+  /** When and where someone was first at crush-risk density (A29). Not part of `result()`. */
+  firstDanger: { tSec: number; at: Vec2 } | undefined
 
   /** Call at regular times through the run, in order. Pass `density` if it is already worked out. */
   observe(tSec: number, crowd: Crowd, grid: Grid, cars?: CarsState, density = densityPerPerson(crowd, grid)): void {
@@ -46,7 +48,10 @@ export class MetricsTracker {
         this.peakAt = { x: crowd.x[worst], y: crowd.y[worst] }
         this.peakAtSec = tSec
       }
-      if (density[worst] >= DENSITY_DANGER) this.dangerSec += tSec - this.lastSec
+      if (density[worst] >= DENSITY_DANGER) {
+        this.dangerSec += tSec - this.lastSec
+        this.firstDanger ??= { tSec, at: { x: crowd.x[worst], y: crowd.y[worst] } }
+      }
     }
     if (cars) {
       this.jamM = Math.max(this.jamM, cars.jamLengthM)

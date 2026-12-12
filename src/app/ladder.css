@@ -1,0 +1,22 @@
+/* "If more come" (A29): a plain table; crush rungs are bold, not coloured. */
+.ladder table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.ladder th,
+.ladder td {
+  padding: 4px 6px 4px 0;
+  border-bottom: 1px solid #e4e4e0;
+  vertical-align: top;
+}
+
+.ladder th {
+  font-weight: 600;
+}
+
+.ladder .ladder-bad td {
+  font-weight: 600;
+}

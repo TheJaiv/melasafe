@@ -19,12 +19,15 @@ The officer's Hathras question: "what if three times the claim turns up?" Today 
 
 ## Done when
 
-- [ ] Pushkar, Kashi Vishwanath and Shanti Vihar show a ladder
-- [ ] at least one demo is Safe at its claim, or DECISIONS says why none is
-- [ ] tests; `npm run check` passes
+- [x] Pushkar, Kashi Vishwanath and Shanti Vihar show a ladder
+- [x] at least one demo is Safe at its claim, or DECISIONS says why none is
+- [x] tests; `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Built at Sat 12:22: `crowdLadder` / `startLadder` (`src/sim/ladder.ts`, `ladderInWorkers.ts`), 4 seeds per rung on up to four workers (`pool.ts`, shared with Fix it), `LadderPanel` under the verdict, one annexure line (English and Hindi). Checked in a local production build: Pushkar's ladder appears about 46 s after the demo opens (about 31 s after the safe limit), Kashi in about 27 s, Shanti Vihar in about 3 s; no sideways scroll at 375 px; no console errors. On a 2-core machine Pushkar would take a few minutes (not measured). Numbers again: `npx tsx scripts/demo-numbers.ts --quick --ladder`. The print buttons do not wait for the ladder: an annexure printed before it appears has no ladder line.
+

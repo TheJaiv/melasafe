@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import type { LadderStep } from '../shared/types'
+import { ladderLine, ladderSummary, minutesText } from './ladderText'
+
+const rung = (factor: number, crushRuns: number): LadderStep => ({
+  factor,
+  people: 1000 * factor,
+  runs: 4,
+  crushRuns,
+  minutesAboveDanger: { min: crushRuns ? 3 : 0, max: crushRuns ? 9 : 0 },
+  ...(crushRuns ? { firstCrushAtMin: 40, where: 'the sanctum' } : {}),
+})
+
+describe('"If more come" wording', () => {
+  it('says up to where it is fine, then where and when it is not', () => {
+    const steps = [rung(1, 0), rung(1.5, 0), rung(2, 3), rung(3, 4)]
+    expect(ladderSummary(steps, '18:00')).toBe('Fine up to about 1.5× the claim; from 2×, crush risk near the sanctum from 6:40 PM.')
+    expect(ladderLine(steps, '18:00', 'en')).toBe('At 2× the claim: crush risk in 3 of 4 runs from 6:40 PM near the sanctum.')
+    expect(ladderLine(steps, '18:00', 'hi')).toBe('दावे से 2× भीड़ पर: 4 में से 3 रन में sanctum के पास 6:40 PM से दबने का जोखिम।')
+  })
+
+  it('says "at the claimed crowd" when only the claim is fine', () => {
+    expect(ladderSummary([rung(1, 0), rung(1.5, 2)], '18:00')).toBe(
+      'Fine at the claimed crowd; from 1.5×, crush risk near the sanctum from 6:40 PM.',
+    )
+  })
+
+  it('does not call a venue fine when the claim itself crushes', () => {
+    const steps = [rung(1, 4), rung(2, 4)]
+    expect(ladderSummary(steps, '18:00')).toBe('Already at the claimed crowd there is crush risk near the sanctum from 6:40 PM.')
+    expect(ladderLine(steps, '18:00', 'en')).toMatch(/^At the claimed crowd: crush risk in 4 of 4 runs/)
+  })
+
+  it('says how far it tried when nothing crushes', () => {
+    const steps = [rung(1, 0), rung(3, 0)]
+    expect(ladderSummary(steps, '18:00')).toBe('Fine even at 3× the claim, the most tried: no run had a full minute at crush risk.')
+    expect(ladderLine(steps, '18:00', 'en')).toBe('Up to 3× the claim: no run reached crush risk.')
+  })
+
+  it('writes the spread of minutes', () => {
+    expect(minutesText({ min: 0, max: 0 })).toBe('0')
+    expect(minutesText({ min: 0, max: 0.4 })).toBe('0 to under 1')
+    expect(minutesText({ min: 12, max: 18 })).toBe('12 to 18')
+  })
+})

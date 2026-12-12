@@ -1,4 +1,4 @@
-import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type Layout, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
+import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type LadderStep, type Layout, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
 import { planBarricades, planPosts, verifyBarricades } from './barricades'
 import { busiestArrivals, crowdGates, gateWidth, GATE_PEOPLE_PER_MIN_PER_M, PEAK_WINDOW_MIN, peakPerMin } from './flow'
 import { expectedPeople } from './safeLimit'
@@ -18,6 +18,8 @@ export interface EventPlanOptions {
   range?: RunRange
   /** From `safeLimit(...).range` (A28); put on the plan as `safeLimitRange`. */
   safeLimitRange?: { low: number; high: number }
+  /** From `startLadder` (A29); put on the plan as `ladder`. */
+  ladder?: LadderStep[]
   /** Run the simulator on the barricades and drop any that make things worse (A28). Takes a few fast runs, so do it in a worker. */
   verifyBarricades?: boolean
 }
@@ -50,6 +52,7 @@ export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimRe
     timeline: planTimeline(layout, scenario, result, parking),
     ...(opts.range && { range: opts.range }),
     ...(opts.safeLimitRange && { safeLimitRange: opts.safeLimitRange }),
+    ...(opts.ladder && { ladder: opts.ladder }),
     ...limitBecause(layout, scenario, result),
   }
 }
@@ -129,7 +132,7 @@ function planLots(layout: Layout, result: SimResult): PlanLot[] {
 // ---------------------------------------------------------------- timeline
 
 /** What the organiser would call the place at `p`: the nearest labelled gate, target or stall. */
-function nameNear(layout: Layout, p: Vec2): string {
+export function nameNear(layout: Layout, p: Vec2): string {
   let best = { name: 'the busiest spot', d: Infinity }
   for (const e of layout.elements) {
     if (!['gate', 'target', 'stall', 'parking', 'dropoff'].includes(e.kind) || e.points.length === 0) continue

@@ -1,4 +1,4 @@
-import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult } from '../shared/types'
+import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult, Vec2 } from '../shared/types'
 import { createCrowd, crowdFields, GOAL_TARGET, stepCrowd, unloadPeople, type Crowd } from './crowd'
 import type { Grid } from './grid'
 import { buildGrid } from './grid'
@@ -19,12 +19,14 @@ const BLOCKED_PER_M2 = 0.5
 /** How long a stretch of road is checked as one, so a crowd on a long road still counts. */
 const STRETCH_M = 20
 
-/** Runs a whole event. `onProgress` gets 0 to 1. */
+/** Runs a whole event. `onProgress` gets 0 to 1. `onFirstDanger` hears when and where crush-risk density
+ * was first reached, if it ever was. */
 export function runSimulation(
   layout: Layout,
   scenario: Scenario,
   options: SimOptions,
   onProgress?: (fraction: number) => void,
+  onFirstDanger?: (first: { tSec: number; at: Vec2 }) => void,
 ): SimResult {
   const grid = buildGrid(layout, options.cellSize)
   const fields = crowdFields(grid)
@@ -79,6 +81,7 @@ export function runSimulation(
     if (options.fast && crowd.count === 0 && crowd.waiting === 0 && trafficIdle(traffic)) break
   }
   onProgress?.(1)
+  if (tracker.firstDanger) onFirstDanger?.(tracker.firstDanger)
 
   const result: SimResult = { metrics: tracker.result(), frames, lots: lotReports(traffic), overflowCars: traffic.overflowCars }
   const ambulance = ambulanceTrip(layout, busiest?.load ?? {}, busiest?.atMin ?? 0)

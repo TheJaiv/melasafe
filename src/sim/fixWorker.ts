@@ -1,5 +1,6 @@
 import type { Layout, Scenario } from '../shared/types'
 import { runFixJob, type FixJob, type FixJobResult } from './fixJobs'
+import type { PoolReply } from './pool'
 
 // One of the Fix it workers: does one job at a time (`fixJobs.ts`).
 
@@ -9,12 +10,7 @@ export interface FixWorkerRequest {
   job: FixJob
 }
 
-export type FixWorkerReply =
-  | { type: 'progress'; fraction: number }
-  | { type: 'done'; result: FixJobResult }
-  | { type: 'error'; message: string }
-
-const reply = (message: FixWorkerReply) => self.postMessage(message)
+const reply = (message: PoolReply<FixJobResult>) => self.postMessage(message)
 
 self.onmessage = (event: MessageEvent<FixWorkerRequest>) => {
   const { layout, scenario, job } = event.data

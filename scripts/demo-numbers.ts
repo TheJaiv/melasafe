@@ -1,10 +1,11 @@
 // Prints the headline numbers of every demo on the current engine, so the README, the deck, the video
 // and the demo cards can be checked against it after the engine changes.
-// Run: npx tsx scripts/demo-numbers.ts [--quick] [--fixes]
+// Run: npx tsx scripts/demo-numbers.ts [--quick] [--fixes] [--ladder]
 //
 //   (default)  one full-size fast run per demo, then the safe limit (a few runs more; Pushkar takes about a minute)
 //   --quick    skip the safe limit
 //   --fixes    also list what Fix it finds for each demo that is not safe (Pushkar takes a minute or two)
+//   --ladder   also print "If more come" (A29): each demo at 1, 1.5, 2 and 3 times its crowd
 //
 // These are Node numbers from the fast engine. The app runs the same engine in a worker with a few more
 // seeds for the safe limit, so its range can differ slightly (for example 1,600 to 1,700 against 1,700 to
@@ -21,10 +22,12 @@ import { newYearEvening, shantiVihar } from '../src/shared/society.ts'
 import type { Layout, Scenario } from '../src/shared/types.ts'
 import { runSimulation } from '../src/sim/engine.ts'
 import { findBestFixes } from '../src/sim/fixit.ts'
+import { ladderSummary } from '../src/app/ladderText.ts'
+import { crowdLadder } from '../src/sim/ladder.ts'
 import { expectedPeople, safeLimit } from '../src/sim/safeLimit.ts'
 import { score } from '../src/sim/score.ts'
 
-const { values: flags } = parseArgs({ options: { quick: { type: 'boolean' }, fixes: { type: 'boolean' } } })
+const { values: flags } = parseArgs({ options: { quick: { type: 'boolean' }, fixes: { type: 'boolean' }, ladder: { type: 'boolean' } } })
 
 const roads = parseRoads(JSON.parse(readFileSync(new URL('../public/venues/pushkar.roads.json', import.meta.url), 'utf8')))
 const FAST = { cellSize: 1, dtSec: 0.5, frameEverySec: 2, fast: true }
@@ -62,3 +65,14 @@ for (const d of demos) {
 
 const widths = rows[0].map((_, c) => Math.max(...rows.map((r) => r[c].length)))
 for (const r of rows) console.log(r.map((cell, c) => cell.padEnd(widths[c])).join('  ').trimEnd())
+
+if (flags.ladder) {
+  for (const d of demos) {
+    const t0 = Date.now()
+    const steps = crowdLadder(d.layout, d.scenario)
+    console.log(`\n${d.id}: ${ladderSummary(steps, d.scenario.startClock)} (${((Date.now() - t0) / 1000).toFixed(0)} s one run after another)`)
+    for (const s of steps) {
+      console.log(`  ${s.factor}x  ${n(s.people)} people: ${s.crushRuns}/${s.runs} crush runs, ${s.minutesAboveDanger.min.toFixed(1)} to ${s.minutesAboveDanger.max.toFixed(1)} min${s.where ? `, from minute ${s.firstCrushAtMin} at ${s.where}` : ''}`)
+    }
+  }
+}
