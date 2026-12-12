@@ -19,6 +19,10 @@
 .simple-hours { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .simple-hours legend { margin-bottom: 4px; padding: 0; }
 .simple-card p { margin: 0 0 6px; }
+.simple-fold { border-top: 1px solid var(--border, #e2e2dc); }
+.simple-fold > summary { min-height: 44px; padding: 10px 0; font-weight: 600; font-size: 17px; cursor: pointer; }
+.simple-fold[open] { padding-bottom: 8px; }
+.simple-fold #print-share { display: none; }
 .simple-verdict { font-size: 22px; font-weight: 600; line-height: 1.25; }
 .simple-card .progress { display: block; }
 .simple-actions { margin: 0; padding-left: 22px; }
@@ -39,7 +43,7 @@
 
 .simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); overflow: hidden; background: #e9eeee; }
 .simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
-.simple-answer .simple-map { height: 60vh; }
+.simple-answer .simple-map { height: 45vh; }
 
 @media (min-width: 900px) {
   .simple-has-map {
@@ -65,5 +69,5 @@ body[data-check-note] .print-root .ax-page h1::after {
 .simple .print-pack-ui .pp-date input { min-height: 44px; font-size: 16px; }
 .simple .print-pack-ui .pp-grid + p.muted { display: none; }
 
-/* Quick drawings: the print buttons without the guest message below them. */
-.simple .simple-own .print-pack-ui .pp-grid ~ * { display: none; }
+/* Quick drawings: the print buttons without the guest message below them. The letter form and the ask for a date stay. */
+.simple .simple-own .print-pack-ui .pp-grid ~ *:not(.pl-form) { display: none; }

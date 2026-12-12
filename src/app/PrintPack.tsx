@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { isExitRun } from './firstScreens'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
 import { AnnexurePage } from './Annexure'
@@ -118,6 +118,9 @@ export function PrintPack({
   // C17: the organiser's details for the police letter live here only: not saved, not sent, not in the plan link.
   const [letterOpen, setLetterOpen] = useState(false)
   const [applicant, setApplicant] = useState<Applicant>(EMPTY_APPLICANT)
+  // The letter asks the police for permission on a day, so it wants the date before its form opens.
+  const [needDate, setNeedDate] = useState(false)
+  const dateBox = useRef<HTMLInputElement>(null)
 
   const dateText = formatEventDate(date)
   const message = guestMessage(plan, layout, scenario, safety, dateText, metrics)
@@ -155,6 +158,16 @@ export function PrintPack({
     window.print()
   }
 
+  function toggleLetter() {
+    if (letterOpen) return setLetterOpen(false)
+    if (!date) {
+      setNeedDate(true)
+      dateBox.current?.focus()
+      return
+    }
+    setLetterOpen(true)
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(message)
@@ -184,7 +197,18 @@ export function PrintPack({
       {mock && <p className="muted small">This is a mock plan, so every printed page says so.</p>}
       <label className="pp-date small">
         Event date, printed on the plan and in the message
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          ref={dateBox}
+          type="date"
+          value={date}
+          aria-invalid={needDate && !date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        {needDate && !date && (
+          <span role="alert" className="pp-need">
+            Enter the event date first, then press Permission letter again.
+          </span>
+        )}
       </label>
       <div className="pp-grid">
         <button type="button" className="btn btn-main pp-wide" disabled={busy || checking} onClick={() => print('plan')}>
@@ -199,7 +223,7 @@ export function PrintPack({
         <button type="button" className="btn" disabled={busy || !metrics || checking} onClick={() => print('annexure')}>
           Permission annexure
         </button>
-        <button type="button" className="btn" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={() => setLetterOpen((o) => !o)}>
+        <button type="button" className="btn" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={toggleLetter}>
           Permission letter
         </button>
         {traffic && (

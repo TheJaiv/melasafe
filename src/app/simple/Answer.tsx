@@ -161,26 +161,23 @@ export function Answer({
             ))}
             <DrawingWarnings layout={layout} />
 
-            <h2>Make it safer</h2>
-            <MakeSafer
-              layout={walked}
-              scenario={scenario}
-              before={result.metrics}
-              limit={event.checking ? null : (plan.safeLimitRange?.low ?? plan.safeLimit)}
-              busy={event.checking}
-              example={example}
-              onUse={onUse}
-            />
-
-            <h2>Where the crowd packs</h2>
-            <CrowdMap layout={walked} result={result} noBuildings={!example && buildings === null} />
-
             <h2>What to do</h2>
             <ol className="simple-actions">
               {actions.map((a) => (
                 <li key={a}>{a}</li>
               ))}
             </ol>
+
+            {!event.checking && (
+              <a
+                className="btn btn-main simple-big"
+                href={whatsappUrl(answerMessage(layout.name, head, card, actions, skipped, changes))}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Share this answer on WhatsApp
+              </a>
+            )}
 
             {skipped.length > 0 && (
               <>
@@ -192,23 +189,29 @@ export function Answer({
                 </ul>
               </>
             )}
-            <p className="small">
-              <strong>Flags risky spots. Does not certify an event as safe.</strong>
-            </p>
+
+            <h2>Make it safer</h2>
+            <MakeSafer
+              layout={walked}
+              scenario={scenario}
+              before={result.metrics}
+              limit={event.checking ? null : (plan.safeLimitRange?.low ?? plan.safeLimit)}
+              busy={event.checking}
+              example={example}
+              onUse={onUse}
+            />
+
+            {/* Folded, so the answer is not four phone screens long. */}
+            <details className="simple-fold">
+              <summary>Where the crowd packs</summary>
+              <CrowdMap layout={walked} result={result} noBuildings={!example && buildings === null} />
+            </details>
 
             {event.checking ? (
               <p className="muted small">Sharing and printing open once the check of how many it holds is done.</p>
             ) : (
-              <>
-                <h2>Share the answer</h2>
-                <a
-                  className="btn btn-main simple-big"
-                  href={whatsappUrl(answerMessage(layout.name, head, card, actions, skipped, changes))}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Share this answer on WhatsApp
-                </a>
+              <details className="simple-fold">
+                <summary>Print the plan, banners and permission letter</summary>
                 {/* The guest message speaks of parking and gates, which a quick drawing never asked about: example only. */}
                 <div className={example ? undefined : 'simple-own'}>
                   <PrintPack
@@ -224,8 +227,11 @@ export function Answer({
                     roadsFrom={example ? { demo: 'pushkar' } : 'tiles'}
                   />
                 </div>
-              </>
+              </details>
             )}
+            <p className="small">
+              <strong>Flags risky spots. Does not certify an event as safe.</strong>
+            </p>
           </>
         )}
         <h2>Go further</h2>

@@ -5,8 +5,11 @@
 .print-pack-ui .pp-date { display: block; margin: 4px 0 8px; }
 .print-pack-ui .pp-date input {
   display: block; margin-top: 2px; font: inherit; padding: 4px 6px;
-  border: 1px solid #c9c9c2; border-radius: 4px; background: #fff;
+  border: 1px solid var(--control, #c9c9c2); border-radius: 4px;
+  background: var(--surface, #fff); color: var(--text, #1a1a1a);
 }
+.print-pack-ui .pp-date input[aria-invalid='true'] { border: 2px solid var(--text, #1a1a1a); }
+.print-pack-ui .pp-need { display: block; margin-top: 4px; font-weight: 600; }
 .print-pack-ui .pp-message { white-space: pre-wrap; margin: 0 0 8px; }
 .print-pack-ui .pp-actions a.btn { display: inline-block; text-decoration: none; }
 /* Print and share: one main button, the rest in an even two-column grid. */

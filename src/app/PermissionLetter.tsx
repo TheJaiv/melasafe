@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Language } from '../shared/types'
 import { OFFICERS, officerTitle, type Applicant, type LetterText } from './permissionLetterText'
 import './permissionLetter.css'
@@ -16,6 +17,11 @@ export function LetterForm({
   disabled: boolean
   onPrint: () => void
 }) {
+  // The form opens under the buttons, often below the fold, so it is brought into view.
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest' }) // braces: newer browsers return a promise, which React would take for a clean-up
+  }, [])
   const set = <K extends keyof Applicant>(key: K, value: Applicant[K]) => onChange({ ...applicant, [key]: value })
   const text = (key: Exclude<keyof Applicant, 'officer' | 'loudspeaker'>, label: string, hint = '') => (
     <label>
@@ -24,7 +30,7 @@ export function LetterForm({
     </label>
   )
   return (
-    <div className="pl-form small">
+    <div className="pl-form small" ref={box}>
       <p className="muted">
         A draft of the application to the police, filled from this plan. Type what only you know; anything left empty prints as a blank line to
         fill by hand. These details stay in this tab: they are not sent anywhere, not saved, and not put in the plan link.
