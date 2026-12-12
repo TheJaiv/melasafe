@@ -36,4 +36,16 @@ Jaiv, on the Chinnaswamy demo: "people are not coming fromsoudha side manily fro
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- **22:12, stopped because the session's usage limit was reached. Inputs are on main; the 40,000 runs are done and committed; the 2 and 3 lakh runs are still going on Jaiv's MacBook.**
+- They run without an agent in `/private/tmp/claude-501/s/006950982784/scratchpad/c18runs` (a clone; a reboot may clear it). 12 runs, about 5 to 25 minutes each, four at a time. Progress: `progress.txt` there. If the Mac slept or restarted, run `all.sh` there again: it skips finished runs. Keep the Mac plugged in and awake.
+- Next step: copy the rest with `cp <that clone>/scripts/backtest-chinnaswamy/results/*.json scripts/backtest-chinnaswamy/results/`, then write the numbers into `src/shared/backtestChinnaswamy.ts`, /validation, the card, the two maps (draw_heat.py must read the new `results/heat-*.json`: a `squares` list of [index, minutes] instead of `heat`) and the doc. summarize.py still reads the old out-*.jsonl files.
+- The demo card: run `python3 -I build_layout.py --demo` (writes src/demos/chinnaswamy.layout.json) and set `spreadToFreeGates: true` on `chinnaswamyDay`, **in the same commit as the new numbers**, so the card and /validation keep matching. Neither is done yet; the live card is still the old run.
+- "Blocked" was fixed before the first run: a 10 m stretch of road, full width, at 5 or more people per m² on average. Do not change it after seeing results.
+- Three things changed at once against `results/before.json`: the shares, the spreading and the 35,000 capacity. `slow-checks-nearest-40000-2025.json` has the new shares and capacity without spreading, to tell them apart.
+- Shares: no station counts were found. Hans India (5 Jun 2025) has the record 9.6 lakh metro day, and Cubbon Park and Vidhana Soudha stations shut from 4:30 PM. A search summary says BMRCL named Vidhana Soudha among the busiest stations, while our new shares give that side 5%: say so in the doc, and that the split is Jaiv's local knowledge.
+- Minutes at crush density within 25 m of each gate, people outside only, lowest to highest of 3 runs (40,000 people, then +20% and -20%); gates not listed had none:
+  - slow-checks: G1 77 to 173.5, G2 67.5 to 134, G3 65 to 128, G4 66 to 126, G5 62.5 to 127, G6 66 to 128, G7 108.5 to 132, G8 110.5 to 198, G9 177 to 205, G17 0 to 106, G19 0 to 45, G20 18 to 76.5, G21 180 to 204. Queen's Road blocked 0 to 0 min; Link Road blocked 109 to 182.5 min.
+  - all-open: G1 0 to 115, G2 0 to 102, G3 0 to 96, G4 0 to 90, G5 0 to 89, G6 0 to 85.5, G7 0 to 99, G8 3.5 to 129.5, G9 35.5 to 134, G17 0 to 90.5, G19 0 to 94.5, G20 0 to 95.5, G21 37 to 133.5. Queen's Road blocked 0 to 0 min; Link Road blocked 2.5 to 110.5 min.
+  - three-open: G1 5 to 102, G2 46.5 to 132.5, G3 19.5 to 125.5, G7 57 to 133.5, G8 48 to 132.5, G9 0 to 17.5, G17 0 to 4, G18 10 to 122, G19 0 to 34.5, G20 0 to 11.5. Queen's Road blocked 0 to 40 min; Link Road blocked 0 to 103 min.
+
 ## Result

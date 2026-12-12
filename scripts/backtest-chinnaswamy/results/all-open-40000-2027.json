@@ -1,0 +1,155 @@
+{
+ "setup": "all-open",
+ "people": 32000,
+ "seed": 2027,
+ "engine": "4605639",
+ "runSec": 53,
+ "minutesAtCrushAnywhere": 39.8,
+ "full": null,
+ "noRoomOnTheMap": 0,
+ "warnings": [],
+ "cameInBy": {
+  "G1": 3212,
+  "G2": 33,
+  "G3": 0,
+  "G4": 0,
+  "G5": 0,
+  "G6": 0,
+  "G7": 1,
+  "G8": 3079,
+  "G9": 11895,
+  "G17": 1429,
+  "G18": 0,
+  "G19": 0,
+  "G20": 0,
+  "G21": 12185
+ },
+ "gates": [
+  {
+   "id": "G1",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G2",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G3",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G4",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G5",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G6",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G7",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G8",
+   "minutesAtCrush": 3.5,
+   "from": "15:18",
+   "mostPeopleAtCrush": 9,
+   "peak": 5.7
+  },
+  {
+   "id": "G9",
+   "minutesAtCrush": 35.5,
+   "from": "15:17",
+   "mostPeopleAtCrush": 158,
+   "peak": 8
+  },
+  {
+   "id": "G17",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G18",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G19",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G20",
+   "minutesAtCrush": 0,
+   "from": null,
+   "mostPeopleAtCrush": 0,
+   "peak": 0
+  },
+  {
+   "id": "G21",
+   "minutesAtCrush": 37,
+   "from": "15:20",
+   "mostPeopleAtCrush": 649,
+   "peak": 8
+  }
+ ],
+ "roads": [
+  {
+   "road": "Queen's Road",
+   "metres": 190,
+   "areaM2": 5597,
+   "minutesAtCrush": 22.5,
+   "minutesBlocked": 0,
+   "blockedFrom": null,
+   "longestBlockedM": 0,
+   "densestStretchPerM2": 0.8,
+   "mostPeople": 172,
+   "mostAt": "15:43",
+   "atEnd": 22
+  },
+  {
+   "road": "Link Road",
+   "metres": 230,
+   "areaM2": 1523,
+   "minutesAtCrush": 29.5,
+   "minutesBlocked": 2.5,
+   "blockedFrom": "15:42",
+   "longestBlockedM": 10,
+   "densestStretchPerM2": 5.5,
+   "mostPeople": 210,
+   "mostAt": "15:44",
+   "atEnd": 66
+  }
+ ]
+}
