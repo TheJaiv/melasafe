@@ -3,8 +3,8 @@
 - Lane: C (running lane A tonight), after B37, before A35. An exception to the freeze (DECISIONS 22:00).
 - Depends on: A36 (routes with a crowding cost), B30 (tiles), B37
 - Files: src/app/tileRoads.ts or tileBuildings.ts (also keep footpaths), src/shared/types.ts (one optional Layout field), src/sim/field.ts, src/sim/crowd.ts, src/sim/engine.ts, src/sim/fixit.ts (holding area on open ground), src/App.tsx and src/app/Answer.tsx (pass the paths in), tests
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent)
+- Started: Sat 22:04
 
 ## Goal
 
