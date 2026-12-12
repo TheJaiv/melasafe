@@ -3,8 +3,8 @@
 - Lane: A (simulation), Sunday before 12:00
 - Depends on: A28, A29
 - Files: src/shared/examples.ts or src/demos, src/demos/demos.ts, docs/deck.md (one line), tests
-- Owner:
-- Started:
+- Owner: Aditya (lane A, MacBook)
+- Started: Sat 21:12
 
 ## Goal
 
