@@ -12,9 +12,11 @@ The front page has one clear button, "Create My Event", that opens /check. Behin
 
 ## Done when
 
-- [ ] "Create My Event" opens /check
-- [ ] the animation stops for people who ask for reduced motion, and the page works at 390 px
-- [ ] the links the old front page had still work
+- [x] "Create My Event" opens /check
+- [x] the animation stops for people who ask for reduced motion, and the page works at 390 px
+- [x] the links the old front page had still work
 - [ ] `npm run check` passes and the live site shows it
 
 ## Handoff
+
+Code: `src/app/Home.tsx`, `home.css`, `src/app/home/` (walkers.ts is the drawing, tested; CrowdScene.tsx; Reveal.tsx). The sample cards are typed text from the Pushkar example: re-check them if the engine or that demo changes. Left to do: see it on the live site, then move to done. Reduced motion is handled in code, not tried in a browser.

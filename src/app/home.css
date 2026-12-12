@@ -1,38 +1,54 @@
-/* Front page (B18, B23a). Left-aligned, same colours and fonts as the tool. The pictures are the only colour. */
-.home { max-width: 1240px; padding: 40px 24px 24px; }
+/* Front page (B18, B23a, B33). Left-aligned, same colours and fonts as the tool. Crowd colours are the only colour. */
+.home { max-width: 1240px; padding: 24px 24px 24px; }
+.home-hero { position: relative; display: flex; align-items: center; min-height: min(620px, 88vh); }
+.home-crowd { position: absolute; top: 0; right: 0; width: 56%; height: 100%; }
+.home-head { position: relative; width: 42%; }
 .home-name { margin: 0 0 20px; font-weight: 600; }
-.home-head h1 { font-size: 40px; line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 12px; max-width: 16em; text-wrap: balance; }
+.home-head h1 { font-size: 40px; line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
 .home-for { margin: 0 0 20px; font-size: 18px; color: #444; max-width: 34em; }
-.home-actions { gap: 8px; margin: 0; }
+.home-actions { gap: 8px; margin: 0 0 10px; }
 .home-actions .btn { text-decoration: none; display: inline-block; padding: 10px 16px; }
-.home-section { margin: 32px 0 0; padding: 16px 0 0; border-top: 1px solid #e2e2dc; }
+.home-actions .home-create { font-size: 18px; font-weight: 600; padding: 12px 24px; }
+.home-section, .home-feature { margin: 40px 0 0; padding: 20px 0 0; border-top: 1px solid #e2e2dc; }
+.home h2 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
 .home-note { margin: 0; color: #444; max-width: 40em; }
-.home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 8px; }
+.home-from { margin-top: 40px; }
+.home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0 8px; max-width: 940px; }
 .home-pair figure { margin: 0; }
 .home-pair img { display: block; width: 100%; height: auto; border: 1px solid #c9c9c2; border-radius: 4px; background: #fff; }
 .home-pair figcaption { display: grid; margin: 8px 0 0; }
 .home-pair figcaption strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.home-key { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
-.home-gets { max-width: 900px; margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
-.home-gets dt { font-weight: 600; }
-.home-gets dd { margin: 0; color: #444; }
-.home-steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; max-width: 40em; }
+.home-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.home-steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 18px; }
+.home-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px 40px; align-items: start; max-width: 940px; }
+.home-feature h2 + p { margin: 0; color: #444; }
+.home-sample { background: #fff; border: 1px solid #c9c9c2; border-radius: 6px; padding: 16px 20px; }
+.home-sample p { margin: 0 0 6px; }
+.home-sample p:last-child { margin-bottom: 0; }
+.home-sample ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.home-verdict { font-size: 28px; font-weight: 700; border-left: 6px solid #d0021b; padding-left: 12px; }
+.home-banner { border: 3px solid #1a1a1a; border-radius: 4px; padding: 20px 16px; }
+.home-banner p { font-size: 32px; font-weight: 700; line-height: 1.15; }
 .home-foot { margin: 40px 0 0; padding: 12px 0 0; border-top: 1px solid #e2e2dc; font-size: 14px; }
 .home-foot nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.home-foot nav a { display: inline-block; padding: 6px 0; }
 
-/* Wide screens: the Pushkar pictures sit beside the headline, so the first screen shows the product. */
-@media (min-width: 1100px) {
-  .home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
-  .home-top .home-head h1 { font-size: 36px; }
-  .home-top .home-section { margin: 0; padding: 0; border-top: 0; }
-  .home-top .home-section h2 { margin-top: 0; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.reveal-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+@media print {
+  .reveal { opacity: 1; transform: none; }
 }
 
-@media (max-width: 720px) {
-  .home { padding: 24px 16px 16px; }
+@media (max-width: 900px) {
+  .home { padding: 20px 16px 16px; }
+  .home-hero { display: block; min-height: 0; }
+  .home-head { width: auto; }
   .home-name { margin-bottom: 12px; }
   .home-head h1 { font-size: 30px; }
-  .home-actions .btn { flex: 1 1 100%; min-height: 44px; }
-  .home-pair, .home-gets { grid-template-columns: 1fr; }
+  .home-actions .btn { flex: 1 1 100%; min-height: 44px; text-align: center; }
+  .home-crowd { position: static; display: block; width: 100%; height: 300px; margin-top: 12px; }
+  .home-pair, .home-feature { grid-template-columns: 1fr; }
 }
-.home-link { text-decoration: none; }

@@ -1,18 +1,13 @@
-import { EXAMPLE_HREF, PLAN_HREF } from './flow'
+import type { ReactNode } from 'react'
+import { CHECK_HREF, EXAMPLE_HREF, PLAN_HREF } from './flow'
+import { CrowdScene } from './home/CrowdScene'
+import { Reveal } from './home/Reveal'
 import { densityBand } from './scenario'
 import { Mark } from './Mark'
-import { STEPS } from './Steps'
 import './home.css'
 
-const GETS = [
-  ['Safe limit', 'How many people the place can hold, as a range, and what sets it.'],
-  ['Permission annexure', 'Laid out under NDMA’s plan headings, in English or Hindi. What the model cannot know is left for you to fill in.'],
-  ['Site plan', 'Where cars park and how many will not fit, and where banners, barricades and volunteers go, from what time.'],
-  ['Print and share', 'A one-page plan, banners to print, and a message for WhatsApp.'],
-]
-
-// The two pictures and their figures come from scripts/home-figure.ts (the Pushkar demo). Re-run it and
-// update this text if the engine or the demo changes.
+// The pictures and figures come from scripts/home-figure.ts, and the sample verdict, actions, banner, volunteer card and
+// message are what the app prints for the same Pushkar example. Update them if the engine or the demo changes.
 const PICTURES = [
   {
     src: '/home/pushkar-claimed.svg',
@@ -36,11 +31,25 @@ const KEY: [number, string][] = [
   [7, '7 or more'],
 ]
 
-/** Front page (B18, B23a): check the crowd before signing the permission. */
+const QUESTIONS = ['Where is your event?', 'Where do people go, and where do they come from?', 'How many people, and over how long?']
+
+function Feature({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <Reveal className="home-feature">
+      <div>
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </div>
+      <div className="home-sample">{children}</div>
+    </Reveal>
+  )
+}
+
+/** Front page (B18, B23a, B33): one button to make an event, a moving crowd, then what you get, shown as you scroll. */
 export function Home() {
   return (
     <main className="home">
-      <div className="home-top">
+      <div className="home-hero">
         <header className="home-head">
           <p className="home-name">
             <Mark />
@@ -52,41 +61,124 @@ export function Home() {
             event or pandal, and the organiser who applies.
           </p>
           <div className="row home-actions">
-            <a className="btn btn-main" href={PLAN_HREF}>
-              Check my event
+            <a className="btn btn-main home-create" href={CHECK_HREF}>
+              Create My Event
             </a>
             <a className="btn" href={EXAMPLE_HREF}>
               See an example plan
             </a>
           </div>
+          <p className="home-note small">A few questions, no sign-up. Scroll to see what you get.</p>
+          <p className="home-note small muted">The moving dots are a drawing. Your own event is simulated on its real map.</p>
         </header>
-
-        <section className="home-section">
-          <h2>The same ground, the same morning</h2>
-          <p className="home-note">Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.</p>
-          <div className="home-pair">
-            {PICTURES.map((p) => (
-              <figure key={p.src}>
-                <img src={p.src} alt={p.alt} width={460} height={400} />
-                <figcaption>
-                  <strong>{p.title}</strong>
-                  <span>{p.result}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <ul className="home-key">
-            {KEY.map(([density, label]) => (
-              <li key={label}>
-                <span className="band" style={{ background: densityBand(density).color }} /> {label}
-              </li>
-            ))}
-          </ul>
-          <p className="home-note">The model holds this layout at about 1,600 to 1,700 people, most arriving within 24 minutes.</p>
-        </section>
+        <CrowdScene />
       </div>
 
-      <section className="home-section">
+      <Reveal className="home-section">
+        <h2>A few questions</h2>
+        <ol className="home-steps">
+          {QUESTIONS.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ol>
+      </Reveal>
+
+      <Reveal className="home-section">
+        <h2>See where the crowd packs</h2>
+        <p className="home-note">
+          The same ground, the same morning: Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.
+        </p>
+        <div className="home-pair">
+          {PICTURES.map((p) => (
+            <figure key={p.src}>
+              <img src={p.src} alt={p.alt} width={460} height={400} loading="lazy" />
+              <figcaption>
+                <strong>{p.title}</strong>
+                <span>{p.result}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <ul className="home-key">
+          {KEY.map(([density, label]) => (
+            <li key={label}>
+              <span className="band" style={{ background: densityBand(density).color }} /> {label}
+            </li>
+          ))}
+        </ul>
+      </Reveal>
+
+      <p className="home-note home-from">The samples below are from that Pushkar example.</p>
+
+      <Feature title="Know how many it can hold" text="A plain verdict, a safe number as a range, and where and when the crush starts.">
+        <p className="home-verdict">Not safe</p>
+        <p>
+          <strong>Holds safely:</strong> about 1,600 to 1,700 people
+        </p>
+        <p>
+          <strong>Crush risk:</strong> near the sanctum, 5:51 to 7:30 AM
+        </p>
+      </Feature>
+
+      <Feature title="Know what to do, and when" text="Up to three actions, with times and numbers.">
+        <ol>
+          <li>5:51 to 7:30 AM: pause entry at the sanctum and let people in in batches.</li>
+          <li>Have 12 volunteers in place before 5:49 AM.</li>
+          <li>66 cars will not fit: ask guests to share cars or come by auto, or find more parking.</li>
+        </ol>
+      </Feature>
+
+      <Feature title="Banners to print" text="One page for each banner, with where to put it up.">
+        <div className="home-banner">
+          <p>Parking ground</p>
+          <span>S1, for cars. Put it near the main steps (north).</span>
+        </div>
+      </Feature>
+
+      <Feature title="Volunteer cards" text="A card for each post: place, duty, time, and when to stop entry.">
+        <p>
+          <strong>V1 · 6 people</strong>
+        </p>
+        <p>
+          <strong>Place:</strong> near the main steps (north)
+        </p>
+        <p>
+          <strong>Duty:</strong> keep the gate clear; stop entry if people stand still inside.
+        </p>
+        <p>
+          <strong>Time:</strong> 5:49 AM to 7:30 AM
+        </p>
+        <p>
+          <strong>Stop entry</strong> if more have gone in: 200 by 5:30, 800 by 6:00, 1,400 by 6:30.
+        </p>
+      </Feature>
+
+      <Feature title="A message for your guests" text="Ready for WhatsApp: which way to come in and where to park. You choose who gets it.">
+        <p>Kartik Purnima morning at Brahma Temple, Pushkar Mela: it starts at 5:00 AM.</p>
+        <p>Please come in by the main steps (north).</p>
+        <p>Parking: please use Parking ground.</p>
+        <p>Please walk slowly, do not push, and keep children by the hand.</p>
+      </Feature>
+
+      <Feature title="Paper for the permission" text="A one-page plan, and an annexure to attach to the application.">
+        <p>
+          <strong>Permission annexure</strong>
+        </p>
+        <p>Laid out under NDMA’s plan headings, in English or Hindi. What the model cannot know is left for you to fill in.</p>
+      </Feature>
+
+      <Reveal className="home-section">
+        <h2>Go further in Expert view</h2>
+        <p className="home-note">
+          Watch the crowd move, draw walls, gates and parking, try a safer layout, see what happens if more people come, and check the traffic around
+          the place.
+        </p>
+        <p>
+          <a href={PLAN_HREF}>Open Expert view</a>
+        </p>
+      </Reveal>
+
+      <Reveal className="home-section">
         <h2>The crowd that comes is often not the crowd in the permission</h2>
         <p className="home-note">
           At Hathras in 2024, permission was sought for about 80,000 people. 2.5 to 3 lakh came, and 121 died. (
@@ -95,30 +187,12 @@ export function Home() {
           </a>
           )
         </p>
-      </section>
-
-      <section className="home-section">
-        <h2>What you get</h2>
-        <dl className="home-gets">
-          {GETS.map(([title, text]) => (
-            <div key={title}>
-              <dt>{title}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      <section className="home-section">
-        <h2>Three steps</h2>
-        <ol className="home-steps">
-          {STEPS.map((s) => (
-            <li key={s.id}>
-              <strong>{s.label}.</strong> {s.hint}
-            </li>
-          ))}
-        </ol>
-      </section>
+        <div className="row home-actions">
+          <a className="btn btn-main home-create" href={CHECK_HREF}>
+            Create My Event
+          </a>
+        </div>
+      </Reveal>
 
       <footer className="home-foot">
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
@@ -126,6 +200,7 @@ export function Home() {
           <a href="/demos">Demos</a>
           <a href="/validation">How close the model is to lab data</a>
           <a href="/status">Build status</a>
+          <a href={PLAN_HREF}>Expert view</a>
         </nav>
       </footer>
     </main>
