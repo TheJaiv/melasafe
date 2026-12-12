@@ -3,8 +3,8 @@
 - Lane: C, after C17; Sunday morning at the latest, before D07
 - Depends on: A36 (gate spreading), A37 (a target that fills up)
 - Files: scripts/backtest-chinnaswamy/scenario.json and build_layout.py (arrival shares), src/demos/chinnaswamy.layout.json, src/shared/backtestChinnaswamy.ts, public/backtests/*.svg, src/validation/ValidationPage.tsx (numbers come from backtestChinnaswamy.ts), src/demos/demos.ts (card text), docs/backtest-chinnaswamy.md
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent), the whole task (Shrey released it)
+- Started: Sat 22:02
 
 ## Goal
 
