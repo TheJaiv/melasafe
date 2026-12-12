@@ -3,8 +3,8 @@
 - Lane: A (simulation); small edits in lane B files are listed
 - Depends on: A22 (range worker), A28
 - Files: src/sim/ladder.ts (new), src/sim/ladder.test.ts (new), src/sim/index.ts, src/app/LadderPanel.tsx (new), src/app/EventPlanPanel.tsx (one line), src/app/annexureText.ts (one line). `LadderStep` and `EventPlan.ladder` are already in src/shared/types.ts.
-- Owner:
-- Started:
+- Owner: Aditya (lane A, MacBook, main tree)
+- Started: Sat 12:05 IST
 
 ## Goal
 
