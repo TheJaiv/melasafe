@@ -1,3 +1,4 @@
+import { DarkSwitch } from '../DarkSwitch'
 import { ModeSwitch } from '../ModeSwitch'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { findDemo } from '../../demos/demos'
@@ -190,7 +191,10 @@ export default function SimpleFlow() {
             <Mark />
             MelaSafe
           </a>
-          <span className="muted">Quick check, step {STEP[shown]} of 4</span>
+          <span className="simple-brand-end">
+            <span className="muted">Quick check, step {STEP[shown]} of 4</span>
+            <DarkSwitch />
+          </span>
         </p>
         {/* Only at the start: later, leaving would drop the answers. The answer has "Open in Full planner", which carries them. */}
         {shown === 'place' && <ModeSwitch mode="quick" />}

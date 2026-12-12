@@ -5,7 +5,7 @@
 .home-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-bottom: 8px; border-bottom: 1px solid #e2e2dc; }
 .home-name { margin: 0 0 20px; font-weight: 600; }
 .home-front .home-name { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; }
-.home-bar nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.home-bar nav { display: flex; flex-wrap: wrap; gap: 0 20px; margin-left: auto; }
 .home-bar nav a { display: inline-flex; align-items: center; min-height: 40px; }
 .home-hero { position: relative; display: flex; align-items: center; min-height: min(480px, 66vh); }
 .home-crowd { position: absolute; top: 0; right: 0; width: 56%; height: 100%; }
@@ -50,7 +50,8 @@
 @media (max-width: 900px) {
   .home { padding: 20px 16px 16px; }
   .home-front { padding-top: 8px; }
-  .home-bar nav { gap: 0 16px; font-size: 14px; } /* three links on one line at 375 px */
+  .home-bar nav { gap: 0 16px; font-size: 14px; margin-left: 0; order: 1; width: 100%; } /* three links on one line at 375 px */
+  .home-bar .dark-switch { margin-left: auto; }
   .home-hero { display: block; min-height: 0; }
   .home-head { width: auto; padding: 16px 0 0; }
   .home-head h1 { font-size: 30px; }

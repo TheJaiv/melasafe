@@ -86,6 +86,7 @@ export function Home() {
           <a href="/validation">How accurate is it?</a>
           <a href={PLAN_HREF}>Full planner</a>
         </nav>
+        <DarkSwitch />
       </header>
 
       <div className="home-hero">
@@ -243,7 +244,6 @@ export function Home() {
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
         <nav>
           <a href="/status">Build status</a>
-          <DarkSwitch />
         </nav>
       </footer>
     </main>

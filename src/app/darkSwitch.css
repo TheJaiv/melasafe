@@ -1,0 +1,18 @@
+/* The dark mode slider. The knob sits under the icon of the mode that is on. */
+.dark-switch { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.dark-track {
+  position: relative; display: flex; justify-content: space-between; align-items: center; width: 64px; height: 32px; padding: 0 8px;
+  box-sizing: border-box; border: 1px solid var(--control, #c9c9c2); border-radius: 16px; background: var(--surface, #fff);
+}
+.dark-knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--text, #1a1a1a); transition: transform 0.2s ease; }
+.dark-switch[aria-checked='true'] .dark-knob { transform: translateX(32px); }
+.dark-track svg { position: relative; width: 16px; height: 16px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dark-switch[aria-checked='false'] .dark-sun, .dark-switch[aria-checked='true'] .dark-moon { stroke: var(--surface, #fff); }
+.dark-switch[aria-checked='false'] .dark-moon, .dark-switch[aria-checked='true'] .dark-sun { stroke: var(--text, #1a1a1a); }
+.dark-switch:focus-visible .dark-track { outline: 2px solid var(--text, #1a1a1a); outline-offset: 2px; }
+/* The planner's name row and Quick check's: the slider sits at the right. */
+.side-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.simple-brand .simple-brand-end { display: inline-flex; align-items: center; gap: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .dark-knob { transition: none; }
+}
