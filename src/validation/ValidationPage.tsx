@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import '../app/home.css'
+import { elphinstoneResults as bt } from '../shared/backtest'
 import { scale, validationCharts, type Chart, type ValidationData } from './chart'
 import './validation.css'
 
@@ -36,9 +37,30 @@ export function ValidationPage() {
 
       <section className="home-section">
         <h2>Back-test on a past crush</h2>
-        <p className="muted">
-          Coming: an approximate reconstruction of a past crowd crush from public reports, to see whether the tool flags the spot where it
-          happened. It will not claim the crush could have been prevented.
+        <p>
+          The foot-overbridge between Elphinstone Road and Parel stations, Mumbai, on the morning of 29 September 2017: an approximate
+          reconstruction from public reports. The bridge deck was 5 m by 32 m, with two exit stairs 2.1 m wide; four trains arrived at about the
+          same time, in heavy rain. We assume {bt.crowd.toLocaleString('en-IN')} people left by this bridge at once.
+        </p>
+        <ul>
+          <li>
+            <strong>As it happened:</strong> crush risk on {bt.asItHappened.worst}, where the reports place the crush, in {bt.asItHappened.crushRuns} of{' '}
+            {bt.asItHappened.runs} runs, for {bt.asItHappened.minutesAtCrushRisk.join(' to ')} minutes, starting within a minute.
+          </li>
+          <li>
+            <strong>Permission check:</strong> the model says the bridge holds about {bt.asItHappened.safeLimit} people leaving at once without crush risk.
+          </li>
+          <li>
+            <strong>With precautions</strong> ({bt.withPrecautions.precaution}): {bt.withPrecautions.minutesAtCrushRisk.join(' to ')} minutes, still in{' '}
+            {bt.withPrecautions.crushRuns} of {bt.withPrecautions.runs} runs; the worst spot moves to {bt.withPrecautions.worst}, and the bridge holds about{' '}
+            {bt.withPrecautions.safeLimit}. The model suggests the risk might have been lower, not gone.
+          </li>
+        </ul>
+        <p className="muted small">
+          Limits: the crowd size, the platforms and the timing are assumptions, so only the place is a test. The model also flags a much
+          smaller crowd (400 people), partly because its gates pass fewer people than the measurements above, so it shows where the bridge
+          breaks, not where an ordinary morning ends. Sources for every input are in docs/backtest.md. <a href="/plan?demo=backtest-elphinstone">Run it</a> ·{' '}
+          <a href="/plan?demo=backtest-elphinstone-wider">Run it with wider stairs</a>
         </p>
       </section>
 

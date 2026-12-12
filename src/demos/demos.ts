@@ -1,5 +1,5 @@
 import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
-import { elphinstoneBridge, elphinstoneMorning } from '../shared/backtest'
+import { elphinstoneBridge, elphinstoneMorning, elphinstoneResults, elphinstoneWiderStairs } from '../shared/backtest'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
@@ -41,11 +41,25 @@ export const DEMOS: Demo[] = [
     id: 'backtest-elphinstone',
     title: 'Back-test: Elphinstone Road footbridge, Mumbai, 29 Sep 2017',
     source:
-      'Approximate reconstruction from public reports: a 5 m by 32 m bridge deck with two 2.1 m exit stairs, four trains unloading at once. ' +
-      'The crowd size (3,000) and the platform stairs are assumptions; sources in docs/backtest.md. Shown as a plan, without the real map.',
+      'Approximate reconstruction from public reports: a 5 m by 32 m bridge deck with two 2.1 m exit stairs, four trains unloading at once ' +
+      `(${elphinstoneResults.crowd.toLocaleString('en-IN')} people, an assumption). The model puts the crush on ${elphinstoneResults.asItHappened.worst}, ` +
+      `where it was reported, in ${elphinstoneResults.asItHappened.crushRuns} of ${elphinstoneResults.asItHappened.runs} runs, for ` +
+      `${elphinstoneResults.asItHappened.minutesAtCrushRisk.join(' to ')} min; it says the bridge holds about ${elphinstoneResults.asItHappened.safeLimit} people leaving at once. ` +
+      'Sources in docs/backtest.md. Shown as a plan.',
     kind: 'example',
     scenario: elphinstoneMorning,
     load: async () => elphinstoneBridge,
+  },
+  {
+    id: 'backtest-elphinstone-wider',
+    title: 'Back-test, the same day with wider exit stairs',
+    source:
+      `With ${elphinstoneResults.withPrecautions.precaution}: crush risk for ${elphinstoneResults.withPrecautions.minutesAtCrushRisk.join(' to ')} min ` +
+      `(${elphinstoneResults.withPrecautions.crushRuns} of ${elphinstoneResults.withPrecautions.runs} runs), worst on ${elphinstoneResults.withPrecautions.worst}; ` +
+      `the bridge holds about ${elphinstoneResults.withPrecautions.safeLimit}. The model suggests the risk might have been lower, not gone. Shown as a plan.`,
+    kind: 'example',
+    scenario: elphinstoneMorning,
+    load: async () => elphinstoneWiderStairs,
   },
   {
     id: 'society',

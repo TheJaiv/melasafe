@@ -3,11 +3,10 @@ import { normalizeScenario } from '../app/scenario'
 import { DEMOS, findDemo } from './demos'
 
 describe('demos', () => {
-  it('has eight demos with their own ids, the back-test first, then the society', () => {
-    expect(DEMOS).toHaveLength(8)
-    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(8)
-    expect(DEMOS[0].id).toBe('backtest-elphinstone')
-    expect(DEMOS[1].id).toBe('society')
+  it('has nine demos with their own ids, the two back-test runs first, then the society', () => {
+    expect(DEMOS).toHaveLength(9)
+    expect(new Set(DEMOS.map((d) => d.id)).size).toBe(9)
+    expect(DEMOS.slice(0, 3).map((d) => d.id)).toEqual(['backtest-elphinstone', 'backtest-elphinstone-wider', 'society'])
   })
 
   it('loads every venue with a gate, a target and a spawn (an everyone-leaves run starts on the target)', async () => {

@@ -31,10 +31,10 @@ Rebuild one documented crowd crush from public reports. Run it as it happened an
 
 ## Done when
 
-- [ ] the three runs show on a demo card, with ranges
-- [ ] docs/backtest.md lists a source for every input
-- [ ] the result, flagged or not, is in DECISIONS.md for the deck
-- [ ] `npm run check` passes
+- [x] the three runs show on a demo card, with ranges
+- [x] docs/backtest.md lists a source for every input
+- [x] the result, flagged or not, is in DECISIONS.md for the deck
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -44,5 +44,8 @@ Rebuild one documented crowd crush from public reports. Run it as it happened an
 - Gotchas: a gate's side walls on the opening's edges leave one 1 m lane on the 1 m grid (people got stuck there); the walls sit 0.1 m outside. With a road as the target, arriving people pile up where they arrive, so it is an exit-all run instead. `src/sim/engine.ts`: an exit-all run no longer warns "There is no point where people on foot arrive" (it needs none).
 - Left for others: the /validation page could link the card (lane B, `src/validation/ValidationPage.tsx`); the A23 on-the-day fix result belongs in `docs/backtest.md` when A23 lands.
 - Next (new brief): check Shirgao (Goa, May 2025), then Tirupati (Jan 2025), then New Delhi (Feb 2025) for usable widths, crowd and timing, until 12:30; if none has them, keep Elphinstone. Then add the two missing runs: the permission check (A14 safe limit against the crowd that came) and with precautions (named, ordered beforehand; A23 metering when it lands), each as a range, and a /validation section.
+- Sat 09:51: Shirgao, Tirupati and New Delhi checked: none has published widths, so Elphinstone (choice 4) is the first usable one. Added the permission check (`safeLimit`: about 160) and the precaution run (`elphinstoneWiderStairs`, both exit stairs 4.2 m: 5 to 8 min, holds about 720). `elphinstoneResults` holds the numbers; the test re-runs them. Second card on /demos, a section on /validation (replacing lane B's placeholder text). Next, when A23 lands: add a metering run (hold people on the platforms) to `docs/backtest.md` and `elphinstoneResults`.
 
 ## Result
+
+Done Sat 09:51. Elphinstone Road back-test with three runs as ranges: as it happened (crush on the exit stairs, 10 to 15 min, 8 of 8), the permission check (holds about 160), and with the inquiry's wider stairs (5 to 8 min, holds about 720). Two /demos cards, a /validation section, `docs/backtest.md`.

@@ -2,7 +2,9 @@
 // crowding on the exit stairs, where the reports place the crush, whatever the (assumed) crowd size.
 import { describe, expect, it } from 'vitest'
 import { runSimulation } from '../sim/engine'
-import { elphinstoneBridge, elphinstoneMorning, elphinstoneReported } from './backtest'
+import { simulateRange } from '../sim/range'
+import { safeLimit } from '../sim/safeLimit'
+import { elphinstoneBridge, elphinstoneMorning, elphinstoneReported, elphinstoneResults, elphinstoneWiderStairs } from './backtest'
 import { DENSITY_DANGER } from './types'
 
 const FAST = { cellSize: 1, dtSec: 1, frameEverySec: 10, fast: true }
@@ -39,4 +41,22 @@ describe('Elphinstone Road back-test (D03)', () => {
     // ...but it is shorter: the crowd size changes how long, not where.
     expect(r.metrics.minutesAboveDanger).toBeLessThan(runSimulation(elphinstoneBridge, elphinstoneMorning, FAST).metrics.minutesAboveDanger)
   })
+
+  it('the recorded three runs match the engine: as it happened, the permission check, and with precautions', () => {
+    const r = elphinstoneResults
+    const close = (got: number, want: number, tol: number) => expect(Math.abs(got - want), `${got} vs ${want}`).toBeLessThanOrEqual(tol)
+    const before = simulateRange(elphinstoneBridge, elphinstoneMorning)
+    expect(before.crushRuns).toBe(r.asItHappened.crushRuns)
+    close(before.minutesAboveDanger.min, r.asItHappened.minutesAtCrushRisk[0], 0.1)
+    close(before.minutesAboveDanger.max, r.asItHappened.minutesAtCrushRisk[1], 0.1)
+    expect(safeLimit(elphinstoneBridge, elphinstoneMorning).people).toBe(r.asItHappened.safeLimit)
+
+    const after = simulateRange(elphinstoneWiderStairs, elphinstoneMorning)
+    expect(after.crushRuns).toBe(r.withPrecautions.crushRuns)
+    close(after.minutesAboveDanger.min, r.withPrecautions.minutesAtCrushRisk[0], 0.1)
+    close(after.minutesAboveDanger.max, r.withPrecautions.minutesAtCrushRisk[1], 0.1)
+    expect(safeLimit(elphinstoneWiderStairs, elphinstoneMorning).people).toBe(r.withPrecautions.safeLimit)
+    // The precaution helps but does not make 3,000 at once safe.
+    expect(after.minutesAboveDanger.max).toBeLessThan(before.minutesAboveDanger.min)
+  }, 60_000) // 30 simulation runs: about 5 s alone, slower when the whole suite runs in parallel
 })

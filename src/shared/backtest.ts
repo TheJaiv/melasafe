@@ -26,18 +26,13 @@ const PLATFORM_X = [-12, -5, 2] // ASSUMPTION: three platforms with stairs up to
 
 const halfW = DECK_W / 2
 const halfL = DECK_L / 2
-const exitX0 = 12 // ASSUMPTION: the exits are near the east end of the deck
-const exitX1 = exitX0 + EXIT_STAIR_W
-// The stair side walls sit just outside the opening, so on the 1 m grid each flight is 2 cells (2 m) wide;
-// walls on the opening's edges would leave a single 1 m lane.
-const stairWallW = exitX0 - 0.1
-const stairWallE = exitX1 + 0.1
+const EXIT_EAST = 14.1 // ASSUMPTION: the exits are near the east end of the deck; a wider flight grows westwards
 const platformTop = -halfW - STAIR_LEN
 
 const wall = (id: string, points: Vec2[], label?: string): LayoutElement => ({ id, kind: 'wall', points, ...(label ? { label } : {}) })
 
 /** South wall of the deck, with gaps where the platform stairs and the south exit join it. */
-function southWall(): LayoutElement[] {
+function southWall(stairWallW: number, stairWallE: number): LayoutElement[] {
   const gaps = [...PLATFORM_X.map((c) => [c - PLATFORM_STAIR_W / 2, c + PLATFORM_STAIR_W / 2]), [stairWallW, stairWallE]].sort((a, b) => a[0] - b[0])
   const out: LayoutElement[] = []
   let from = -halfL
@@ -69,29 +64,42 @@ function platform(cx: number, i: number): LayoutElement[] {
   ]
 }
 
-export const elphinstoneBridge: Layout = {
-  version: 1,
-  name: 'Elphinstone Road foot-overbridge, 2017 (approximate reconstruction)',
-  // Approximate position of Elphinstone Road (Prabhadevi) station; the layout is shown as a plan.
-  origin: { lat: 19.0086, lng: 72.8356 },
-  walkArea: { min: { x: -30, y: platformTop - PLATFORM_L - 5 }, max: { x: 30, y: 25 } },
-  elements: [
-    wall('deck-north-w', [{ x: -halfL, y: halfW }, { x: stairWallW, y: halfW }], 'Bridge deck, 5 m by 32 m'),
-    wall('deck-north-e', [{ x: stairWallE, y: halfW }, { x: halfL, y: halfW }]),
-    wall('deck-west', [{ x: -halfL, y: -halfW }, { x: -halfL, y: halfW }]),
-    wall('deck-east', [{ x: halfL, y: -halfW }, { x: halfL, y: halfW }]),
-    ...southWall(),
-    ...PLATFORM_X.flatMap((cx, i) => platform(cx, i + 1)),
-    // The two reported exits, 2.1 m wide, down to the road; reaching the foot of either counts as out.
-    wall('exit-north-w', [{ x: stairWallW, y: halfW }, { x: stairWallW, y: halfW + STAIR_LEN }]),
-    wall('exit-north-e', [{ x: stairWallE, y: halfW }, { x: stairWallE, y: halfW + STAIR_LEN }]),
-    wall('exit-south-w', [{ x: stairWallW, y: -halfW }, { x: stairWallW, y: -halfW - STAIR_LEN }]),
-    wall('exit-south-e', [{ x: stairWallE, y: -halfW }, { x: stairWallE, y: -halfW - STAIR_LEN }]),
-    { id: 'exit-north', kind: 'gate', role: 'exit', width: EXIT_STAIR_W, points: [{ x: stairWallW, y: halfW + STAIR_LEN }, { x: stairWallE, y: halfW + STAIR_LEN }], label: 'North exit stairs to the road (2.1 m)' },
-    { id: 'exit-south', kind: 'gate', role: 'exit', width: EXIT_STAIR_W, points: [{ x: stairWallW, y: -halfW - STAIR_LEN }, { x: stairWallE, y: -halfW - STAIR_LEN }], label: 'South exit stairs to the road (2.1 m)' },
-  ],
-  roads: { nodes: [], segments: [] },
+/** The bridge with both exit stairs `exitW` metres wide (2.1 m as reported). */
+function bridge(exitW: number, name: string): Layout {
+  // The stair side walls sit just outside the opening, so on the 1 m grid a 2.1 m flight is 2 cells (2 m)
+  // wide; walls on the opening's edges would leave a single 1 m lane.
+  const stairWallW = EXIT_EAST - exitW - 0.1
+  const stairWallE = EXIT_EAST + 0.1
+  return {
+    version: 1,
+    name,
+    // Approximate position of Elphinstone Road (Prabhadevi) station; the layout is shown as a plan.
+    origin: { lat: 19.0086, lng: 72.8356 },
+    walkArea: { min: { x: -30, y: platformTop - PLATFORM_L - 5 }, max: { x: 30, y: 25 } },
+    elements: [
+      wall('deck-north-w', [{ x: -halfL, y: halfW }, { x: stairWallW, y: halfW }], 'Bridge deck, 5 m by 32 m'),
+      wall('deck-north-e', [{ x: stairWallE, y: halfW }, { x: halfL, y: halfW }]),
+      wall('deck-west', [{ x: -halfL, y: -halfW }, { x: -halfL, y: halfW }]),
+      wall('deck-east', [{ x: halfL, y: -halfW }, { x: halfL, y: halfW }]),
+      ...southWall(stairWallW, stairWallE),
+      ...PLATFORM_X.flatMap((cx, i) => platform(cx, i + 1)),
+      // The two exits down to the road (2.1 m as reported); reaching the foot of either counts as out.
+      wall('exit-north-w', [{ x: stairWallW, y: halfW }, { x: stairWallW, y: halfW + STAIR_LEN }]),
+      wall('exit-north-e', [{ x: stairWallE, y: halfW }, { x: stairWallE, y: halfW + STAIR_LEN }]),
+      wall('exit-south-w', [{ x: stairWallW, y: -halfW }, { x: stairWallW, y: -halfW - STAIR_LEN }]),
+      wall('exit-south-e', [{ x: stairWallE, y: -halfW }, { x: stairWallE, y: -halfW - STAIR_LEN }]),
+      { id: 'exit-north', kind: 'gate', role: 'exit', width: exitW, points: [{ x: stairWallW, y: halfW + STAIR_LEN }, { x: stairWallE, y: halfW + STAIR_LEN }], label: `North exit stairs to the road (${exitW} m)` },
+      { id: 'exit-south', kind: 'gate', role: 'exit', width: exitW, points: [{ x: stairWallW, y: -halfW - STAIR_LEN }, { x: stairWallE, y: -halfW - STAIR_LEN }], label: `South exit stairs to the road (${exitW} m)` },
+    ],
+    roads: { nodes: [], segments: [] },
+  }
 }
+
+export const elphinstoneBridge: Layout = bridge(EXIT_STAIR_W, 'Elphinstone Road foot-overbridge, 2017 (approximate reconstruction)')
+
+/** The same day with the precaution the Western Railway inquiry recommended, widening the staircase: both exit
+ * stairs doubled to 4.2 m (ASSUMPTION: how much wider; the inquiry gave no figure). */
+export const elphinstoneWiderStairs: Layout = bridge(2 * EXIT_STAIR_W, 'Elphinstone Road foot-overbridge, exit stairs doubled to 4.2 m (reconstruction)')
 
 export const elphinstoneMorning: Scenario = {
   name: 'Four trains unload in the rain, 29 Sep 2017 (reconstruction)',
@@ -112,5 +120,20 @@ export const elphinstoneReported = {
   place: 'the staircase of the foot-overbridge, where people coming off the trains met people sheltering from the rain',
   time: 'around 10:30 in the morning rush',
   /** Where the reports place it, in this layout's metres: the head of the exit stairs. */
-  at: { x: (exitX0 + exitX1) / 2, y: 0 },
+  at: { x: EXIT_EAST - EXIT_STAIR_W / 2, y: 0 },
+}
+
+/** The three runs (D03), as `simulateRange` (8 runs: seeds, and the crowd 20% smaller or larger) and `safeLimit`
+ * give them on the current engine. `backtest.test.ts` re-runs them, so these numbers fail the build if they drift. */
+export const elphinstoneResults = {
+  crowd: 3000,
+  asItHappened: { runs: 8, crushRuns: 8, minutesAtCrushRisk: [10.1, 15.1], worst: 'the exit stairs', firstCrushMin: 0.8, safeLimit: 161 },
+  withPrecautions: {
+    precaution: 'both exit stairs doubled to 4.2 m, as the inquiry recommended (widen the staircase)',
+    runs: 8,
+    crushRuns: 8,
+    minutesAtCrushRisk: [5.1, 8.0],
+    worst: 'the platform stairs',
+    safeLimit: 724,
+  },
 }

@@ -4,11 +4,16 @@
 
 On the morning of 29 September 2017, a crowd crush on the foot-overbridge between Elphinstone Road (now Prabhadevi) and Parel stations killed 22 or 23 people (reports differ) and injured several dozen more.
 
-Run it: /demos, first card ("Back-test: Elphinstone Road footbridge"). Code: `src/shared/backtest.ts`; test: `src/shared/backtest.test.ts`.
+Run it: /demos, first two cards (as it happened, and with wider exit stairs), or the back-test section on /validation. Code: `src/shared/backtest.ts`; test: `src/shared/backtest.test.ts`.
 
 ## Why this incident
 
-The task allowed either Elphinstone Road (2017) or New Delhi railway station (15 February 2025). We picked Elphinstone Road because public reports give the size of the bridge and of its exits. For New Delhi, we found no published size for the footbridge or its stairs. The official account (the Railway Minister's written reply to the Rajya Sabha, August 2025) and an RPF report also differ on the time (8:48 pm against 9:15 pm) and on the cause.
+The task lists four candidates in order and asks for the first whose public reports give usable widths, crowd numbers and timing:
+
+1. **Shirgao, Goa, Lairai Devi jatra (3 May 2025).** No width, length or slope of the path from the pond to the fire pit in any report we found. The fact-finding committee's own words are reported only in part ([Scroll](https://scroll.in/latest/1082359/goa-temple-stampede-that-killed-6-was-entirely-preventable-says-probe-report)), and crowd estimates range from 30,000 to over 1.5 lakh.
+2. **Tirupati token counters (8 January 2025).** No size for the enclosure or the gate; the judicial commission's findings were not public when we looked.
+3. **New Delhi railway station (15 February 2025).** No published size for the footbridge or its stairs. The official account (the Railway Minister's written reply to the Rajya Sabha, August 2025) and an RPF report also differ on the time (8:48 pm against 9:15 pm).
+4. **Elphinstone Road (29 September 2017).** Reports give the bridge deck (5 m by 32 m) and both exit widths (2.1 m). This is the one we use.
 
 ## Inputs
 
@@ -44,14 +49,18 @@ The model's worst crowding is on the exit stairs, which is where the reports pla
 - **Range (A22):** 8 runs over different random seeds and a crowd 20% smaller or larger. All 8 reach crush risk, for 10.1 to 15.1 minutes, and the peak hits the model's cap of 8 people/m².
 - **Honest limit:** the model also flags 400 people (about half a train) for about a minute. So this back-test shows where the bridge breaks; it does not draw a line between an ordinary morning and the disaster. One reason is known: our gates let through 26 to 46% fewer people per metre than lab experiments ([validation](/validation)), so the model overstates queues at narrow openings. Another: Mumbai footbridges at rush hour were often very crowded without anyone being hurt, and the model does not know about the rain or the rumour.
 
-## What the model would change
+## The three runs
 
-Fix it (`findBestFixes`) on the reconstruction:
+Each run is a range: 8 runs over different random seeds and a crowd 20% smaller or larger (`simulateRange`, task A22). The numbers are also checked by `src/shared/backtest.test.ts`, so they fail the build if the engine changes them.
 
-1. **Widen the south exit stairs** from 2.1 m to 8.4 m. Time at crush risk goes from 12.6 to 8.4 minutes; it does not go away. The Western Railway inquiry also recommended widening the staircase (and moving the booking office). The railway later opened new footbridges built by the Army ([Oneindia](https://www.oneindia.com/india/mumbai-built-by-indian-army-new-elphinstone-road-foot-over-bridge-is-now-open-for-public-2649686.html)).
-2. Add an exit from platform 1 (8.8 minutes).
+| Run | Minutes at crush risk | Runs reaching crush risk | Worst place | The bridge holds (people leaving at once, no crush risk) |
+| --- | --- | --- | --- | --- |
+| As it happened (2.1 m exit stairs) | 10.1 to 15.1 | 8 of 8 | the exit stairs | about 160 |
+| With precautions (both exit stairs doubled to 4.2 m) | 5.1 to 8.0 | 8 of 8 | the platform stairs | about 720 |
 
-On-the-day measures (holding people on the platforms, letting them up in batches) are task A23, which lane A is working on. Its result for this layout will be added here.
+- **The permission check:** the model says this bridge holds about 160 people leaving at once without crush risk (`safeLimit`, task A14), against about 3,000 (assumed) from four trains.
+- **With precautions:** only things that could have been ordered beforehand. The Western Railway inquiry recommended widening the staircase and moving the booking office ([Gulf News](https://gulfnews.com/news/asia/india/indian-railway-probe-blames-rain-for-deadly-stampede-1.2104515)); we doubled both exit stairs to 4.2 m (ASSUMPTION: the inquiry gave no figure). Make it safer (`findBestFixes`) on the original layout also picks widening the south exit stairs first. The model suggests the risk might have been lower: crush-risk time roughly halves and the bridge holds about four times as many. It does not make 3,000 people leaving at once safe, and the worst spot moves to the platform stairs.
+- **Still to add:** holding people on the platforms and letting them up in batches (metering, task A23, which lane A is working on). A wider bridge had been approved here in 2015; reports say the tender went out only after the crush ([Scroll](https://scroll.in/latest/852521/mumbai-tender-for-new-foot-overbridge-at-elphinstone-was-put-out-hours-after-stampede-says-report)). The railway later opened new footbridges built by the Army ([Oneindia](https://www.oneindia.com/india/mumbai-built-by-indian-army-new-elphinstone-road-foot-over-bridge-is-now-open-for-public-2649686.html)).
 
 ## Tone
 
