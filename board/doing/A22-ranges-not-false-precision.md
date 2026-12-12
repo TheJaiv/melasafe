@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: none
 - Files: src/sim/range.ts (new), src/sim/range.test.ts (new), src/sim/index.ts, src/sim/worker.ts
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook, worktree melasafe-a)
+- Started: Sat 09:25 IST
 
 ## Goal
 
