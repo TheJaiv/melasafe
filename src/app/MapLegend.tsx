@@ -22,7 +22,7 @@ export function MapLegend({ layout, running, plan = false }: { layout: Layout; r
   const startOpen = typeof window === 'undefined' || window.innerWidth > 720
 
   return (
-    <details className="map-key" open={startOpen && !plan}>
+    <details className="map-key" open={startOpen && running}>
       <summary>Map key</summary>
       <ul>
         {!mixedGates && roles.both > 0 && (

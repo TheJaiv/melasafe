@@ -13,7 +13,7 @@ const centre = (pts: Vec2[]): Vec2 => ({
 })
 
 /** Event plan on the map: P1.. parking, S1.. banners (arrow turned the way to go), B1.. barricades, V1.. volunteer posts. */
-export function EventPlanLayer({ plan, layout }: { plan: EventPlan; layout: Layout }) {
+export function EventPlanLayer({ plan, layout, risk }: { plan: EventPlan; layout: Layout; risk?: { p: Vec2; label: string } }) {
   const map = useMap()
 
   useEffect(() => {
@@ -71,6 +71,21 @@ export function EventPlanLayer({ plan, layout }: { plan: EventPlan; layout: Layo
       ;(map.getSource(BARRICADE_SRC) as unknown as SetData | undefined)?.setData({ type: 'FeatureCollection', features: [] })
     }
   }, [map, plan, layout])
+
+  // The spot the verdict is about, ringed and named in words (not by colour alone).
+  useEffect(() => {
+    if (!map || !risk) return
+    const el = document.createElement('div')
+    el.className = 'risk-pin'
+    const text = document.createElement('span')
+    text.textContent = risk.label
+    el.append(text)
+    const g = toLatLng(risk.p, layout.origin)
+    const marker = new Marker({ element: el }).setLngLat([g.lng, g.lat]).addTo(map)
+    return () => {
+      marker.remove()
+    }
+  }, [map, risk?.p.x, risk?.p.y, risk?.label, layout.origin])
 
   return null
 }

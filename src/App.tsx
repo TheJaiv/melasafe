@@ -12,6 +12,7 @@ import { Assumptions } from './app/Assumptions'
 import { Compare } from './app/Compare'
 import { EventPlanLayer, MapFocus } from './app/EventPlanLayer'
 import { EventPlanPanel } from './app/EventPlanPanel'
+import { crushWindow } from './app/eventPlanView'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
 import { route } from './app/flow'
@@ -239,7 +240,17 @@ function Main() {
               />
             )}
             {sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer') && <Playback result={sim.state.result} layout={layout} />}
-            {onPlan && view === 'plan' && event.plan && <EventPlanLayer plan={event.plan} layout={layout} />}
+            {onPlan && view === 'plan' && event.plan && (
+              <EventPlanLayer
+                plan={event.plan}
+                layout={layout}
+                risk={
+                  base && crushWindow(event.plan.timeline)
+                    ? { p: base.metrics.peakDensityAt, label: crushWindow(event.plan.timeline)?.crush ? 'Crush risk' : 'Crowded' }
+                    : undefined
+                }
+              />
+            )}
             {onPlan && view === 'traffic' && traffic.plan && <TrafficLayer plan={traffic.plan} layout={layout} />}
             {onPlan && view === 'plan' && <MapFocus to={focus} layout={layout} />}
             {onPlan && view === 'plan' && !event.plan && plan.state.status === 'done' && (
