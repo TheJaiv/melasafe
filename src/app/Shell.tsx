@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { DarkSwitch } from './DarkSwitch'
 import { FirstRunHint } from './FirstRunHint'
 import { Mark } from './Mark'
+import { ModeSwitch } from './ModeSwitch'
 import { STEPS, Steps, StepNav, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
@@ -28,6 +29,7 @@ export function Shell({
             </a>
           </h1>
           <p className="muted">Check the crowd before you sign the permission.</p>
+          <ModeSwitch mode="full" />
         </header>
         <Steps current={step} onChange={onStep} />
         <section className="panel" key={step}>

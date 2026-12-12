@@ -154,7 +154,7 @@ export const onOpenGround = (limit: string | null, blocked = false, entered = fa
     : limit
 
 /** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
-export const NOTHING_FOUND = 'Add the real walls, gates and any queue in Expert view, and check again before relying on this.'
+export const NOTHING_FOUND = 'Add the real walls, gates and any queue in the Full planner, and check again before relying on this.'
 
 /** The plan's reason line calls a queue rate "our assumption"; here the person typed it. The example's is ours. */
 export const theirFigure = (cause: string | null, example: boolean) =>

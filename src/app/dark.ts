@@ -1,13 +1,13 @@
-// Dark mode: an opt-in on top of either look (light stays the default, DECISIONS 18:20). The rules are in
+// Dark mode: the default on top of either look, until someone picks light (DECISIONS, Sat 22:30). The rules are in
 // src/dark.css, scoped to `:root.look-dark`; a script in index.html sets the class before the first paint.
 
 const DARK_KEY = 'melasafe.dark.v1'
 
 export function getDark(): boolean {
   try {
-    return localStorage.getItem(DARK_KEY) === '1'
+    return localStorage.getItem(DARK_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

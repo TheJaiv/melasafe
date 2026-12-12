@@ -1,3 +1,4 @@
+import { ModeSwitch } from '../ModeSwitch'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { findDemo } from '../../demos/demos'
 import { toLatLng } from '../../shared/geo'
@@ -189,8 +190,10 @@ export default function SimpleFlow() {
             <Mark />
             MelaSafe
           </a>
-          <span className="muted">Step {STEP[shown]} of 4</span>
+          <span className="muted">Quick check, step {STEP[shown]} of 4</span>
         </p>
+        {/* Only at the start: later, leaving would drop the answers. The answer has "Open in Full planner", which carries them. */}
+        {shown === 'place' && <ModeSwitch mode="quick" />}
         {shown !== 'place' && (
           <button type="button" className="link-button simple-back" onClick={() => history.back()}>
             Back
@@ -217,7 +220,7 @@ export default function SimpleFlow() {
           <nav className="simple-links" aria-label="More on MelaSafe">
             <a href="/demos">All example events</a>
             <a href="/validation">How accurate is it?</a>
-            <a href="/plan">Expert view: draw walls, gates and parking</a>
+            <a href="/plan">Full planner: draw walls, gates and parking</a>
           </nav>
           <p className="small muted">Flags risky spots. Does not certify an event as safe.</p>
         </div>

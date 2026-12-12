@@ -115,7 +115,7 @@ export function MakeSafer({
         </>
       )}
       {search.status === 'done' && found.length === 0 && (
-        <p className="small">The search found no other change that helps. With the real walls, gates and exits drawn in Expert view, it can try more.</p>
+        <p className="small">The search found no other change that helps. With the real walls, gates and exits drawn in the Full planner, it can try more.</p>
       )}
     </div>
   )
