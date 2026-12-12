@@ -81,6 +81,12 @@ describe('verdictLine', () => {
     expect(verdictLine({ ...plan, safeLimit: null }, newYearEvening, 'the main gate')).toContain('Checking how many it holds')
   })
 
+  it('says when cars find no parking, so a tight verdict has its reason', () => {
+    const tight = { ...plan, verdict: 'tight' as const, safeLimit: 3436, timeline: [], overflowCars: 82 }
+    expect(verdictLine(tight, newYearEvening, 'x')).toBe('Tight for 920 people. This layout holds about 3,436 at once. 82 cars find no parking.')
+    expect(verdictLine({ ...tight, overflowCars: 1 }, newYearEvening, 'x')).toContain('1 car finds no parking.')
+  })
+
   it('reads well when the event is safe', () => {
     const safe = { ...plan, verdict: 'safe' as const, safeLimit: 2000, timeline: [] }
     expect(verdictLine(safe, newYearEvening, 'x')).toBe('Safe for 920 people. This layout holds about 2,000 at once.')

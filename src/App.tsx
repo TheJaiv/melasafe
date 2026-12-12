@@ -106,10 +106,7 @@ function Main() {
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
   const checkedFix =
     fixit.search.status === 'done' && fixit.check?.status === 'done' ? fixit.search.fixes[fixit.check.index] : undefined
-  const staggerScenario =
-    checkedFix && (checkedFix.fix.kind as string) === 'stagger-arrivals'
-      ? (checkedFix as { scenario?: Scenario }).scenario
-      : undefined
+  const staggerScenario = checkedFix?.fix.kind === 'stagger-arrivals' ? checkedFix.scenario : undefined
   const slots: ArrivalSlot[] = staggerScenario ? arrivalSlots(layout, staggerScenario) : []
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {

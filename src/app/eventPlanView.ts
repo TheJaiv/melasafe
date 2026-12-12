@@ -27,6 +27,10 @@ export function verdictLine(plan: EventPlan, scenario: Scenario, nearLabel: stri
     const range = from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)} to ${to}` : `${from} to ${to}`
     parts.push(`${w.crush ? 'Crush risk' : 'Crowded'} near ${nearLabel}, ${range}.`)
   }
+  // "Tight" can come from the cars, not the crowd (A18's rule): say so, or the line reads as a contradiction.
+  if (plan.verdict === 'tight' && plan.overflowCars > 0) {
+    parts.push(plan.overflowCars === 1 ? '1 car finds no parking.' : `${n(plan.overflowCars)} cars find no parking.`)
+  }
   return parts.join(' ')
 }
 
