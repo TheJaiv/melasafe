@@ -18,8 +18,8 @@ export function Assumptions({
   const targets = layout.elements.filter((e) => e.kind === 'target')
   const pct = scenario.dropoffShare === undefined ? '' : String(Math.round(scenario.dropoffShare * 100))
   return (
-    <section className="assumptions">
-      <h3 className="plan-section">Assumptions</h3>
+    <details className="assumptions plan-group">
+      <summary>Assumptions (guesses you can change)</summary>
       <p className="muted small">Guesses, not counts. Change them if you know better.</p>
       <label className="field">
         Cars that drop people off and leave (%)
@@ -63,6 +63,6 @@ export function Assumptions({
           For darshan, a ticket check or a narrow door: people queue to get in. Blank means everyone walks straight in.
         </p>
       )}
-    </section>
+    </details>
   )
 }

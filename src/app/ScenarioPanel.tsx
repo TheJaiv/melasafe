@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import type { Layout, Scenario, ScenarioMode } from '../shared/types'
-import { DEFAULT_START, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
+import { expectedPeople } from '../sim/safeLimit'
+import { clockValue, DEFAULT_START, isMockMetrics, minutesFromStart, normalizeScenario, PRESETS } from './scenario'
 import { ScoreCard } from './ScoreCard'
 import { inputKey, type SimState } from './useSimulation'
 import { missingToRun } from './newPlace'
@@ -11,10 +13,34 @@ const FIELDS: NumField[] = [
   { key: 'cars', label: 'Cars' },
   { key: 'twoWheelers', label: 'Two-wheelers' },
   { key: 'peoplePerCar', label: 'People per car' },
-  { key: 'arrivalStartMin', label: 'Arrivals start', unit: 'min' },
-  { key: 'arrivalEndMin', label: 'Arrivals end', unit: 'min' },
   { key: 'durationMin', label: 'Run length', unit: 'min' },
 ]
+
+const ARRIVALS = [
+  { key: 'arrivalStartMin', label: 'First people arrive' },
+  { key: 'arrivalEndMin', label: 'Last people arrive' },
+] as const
+
+/** A time box that keeps what is being typed until you leave it: a half-typed hour must not be read as a time. */
+function ClockField({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => {
+    if (draft !== null) onCommit(draft)
+    setDraft(null)
+  }
+  return (
+    <label className="field">
+      {label}
+      <input
+        type="time"
+        value={draft ?? value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
+      />
+    </label>
+  )
+}
 
 /** Scenario step: presets plus the numbers behind them. */
 export function ScenarioPanel({ scenario, onChange }: { scenario: Scenario; onChange: (s: Scenario) => void }) {
@@ -36,6 +62,9 @@ export function ScenarioPanel({ scenario, onChange }: { scenario: Scenario; onCh
         ))}
       </div>
       <p className="muted small">{PRESETS.find((p) => p.scenario.name === scenario.name)?.hint ?? 'Your own numbers.'}</p>
+      <p className="people-total" aria-live="polite">
+        <strong>{expectedPeople(scenario).toLocaleString('en-IN')}</strong> people expected
+      </p>
       <div className="field-grid">
         <label className="field">
           Start time
@@ -45,7 +74,19 @@ export function ScenarioPanel({ scenario, onChange }: { scenario: Scenario; onCh
             onChange={(e) => onChange({ ...scenario, startClock: e.target.value || undefined })}
           />
         </label>
-        {FIELDS.filter((f) => !(leaving && (f.key === 'arrivalStartMin' || f.key === 'arrivalEndMin'))).map((f) => (
+        {!leaving &&
+          ARRIVALS.map((f) => (
+            <ClockField
+              key={f.key}
+              label={f.label}
+              value={clockValue(scenario.startClock, scenario[f.key])}
+              onCommit={(v) => {
+                const min = minutesFromStart(scenario.startClock, v)
+                if (min !== null && min !== scenario[f.key]) onChange(normalizeScenario({ ...scenario, name: 'Custom', [f.key]: min }))
+              }}
+            />
+          ))}
+        {FIELDS.map((f) => (
           <label className="field" key={f.key}>
             {f.label}
             {f.unit ? ` (${f.unit})` : ''}

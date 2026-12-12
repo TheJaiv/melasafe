@@ -69,6 +69,20 @@ export function normalizeScenario(s: Scenario): Scenario {
 
 export const DEFAULT_START = '18:00'
 
+/** The "HH:MM" a time input shows for `atMin` minutes after the start. */
+export function clockValue(startClock: string | undefined, atMin: number): string {
+  const start = parseClock(startClock) ?? parseClock(DEFAULT_START)!
+  return formatHHMM((((start + Math.round(atMin)) % 1440) + 1440) % 1440)
+}
+
+/** Minutes from the start to a time typed as "HH:MM"; a time more than 12 hours on is read as before the start, so 0. */
+export function minutesFromStart(startClock: string | undefined, value: string): number | null {
+  const at = parseClock(value)
+  if (at === null) return null
+  const diff = (at - (parseClock(startClock) ?? parseClock(DEFAULT_START)!) + 1440) % 1440
+  return diff > 720 ? 0 : diff
+}
+
 /** "19:05" -> minutes after midnight, or null if it is not a 24-hour HH:MM. */
 function parseClock(v: string | undefined): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(v?.trim() ?? '')

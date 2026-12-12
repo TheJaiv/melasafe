@@ -52,7 +52,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
           id="place-q"
           type="search"
           value={query}
-          placeholder="Temple, ground or address"
+          placeholder="Place or address"
           autoComplete="off"
           onChange={(e) => setQuery(e.target.value)}
         />

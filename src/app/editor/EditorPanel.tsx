@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { pushkarTemple } from '../../shared/examples'
 import type { GateRole } from '../../shared/types'
-import { canFinish, isDrawnRoad, KIND_INFO, KINDS, parseLayoutJson, serializeLayout, TOOL_INFO } from './editorModel'
+import { canFinish, isDrawnRoad, KIND_INFO, parseLayoutJson, serializeLayout, TOOL_INFO, type Tool } from './editorModel'
 import type { Editor } from './useEditor'
 
 const ROLES: GateRole[] = ['entry', 'exit', 'both']
+
+/** The drawing tools by what they are for. Every tool in TOOL_INFO appears once (checked in firstUse.test.ts). */
+export const TOOL_GROUPS: { title: string; tools: Tool[] }[] = [
+  { title: 'People: where to and from', tools: ['target', 'spawn'] },
+  { title: 'Ways in and out', tools: ['gate', 'dropoff'] },
+  { title: 'Walls and roads', tools: ['wall', 'barrier', 'road'] },
+  { title: 'Areas', tools: ['parking', 'stall'] },
+]
 
 /** Draw step: tools, the selected element's settings, and export / import. */
 export function EditorPanel({ editor }: { editor: Editor }) {
@@ -59,25 +67,22 @@ export function EditorPanel({ editor }: { editor: Editor }) {
         >
           Select / move
         </button>
-        {KINDS.map((k) => (
-          <button
-            type="button"
-            key={k}
-            className={tool === k ? 'tool tool-on' : 'tool'}
-            aria-pressed={tool === k}
-            onClick={() => editor.setTool(k)}
-          >
-            {KIND_INFO[k].label}
-          </button>
+        {TOOL_GROUPS.map((g) => (
+          <Fragment key={g.title}>
+            <p className="tool-group">{g.title}</p>
+            {g.tools.map((k) => (
+              <button
+                type="button"
+                key={k}
+                className={tool === k ? 'tool tool-on' : 'tool'}
+                aria-pressed={tool === k}
+                onClick={() => editor.setTool(k)}
+              >
+                {TOOL_INFO[k].label}
+              </button>
+            ))}
+          </Fragment>
         ))}
-        <button
-          type="button"
-          className={tool === 'road' ? 'tool tool-on' : 'tool'}
-          aria-pressed={tool === 'road'}
-          onClick={() => editor.setTool('road')}
-        >
-          {TOOL_INFO.road.label}
-        </button>
       </div>
 
       {tool && (

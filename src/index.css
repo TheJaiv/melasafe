@@ -275,3 +275,12 @@ a.btn-link { display: inline-flex; align-items: center; text-decoration: none; c
   position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap;
   background: #7a0010; color: #fff; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 3px; border: 1px solid #fff;
 }
+
+/* Steps 1 and 2 (B25) */
+.tool-group { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; color: #555; }
+.panel .people-total { font-size: 15px; margin: 4px 0; }
+.people-total strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.field input[type='time'] { width: 100%; }
+@media (max-width: 720px) {
+  .side input:not([type='checkbox']):not([type='radio']) { min-height: 44px; }
+}
