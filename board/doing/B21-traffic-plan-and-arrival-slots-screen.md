@@ -24,10 +24,21 @@ Show the traffic plan the way police advisories look, with the ambulance time as
 
 - [ ] Pushkar shows the traffic plan with real numbers once A26 is done
 - [ ] slots appear for a stagger fix and each message copies
-- [ ] `npm run check` passes
+- [x] `npm run check` passes (40 files, 350 tests, Sat 12 Dec)
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+Sat 12 Dec, Shrey's agent (commit d7e1005). Built and on main; it waits on A26, A19 and C15 for the two open boxes.
+
+- Plan step has a fourth view, "Traffic" (`src/App.tsx` PLAN_VIEWS). It shows TrafficPanel (headline, before/after table, map key, lists, advisory with Copy / Share on WhatsApp / Print advisory) and TrafficLayer on the map (ambulance route green, closed red dashed, diversion amber dashed, no parking black dotted, one-way arrows, P and Shuttle pins; the map fits the plan and goes back when you leave). The layout map key is hidden in this view.
+- Until lane A exports `findTrafficPlanInWorker` from `src/sim`, `useTrafficPlan` uses `mockTrafficPlan` (src/app/trafficPlanFixture.ts) and every screen and printed page says "Mock traffic plan". Once A26 exports it under that name, the real search runs when the Traffic view opens; no app change needed. If A26 picks another name, change the one line in `useTrafficPlan.ts`.
+- Headline is honest: with no measured ambulance time it gives the route length and free-road time and says the event-traffic time is not measured yet. Table "With this plan" says "not worked out yet" on the mock.
+- Arrival slots: when the checked fix in "Make it safer" has `kind === 'stagger-arrivals'` and carries a `scenario` (A19), SlotsPanel lists the slots (`arrivalSlots` in trafficText.ts) with a Copy message button each. Can't be clicked through until A19 lands; covered by unit tests.
+- /api/advise gets `trafficPlan` (real plans only, not the mock) and `slots`; `trafficAdvisory` and `slotMessages` from C15 replace the on-device texts when present.
+- Print pack has a "Traffic advisory" button (A4 page, `@page traffic` in traffic.css).
+- Checked in headless Edge on the Pushkar demo at 1280 and 375 px: 4 traffic layers on the map, advisory names Brahma Temple Road, Badi Basti, Pushkar Merta Highway, no console errors.
+- Next step: when A26 is done, open /plan?demo=pushkar → Traffic, check the numbers and tick box 1. When A19 is done, pick the stagger fix in Make it safer, copy a slot message, tick box 2. Then move to done.
 
 ## Result
