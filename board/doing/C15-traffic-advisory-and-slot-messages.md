@@ -3,8 +3,8 @@
 - Lane: C (AI)
 - Depends on: none (test with hand-made fixtures until A26 and A19 land)
 - Files: api/advise.py, ai/advisor/plan.py, ai/advisor/plan_prompt.py, ai/advisor/fallback.py, ai/advisor/contracts.py, ai/test_advise.py, src/app/plan.ts (`localPlan` only; say so in the handoff)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Sat 12 Dec 09:11 IST
 
 ## Goal
 
