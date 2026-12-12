@@ -2,7 +2,7 @@
 
 - Lane: B (app), first, by Sat 13:30
 - Depends on: nothing
-- Files: src/app/MapView.tsx, src/app/printText.ts, src/app/plan.ts, src/app/PrintPack.tsx, src/app/scenario.ts, src/app/eventPlanView.ts, src/app/Home.tsx, src/demos/demos.ts, tests
+- Files: src/app/MapView.tsx, src/app/printText.ts, src/app/plan.ts, src/app/PrintPack.tsx, src/app/scenario.ts, src/app/eventPlanView.ts, src/demos/demos.ts, tests
 - Owner:
 - Started:
 
@@ -19,12 +19,11 @@ The third review's first 60 seconds: the page sells a parking and banner planner
   - Kashi's record day must not be called "Normal day". Rename the modes to "Steady arrivals", "Sudden rush" and "Everyone leaves", or similar.
   - Back-tests must not say "arriving over 0 min": say "everyone leaving at once".
   - A rush must not hide behind "arriving over 2 hours": say "most arriving within 24 minutes" (use the run's own numbers).
-- **Front page:** the first line and "What you get" lead with how many people the place can safely hold, checked before the permission is signed, then the permission annexure, then the plan (parking, banners, print pack).
+- **Front page:** moved to B23a (Aditya, with Shrey's OK, Sat 12:00). Do not edit `src/app/Home.tsx` or `src/app/home.css` here.
 
 ## Done when
 
 - [ ] every demo card's map, plan, print pack and annexure read with no contradiction (list what you changed in Result)
-- [ ] the front page leads with the safe limit and the permission
 - [ ] `npm run check` passes
 
 ## Handoff
