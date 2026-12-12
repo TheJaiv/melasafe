@@ -33,7 +33,9 @@ export interface LayoutElement {
   width?: number
   /** gate only. */
   role?: GateRole
-  /** parking only: number of cars. */
+  /** parking: number of cars. target: the most people it holds (task A37). Once that many are in, its gates let nobody else
+   * in and everyone still coming stays outside; people who got in stay to the end of the run. Targets that touch and have
+   * the same label are one place, which holds the largest capacity written on its parts. Unset: no limit, as before. */
   capacity?: number
   /** target: people served per minute (darshan, ticket check). When set, people queue to get in
    * instead of everyone entering at once (task A21). gate: the most people let through a minute, even
@@ -165,6 +167,8 @@ export interface SimResult {
   lots?: LotReport[]
   /** Vehicles that wanted to park but found every lot full (task A15). */
   overflowCars?: number
+  /** Places with a `capacity` that filled up (task A37): when, and how many people had still not got in when the run ended. */
+  full?: { label?: string; capacity: number; atMin: number; outside: number }[]
   /** An ambulance sent from the nearest main road to the venue at the busiest moment (task A25). */
   ambulance?: { fromNodeId: string; atMin: number; minutes: number | null; freeFlowMinutes: number | null }
 }

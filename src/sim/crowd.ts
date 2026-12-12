@@ -1,6 +1,6 @@
 import type { Scenario, Vec2 } from '../shared/types'
 import { distanceField } from './field'
-import { cellCentre, lineCells, type Grid } from './grid'
+import { cellCentre, lineCells, type Grid, type Places } from './grid'
 
 // People on foot. Each person steps towards their goal down a distance field,
 // slows down as the space around them fills, and waits when the next cell is full.
@@ -73,6 +73,14 @@ export interface Crowd {
   gatePass: Float32Array // people each gate cell can still let in; NaN away from gates
   /** People each rate-limited target can still let in now (A21), by the index in grid.targetEntry. */
   targetPass: Float64Array
+  // Places that hold only so many (A37), by their index in grid.places; empty when there are none.
+  /** People who have got into each place. They stay. */
+  inPlace: Int32Array
+  /** When each place filled up, seconds; -1 while it has room. */
+  fullAt: Float64Array
+  // Internal: how many more may step into each place, and through the gates into each area, in this step.
+  placeRoom: Float64Array
+  areaRoom: Float64Array
   // Internal: arrivals.
   exitAll: boolean
   arrivals: Float64Array // seconds, sorted
@@ -160,6 +168,10 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     openArea: openAreas(grid),
     gatePass: new Float32Array(grid.w * grid.h).fill(NaN),
     targetPass: new Float64Array(grid.targetRates?.length ?? 0).fill(1),
+    inPlace: new Int32Array(grid.places?.list.length ?? 0),
+    fullAt: new Float64Array(grid.places?.list.length ?? 0).fill(-1),
+    placeRoom: new Float64Array(grid.places?.list.length ?? 0),
+    areaRoom: new Float64Array(grid.places?.areas.length ?? 0),
     exitAll,
     arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n, true),
     nextArrival: 0,
@@ -175,6 +187,15 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
   }
   // A queue at a rate-limited target moves on as time passes, with no change around, like a gate.
   for (const c of grid.targetEntry?.keys() ?? []) for (const n of cellsAround(grid.w, grid.h, c)) crowd.nearGate[n] = 1
+  // So does the crowd at a place that may fill up (A37): it waits at the gate or at the edge, not at a full cell.
+  if (grid.places) {
+    const { placeOf } = grid.places
+    for (let c = 0; c < placeOf.length; c++) {
+      if (placeOf[c] === 0) continue
+      const near = cellsAround(grid.w, grid.h, c)
+      if (near.some((n) => placeOf[n] !== placeOf[c])) for (const n of near) crowd.nearGate[n] = 1
+    }
+  }
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
     // A holding plan in an everyone-leaves run (A23's releaseBatch, D03): people wait where they stand,
@@ -206,6 +227,20 @@ export function stepCrowd(crowd: Crowd, grid: Grid, fields: Float32Array[], dtSe
   }
 }
 
+/** Works out how many more each place, and each area behind gates, may take (A37): its capacity less the people who got in and
+ * those on their way in who are already past the gate. */
+function countRoom(crowd: Crowd, { list, placeOf, areas, areaOf }: Places): void {
+  const { placeRoom, areaRoom } = crowd
+  for (let p = 0; p < list.length; p++) placeRoom[p] = list[p].capacity
+  for (let a = 0; a < areas.length; a++) areaRoom[a] = areas[a]
+  for (let i = 0; i < crowd.count; i++) {
+    const c = crowd.cell[i]
+    if (crowd.state[i] === LEAVING) continue
+    if (placeOf[c] > 0) placeRoom[placeOf[c] - 1]--
+    if (areaOf[c] > 0) areaRoom[areaOf[c] - 1]--
+  }
+}
+
 /** People per cell at which the cell is full. */
 function cellLimit(grid: Grid): number {
   return Math.max(1, Math.floor(MAX_PER_M2 * grid.cell * grid.cell))
@@ -233,6 +268,29 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
   const rates = grid.targetRates ?? []
   for (let k = 0; k < rates.length; k++) targetPass[k] = Math.min(Math.max(1, rates[k] * dt), targetPass[k] + rates[k] * dt)
   const onTarget = fields[GOAL_TARGET]
+  const { placeRoom, areaRoom } = crowd
+  const places = grid.places
+  if (places) countRoom(crowd, places)
+  /** Whether someone walking in may step from `from` to `to`: not into a full place, nor through a gate that leads only to full ones. */
+  const hasRoom = (from: number, to: number) => {
+    if (!places) return true
+    const p = places.placeOf[to]
+    if (p > 0 && places.placeOf[from] !== p && placeRoom[p - 1] < 1) return false
+    const a = places.areaOf[to]
+    return !(a > 0 && places.areaOf[from] !== a && areaRoom[a - 1] < 1)
+  }
+  const takeRoom = (from: number, to: number) => {
+    if (!places) return
+    const { placeOf, areaOf } = places
+    if (placeOf[to] !== placeOf[from]) {
+      if (placeOf[to] > 0) placeRoom[placeOf[to] - 1]--
+      if (placeOf[from] > 0) placeRoom[placeOf[from] - 1]++
+    }
+    if (areaOf[to] !== areaOf[from]) {
+      if (areaOf[to] > 0) areaRoom[areaOf[to] - 1]--
+      if (areaOf[from] > 0) areaRoom[areaOf[from] - 1]++
+    }
+  }
   let walkingIn = false // of the person being moved
   /** The target, if stepping from `from` to `to` walks onto a rate-limited target from outside; else -1. */
   const servedBy = (from: number, to: number) => {
@@ -241,6 +299,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
   }
   const canGo = (from: number, to: number) => {
     if (!canPass(from, to)) return false
+    if (walkingIn && !hasRoom(from, to)) return false
     const k = servedBy(from, to)
     return k < 0 || targetPass[k] >= 1
   }
@@ -279,6 +338,11 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       if (distance === 0 && crowd.state[i] === WALKING_IN) {
         crowd.state[i] = DWELLING
         crowd.leaveAt[i] = crowd.tSec + DWELL_SEC
+        const place = places ? places.placeOf[here] - 1 : -1
+        if (place >= 0) {
+          crowd.leaveAt[i] = Infinity // a full stadium does not empty as it fills
+          if (++crowd.inPlace[place] >= places!.list[place].capacity && crowd.fullAt[place] < 0) crowd.fullAt[place] = crowd.tSec
+        }
       } else {
         remove(crowd, grid, i)
         i-- // the last person now sits at i and still has to move
@@ -434,7 +498,8 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
         other === undefined ||
         !canGo(here, to) ||
         !(theirs[here] < theirs[to] || theirs[here] === 0) ||
-        (otherServed >= 0 && targetPass[otherServed] < 1)
+        (otherServed >= 0 && targetPass[otherServed] < 1) ||
+        (crowd.state[other] === WALKING_IN && !hasRoom(to, here))
       ) {
         // Gates let people in as time passes, so there the wait can end with no change around.
         if (!nearGate[here]) {
@@ -446,6 +511,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       }
       stoppedStep[key] = 0
       if (otherServed >= 0) targetPass[otherServed]--
+      if (crowd.state[other] === WALKING_IN) takeRoom(to, here)
       crowd.waitTo[other] = NOT_WAITING
       crowd.x[other] = crowd.x[i]
       crowd.y[other] = crowd.y[i]
@@ -462,6 +528,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       if (!grid.gateFlow.has(here)) gatePass[to]--
       const served = servedBy(here, to)
       if (served >= 0) targetPass[served]--
+      if (walkingIn) takeRoom(here, to)
       crowd.cell[i] = to
       if (crowd.state[i] === WALKING_IN && metres[to] < SEES_TARGET_M) {
         // Checked on every new cell, not just until first seen: someone nudged to the far side

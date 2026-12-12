@@ -97,7 +97,9 @@ export function runSimulation(
   const result: SimResult = { metrics: tracker.result(), frames, lots: lotReports(traffic), overflowCars: traffic.overflowCars }
   const ambulance = ambulanceTrip(layout, busiest?.load ?? {}, busiest?.atMin ?? 0)
   if (ambulance) result.ambulance = ambulance
-  const warnings = warningsFor(layout, grid, crowd, traffic.stranded)
+  const full = fullPlaces(grid, crowd)
+  if (full.length > 0) result.full = full
+  const warnings = [...warningsFor(layout, grid, crowd, traffic.stranded), ...full.map((f) => fullWarning(f, scenario.startClock))]
   if (warnings.length > 0) result.warnings = warnings
   return result
 }
@@ -122,6 +124,24 @@ function warningsFor(layout: Layout, grid: Grid, crowd: Crowd, strandedCars: num
   // An exit-all run starts with everyone on the target, so it needs no arrival point.
   if (!crowd.exitAll && !layout.elements.some((e) => e.kind === 'spawn')) warnings.push('There is no point where people on foot arrive.')
   return warnings
+}
+
+/** The places that filled up (A37), and how many people had not got in by the end: those on the map and those with no room on it. */
+function fullPlaces(grid: Grid, crowd: Crowd): NonNullable<SimResult['full']> {
+  return (grid.places?.list ?? []).flatMap(({ label, capacity }, p) =>
+    crowd.fullAt[p] < 0 ? [] : [{ ...(label !== undefined && { label }), capacity, atMin: Math.round(crowd.fullAt[p] / 6) / 10, outside: crowd.waiting }],
+  )
+}
+
+/** "The hall was full (100 people) at 2:04 PM. 200 people were still outside at the end." */
+function fullWarning({ label, capacity, atMin, outside }: NonNullable<SimResult['full']>[number], startClock?: string): string {
+  const n = (v: number) => v.toLocaleString('en-IN')
+  const start = /^(\d{1,2}):(\d{2})$/.exec(startClock ?? '')
+  const t = start ? (Number(start[1]) * 60 + Number(start[2]) + Math.round(atMin)) % 1440 : 0
+  const when = start
+    ? `at ${Math.floor(t / 60) % 12 || 12}:${String(t % 60).padStart(2, '0')} ${t < 720 ? 'AM' : 'PM'}`
+    : `after ${Math.round(atMin)} minutes`
+  return `${label ?? 'The place people go to'} was full (${n(capacity)} people) ${when}. ${n(outside)} people were still outside at the end.`
 }
 
 // ---------------------------------------------------------------- people on roads

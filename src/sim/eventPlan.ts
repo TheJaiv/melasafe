@@ -222,7 +222,11 @@ function planTimeline(layout: Layout, scenario: Scenario, result: SimResult, par
     })
   }
 
-  if (Number.isFinite(result.metrics.timeToClearMin)) {
+  for (const f of result.full ?? []) {
+    items.push({ atMin: f.atMin, text: `${f.label ?? 'The place'} full at ${f.capacity.toLocaleString('en-IN')} people: shut the gates and turn people back on the approach roads` })
+  }
+  // A full place leaves people outside, so nobody can say everyone is in (A37).
+  if (Number.isFinite(result.metrics.timeToClearMin) && !result.full?.some((f) => f.outside > 0)) {
     items.push({ atMin: Math.round(result.metrics.timeToClearMin * 10) / 10, text: scenario.mode === 'exit-all' ? 'Everyone is out' : 'Everyone is in' })
   }
 

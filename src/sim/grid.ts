@@ -25,6 +25,20 @@ export interface Grid {
   targetEntry?: Map<number, number>
   /** People per second each such target lets in, by the index in `targetEntry`. */
   targetRates?: number[]
+  /** Set only when a target has a `capacity` (A37). */
+  places?: Places
+}
+
+/** Places that hold only so many people (A37), and what lies behind the gates that lead to them. */
+export interface Places {
+  /** Each place: touching targets with the same label, and the most people it holds. */
+  list: { label?: string; capacity: number }[]
+  /** 1 + the place each cell is part of; 0 for the rest. */
+  placeOf: Uint16Array
+  /** Each area behind gates from which only such places can be reached: what they hold together. */
+  areas: number[]
+  /** 1 + the area each cell is in, the gates into it included; 0 for the rest. */
+  areaOf: Uint16Array
 }
 
 /** People per second through each metre of a gate, both ways together: 82 a minute,
@@ -95,7 +109,86 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     }
   }
   for (const e of ofKind('spawn')) if (e.points.length > 0) grid.spawnCells.push(nearestCell(grid, e.points[0]))
+  if (ofKind('target').some((e) => (e.capacity ?? 0) > 0)) grid.places = placesOf(grid, ofKind('target'))
   return grid
+}
+
+/** Groups the targets into places and finds the areas behind their gates (A37). */
+function placesOf(grid: Grid, targets: LayoutElement[]): Places {
+  const { w, h, blocked } = grid
+  const beside = (c: number) => {
+    const col = c % w
+    return [col > 0 ? c - 1 : -1, col < w - 1 ? c + 1 : -1, c >= w ? c - w : -1, c + w < w * h ? c + w : -1].filter((n) => n >= 0)
+  }
+  /** Every cell that can be reached from `start` over cells that pass `open`. */
+  const flood = (start: number, open: (c: number) => boolean, visit: (c: number) => void) => {
+    const queue = [start]
+    visit(start)
+    for (let k = 0; k < queue.length; k++) {
+      for (const n of beside(queue[k])) {
+        if (!open(n)) continue
+        visit(n)
+        queue.push(n)
+      }
+    }
+  }
+
+  // Which target each cell belongs to: the last drawn, where two overlap.
+  const part = new Int32Array(w * h).fill(-1)
+  targets.forEach((e, k) => {
+    for (const c of polygonCells(grid, e.points)) if (!blocked[c]) part[c] = k
+  })
+  // Places with a capacity are numbered from 1; the others are only marked, so a gate to one of them never shuts.
+  const list: Places['list'] = []
+  const placeOf = new Uint16Array(w * h)
+  const seen = new Uint8Array(w * h)
+  for (let c = 0; c < part.length; c++) {
+    if (part[c] < 0 || seen[c]) continue
+    const label = targets[part[c]].label
+    const cells: number[] = []
+    flood(
+      c,
+      (n) => part[n] >= 0 && !seen[n] && targets[part[n]].label === label,
+      (n) => {
+        seen[n] = 1
+        cells.push(n)
+      },
+    )
+    const capacity = cells.reduce((most, n) => Math.max(most, targets[part[n]].capacity ?? 0), 0)
+    if (capacity <= 0) continue
+    list.push({ ...(label !== undefined && { label }), capacity })
+    for (const n of cells) placeOf[n] = list.length
+  }
+
+  // Behind the gates: the ground around each place up to the gate lines. It shuts when all it leads to is full.
+  const isGate = new Uint8Array(w * h)
+  for (const cells of Object.values(grid.gateCells)) for (const c of cells) isGate[c] = 1
+  const areas: number[] = []
+  const areaOf = new Uint16Array(w * h)
+  const walked = new Uint8Array(w * h)
+  for (let c = 0; c < part.length; c++) {
+    if (placeOf[c] === 0 || walked[c] || isGate[c]) continue
+    const cells: number[] = []
+    flood(
+      c,
+      (n) => !blocked[n] && !isGate[n] && !walked[n],
+      (n) => {
+        walked[n] = 1
+        cells.push(n)
+      },
+    )
+    if (cells.some((n) => part[n] >= 0 && placeOf[n] === 0)) continue // it also leads to a place with no limit
+    const inside = new Set(cells.map((n) => placeOf[n]).filter((p) => p > 0))
+    areas.push([...inside].reduce((sum, p) => sum + list[p - 1].capacity, 0))
+    for (const n of cells) areaOf[n] = areas.length
+  }
+  // A gate with that area on one side and other ground on the other leads into it. One with the area on both sides does not.
+  for (const cells of Object.values(grid.gateCells)) {
+    const around = cells.flatMap(beside).filter((n) => !blocked[n] && !isGate[n])
+    const area = around.map((n) => areaOf[n]).find((a) => a > 0)
+    if (area !== undefined && around.some((n) => areaOf[n] !== area)) for (const c of cells) areaOf[c] = area
+  }
+  return { list, placeOf, areas, areaOf }
 }
 
 /** Index of the cell containing `p`, or -1 outside the grid. */
