@@ -1,0 +1,53 @@
+name: deploy-live
+
+# Vercel deploys only the `live` branch: vercel.json switches main off, so board
+# commits no longer use up the Hobby plan's deployment limit. Once an hour (and on
+# a manual run) this moves `live` to main, only if main has changed and the checks
+# pass. Nobody else pushes to `live`.
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Is live already at main?
+        id: same
+        run: |
+          if git rev-parse -q --verify origin/live >/dev/null && [ "$(git rev-parse origin/live)" = "$(git rev-parse HEAD)" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+            echo "live is already at main; nothing to deploy"
+          else
+            echo "same=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.same.outputs.same == 'false'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Checks
+        if: steps.same.outputs.same == 'false'
+        run: |
+          npm ci
+          npm run check
+
+      - name: Move live to main
+        if: steps.same.outputs.same == 'false'
+        run: git push origin HEAD:refs/heads/live

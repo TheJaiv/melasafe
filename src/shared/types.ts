@@ -343,6 +343,8 @@ export interface PlanPost {
   people: number
   /** Plain English, e.g. "Close Parking A when full and send cars to Parking B". */
   duty: string
+  /** Gate posts only (task A30): "if more than `people` have gone in by `byClock`, close for 5 minutes". */
+  stopEntry?: { byClock: string; people: number }[]
 }
 
 export interface PlanTimeItem {
@@ -369,9 +371,26 @@ export interface EventPlan {
   range?: RunRange
   /** The safe limit as a range, rounded (task A28). Screens show this, never `safeLimit` to the unit. */
   safeLimitRange?: { low: number; high: number }
+  /** "If more come" (task A29): the same plan run at 1x, 1.5x, 2x and 3x the expected crowd. */
+  ladder?: LadderStep[]
   /** One plain line on what sets the limit, with its two numbers (task A28), e.g.
    * "At the peak 43 people a minute reach the sanctum, which lets in 40 a minute (our assumption)". */
   limitBecause?: string
+}
+
+/** One rung of "If more come" (task A29). */
+export interface LadderStep {
+  /** Multiple of the expected crowd: 1, 1.5, 2, 3. */
+  factor: number
+  people: number
+  runs: number
+  /** Runs with at least 1 minute at or above DENSITY_DANGER somewhere. */
+  crushRuns: number
+  minutesAboveDanger: { min: number; max: number }
+  /** Earliest minute from the start at which any run reaches DENSITY_DANGER. */
+  firstCrushAtMin?: number
+  /** Where that happens, in plain words, e.g. "the south exit stairs". */
+  where?: string
 }
 
 /** How much the answer moves across seeds and a +-20% crowd (task A22). Show this, not one exact number. */
