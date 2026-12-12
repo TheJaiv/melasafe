@@ -22,7 +22,7 @@ Show that our advisor's fixes really make venues safer.
 
 ## Done when
 
-- [ ] ai/results.md has both rates and the method in plain words
+- [x] ai/results.md has both rates and the method in plain words
 
 ## Handoff
 
@@ -32,5 +32,8 @@ Show that our advisor's fixes really make venues safer.
 - Next: `ai/.venv/bin/python ai/eval_fixes.py` scores every answers file and rewrites `ai/results.md` (with the win rate and 3 example venues); then the DECISIONS line and done.
 - Gotchas: the base weights (9.3 GB) are in `~/.cache/huggingface`; the adapter is PEFT format, merged by `--peft` (128 layers, scale 2.0). The fix is read from cut-off answers too (`fix_object`), so every model is judged on its fix alone.
 - Sat 11:58: both versions of the Adaption slide are in `docs/deck.md` section 9 (DECISIONS 11:50): A if our model beats 75%, B if not; both lead with the pipeline and the C06 finding. When C08 lands, put X (and Y, only if a top-3 run is done) in the chosen version. Candidates per held-out venue, for "runs saved": median 15, mean 16.2 (so "about 16", not "about 20").
+- Sat 14:36: all six advisors scored on the 126 held-out venues (current engine). Works / clearly works: full search 100/100%, **our model 81/66%** (valid 100%, average score change -24%), always widen a gate 75/59%, widen the narrowest gate 62/37%, gemma-4-31b-it 58/35%, untrained Qwen3.5-4B 27/9%. Against the baseline venue by venue: ours 19 better, 11 worse, sign test p = 0.20 (not significant); gemma and the untrained model are significantly worse (p < 0.01). Ours picks the full search's exact best change first in 52% (gemma 22%). Per kind: ours 96% on widen-gate venues and 64% on one-way-road ones (rule: 88%, 32%), but 75% on split-entry-exit ones (rule: 92%). Deck section 9 version A filled in. The top-3 "runs saved" line was not measured (the model gives one answer).
 
 ## Result
+
+Done Sat 14:36. Proof number: our trained Qwen3.5-4B's fix lowers the risk in 81% of 126 held-out venues (untrained: 27%, gemma-4-31b-it: 58%, the rule 'always widen a gate': 75%, full search: 100%); the gap to the rule is not significant (p = 0.2). `ai/results.md`, deck section 9 version A.

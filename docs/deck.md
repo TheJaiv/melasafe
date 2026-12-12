@@ -75,7 +75,7 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 
 ## 9. Adaption: a data pipeline the simulator checks
 
-Two versions; use the one that matches C08's number for our trained model in `ai/results.md` (cut-off Sun 10:00). If C08 has no number by then, use version B with the model's line removed. Both lead with the pipeline. Never say the trained model is in the product: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator.
+**Use version A** (C08 landed Sat 14:36: our model's fix works in 81% of held-out venues, against 75% for the rule; `ai/results.md`). Version B stays below in case a re-run changes it. Never say the trained model is in the product: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator.
 
 **On the slide, both versions (top half): the pipeline**
 
@@ -90,13 +90,15 @@ Two versions; use the one that matches C08's number for our trained model in `ai
 | Advisor (126 held-out venues) | Its fix lowers the risk |
 | --- | --- |
 | Full search, about 16 runs (ceiling) | 100% |
-| **Our model, Qwen3.5-4B trained on checked rows** | **X%** |
+| **Our model, Qwen3.5-4B trained on checked rows** | **81%** |
 | Always widen a gate (the rule to beat) | 75% |
 | gemma-4-31b-it, general model | 58% |
+| The same Qwen3.5-4B before training | 27% |
 
-- One line, only if measured: "its top 3 include the best fix Y% of the time, so Make it safer would need 3 full runs instead of about 16."
+- Its first choice is the simulator's own best change in **52%** of venues (gemma: 22%).
+- Small print on the slide: "81% against 75% on 126 venues could still be chance (paired sign test p = 0.2); training took the same model from 27% to 81%."
 
-Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, a 4-billion-parameter model picks a change that works X% of the time, better than a simple rule and better than a 31-billion-parameter general model. It is a research result, not yet in the app."
+Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, the same 4-billion-parameter model went from 27% to 81%: its change makes a venue it has never seen safer four times out of five, ahead of a 31-billion-parameter general model at 58%, and level with or a little ahead of the best simple rule. It is a research result, not yet in the app."
 
 **Version B: our model does not beat the 75% rule** (bottom half)
 
@@ -106,7 +108,7 @@ Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: 
 | Always widen a gate | 75% |
 | Widen the narrowest gate | 62% |
 | gemma-4-31b-it, general model | 58% |
-| Our model, Qwen3.5-4B trained on checked rows | X% |
+| Our model, Qwen3.5-4B trained on checked rows | 81% |
 
 - What it shows: a general 31-billion-parameter model does worse than a one-line rule, so advice on a venue has to be checked against a simulation of that venue. That is why every number in MelaSafe comes from the simulator, not from a model.
 - Next: more varied training rows once our gates pass people at lab rates (widen-gate is the best fix in 65% of rows today), and preference training (DPO) once we have the 12,000 simulator-ranked pairs it needs.

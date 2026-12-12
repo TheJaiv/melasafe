@@ -223,6 +223,31 @@ def report(rows, models):
     for k in sorted(by_kind, key=lambda k: -by_kind[k]["full-search"][1]):
         cells = [pct(*by_kind[k][s]) for s in sources]
         lines.append(f"| {k} ({by_kind[k]['full-search'][1]}) | " + " | ".join(cells) + " |")
+    # Venue by venue against the baseline: is the difference more than chance? (exact two-sided sign test)
+    models_here = [m for m in sources if m not in RULES]
+    if models_here:
+        best_fix = {r["id"]: json.loads(r["completion"])["fix"] for r in rows}
+        lines += [
+            "",
+            '## Against "always widen a gate", venue by venue',
+            "",
+            "| Advisor | Works where the baseline does not | Baseline works where it does not | Sign test p (two-sided) | First choice is the full search's best change |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for m in models_here:
+            better = worse = same_best = 0
+            for o in outs:
+                res = {r["source"]: r for r in o["results"]}
+                a = res[m]["valid"] and res[m]["score"] < o["beforeScore"]
+                b = res["widen-busiest"]["valid"] and res["widen-busiest"]["score"] < o["beforeScore"]
+                better += a and not b
+                worse += b and not a
+                f, bf = res[m].get("fix"), best_fix.get(o["id"], {})
+                same_best += bool(f) and f["kind"] == bf.get("kind") and f["targetId"] == bf.get("targetId")
+            d = better + worse
+            pv = min(1.0, 2 * sum(math.comb(d, i) for i in range(min(better, worse) + 1)) / 2**d) if d else 1.0
+            lines.append(f"| {names.get(m, m).replace('**', '')} | {better} | {worse} | {pv:.2f} | {pct(same_best, n)} |")
+        lines += ["", "A p above 0.05 means the difference from the baseline could be chance on 126 venues."]
     job = json.loads((DATA / "train_job.json").read_text()) if (DATA / "train_job.json").exists() else {}
     if job.get("best_win_rate") is not None:
         lines += [
@@ -283,6 +308,7 @@ def main():
     ap.add_argument("--ask", help="hosted model to ask first, e.g. gemma-4-31b-it (costs credits)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N held-out venues (for a quick check)")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--report-only", action="store_true", help="rewrite results.md from the last eval_out.jsonl, no runs")
     args = ap.parse_args()
     rows = jsonl(HELDOUT)
     if args.limit:
@@ -290,6 +316,8 @@ def main():
     if args.ask:
         ask(args.ask, rows)
     models = build_inputs(rows)
+    if args.report_only:
+        return report(rows, models)
     subprocess.run(["npx", "tsx", "ai/eval_fixes.ts", str(EVAL_IN), str(EVAL_OUT), str(args.workers)], cwd=ROOT, check=True)
     report(rows, models)
 
