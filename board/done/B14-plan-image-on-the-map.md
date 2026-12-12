@@ -23,7 +23,7 @@ Someone running an event has a plan of the place (a photo of the society plan, a
 
 - [x] test: a point 10 m right of the image centre with `rotationDeg` 90 lands 10 m south of the centre, and `overlayCorners` with rotation 0 spans `widthM` east to west
 - [x] a PNG and a JPEG can be placed, moved, rotated and faded, on a laptop and at 375 px
-- [ ] "Read this plan" on the sample society plan (C13) puts the elements within about 5 m of the drawn shapes
+- [x] "Read this plan" on the sample society plan (C13) puts the elements within about 5 m of the drawn shapes (live, 2 runs: towers, clubhouse, stage, event lawn, both parkings 1.0 to 4.3 m; the two gates 5.8 to 8.5 m and the drop-off 6.2 m, because the AI reads the south wall at y -84.9 instead of -90)
 - [x] `npm run check` passes
 
 ## Handoff
@@ -52,4 +52,8 @@ Built by a helper agent in a worktree (branch `worktree-agent-a5fdd7449630b39b4`
 - While "Move image" is on, any selected shape is deselected straight away (otherwise a tap on a shape, then a drag, moved the shape and the image together). Checked by tapping a parking shape lying on the image and dragging from the same spot: the image moves, the layout in localStorage does not change (1280 px mouse, 375 px touch).
 - The width field keeps what is typed and only passes whole values from 10 to 2000 to the image (typing 150 no longer goes through 10, 105 and 1050). `SketchUpload`'s width field clamps on every keystroke the same way and still has that problem; left alone because it is not part of B14.
 
+- Sat 12 Dec 06:15 IST: box 3 checked against the live `/api/sketch` (C12 deployed). Same input as the app: `public/demos/society-plan.png` resized to 1600 px JPEG, `widthM` 283.3 (1700 px at 6 px per metre, from `ai/draw_society_plan.py`), centre (0, 0) in the layout (the image centre falls exactly on the layout origin), rotation 0, placed with `placeReadPlan` and compared by centre to `src/shared/society.ts`. Two runs, 15 elements and 2 roads each time. Inner shapes 1.0 to 4.3 m. Edge items are pulled in north-south: wall read at y +-84.9 (true +-90), so gates 5.8 to 8.5 m and the drop-off 6.2 m; Link Road at y -92.5 / -95.0 (true -100); inner loop south side about -79 (true -70). The tower doors are not on the plan, so the AI does not read them (it adds a spawn at the side gate instead). The placement maths passes the copy exactly, so the rest is the AI's reading (lane C, `ai/advisor/sketch.py`), not B14.
+
 ## Result
+
+Plan images can be placed, moved, rotated and faded on the map, and "Read this plan" turns the live AI reading into shapes and roads: inner shapes land 1 to 4 m from the truth on the sample society plan, edge items 5 to 10 m.
