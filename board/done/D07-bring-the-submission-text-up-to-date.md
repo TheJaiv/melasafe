@@ -31,4 +31,4 @@ The fourth review found the submission text already out of date. One agent, one 
 
 Done Sat 22:33. README (trained-model table, Chinnaswamy in the demo table), docs/deck.md (Chinnaswamy on slide 5; slide 9 keeps only the version that happened), video script (Chinnaswamy block that can be cut; deploy timing), /status (C07's win rate has its context). Not done here: docs/MelaSafe-deck.pptx has the C08 numbers but no Chinnaswamy; add slide 5's block when it moves to the official template (H06). If Jaiv changes the back-test line, change it in README, deck and script.
 
-not on live yet: 61e958c
+On live Sat 22:50.
