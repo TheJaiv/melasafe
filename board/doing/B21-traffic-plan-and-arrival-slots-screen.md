@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: A26 for real numbers (start with a fixture labelled "mock"), C15 for the texts
 - Files: src/app/TrafficPanel.tsx (new), src/app/TrafficLayer.tsx (new), src/app/SlotsPanel.tsx (new), src/app/EventPlanPanel.tsx, src/app/PrintPack.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 09:55 IST
 
 ## Goal
 
