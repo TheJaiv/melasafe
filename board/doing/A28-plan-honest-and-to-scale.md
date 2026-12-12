@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A14, A16, A17, A18, A22 (all done)
 - Files: src/sim/safeLimit.ts, src/sim/eventPlan.ts, src/sim/signs.ts, src/sim/barricades.ts, tests. The two new `EventPlan` fields are already in src/shared/types.ts.
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook, worktree melasafe-a2)
+- Started: Sat 09:45 IST
 
 ## Goal
 
