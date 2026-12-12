@@ -1,11 +1,18 @@
 name: deploy-live
 
 # Vercel deploys only the `live` branch: vercel.json switches main off, so board
-# commits no longer use up the Hobby plan's deployment limit. Once an hour (and on
-# a manual run) this moves `live` to main, only if main has changed and the checks
-# pass. Nobody else pushes to `live`.
+# commits do not use up the Hobby plan's deployment limit (100 a day).
+#
+# Every push to main starts this, but `live` moves at most once every 30 minutes:
+# a run waits until 30 minutes after the last move, then takes the newest main.
+# GitHub keeps one run going and only the newest waiting one, so a burst of pushes
+# gives one deploy with the latest commit. The hourly schedule is only a backup
+# (GitHub's schedules are often late or skipped), and Run workflow deploys at once.
+# Only this workflow pushes to `live`, and only when the checks pass.
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: '7 * * * *' # minute 7 UTC = about :37 past each hour IST
   workflow_dispatch:
@@ -20,11 +27,22 @@ concurrency:
 jobs:
   promote:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Wait until 30 minutes after the last move (pushes only)
+        if: github.event_name == 'push'
+        run: |
+          last=$(git log -1 --format=%ct origin/live 2>/dev/null || echo 0)
+          wait=$(( last + 1800 - $(date +%s) ))
+          if [ "$wait" -gt 0 ]; then echo "live moved recently; waiting ${wait}s"; sleep "$wait"; fi
+          git fetch -q origin main live || git fetch -q origin main
+          git checkout -q --detach origin/main
+          echo "newest main: $(git log -1 --oneline)"
 
       - name: Is live already at main?
         id: same
