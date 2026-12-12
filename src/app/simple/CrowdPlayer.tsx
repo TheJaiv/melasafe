@@ -1,28 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { toLatLng } from '../../shared/geo'
 import type { Layout, Scenario, SimResult } from '../../shared/types'
 import { EventPlanLayer } from '../EventPlanLayer'
-import { useMap } from '../MapView'
 import { worstWindow } from '../playback'
-import { endOf, PlaybackCanvas, usePlaybackClock } from '../PlaybackLayer'
+import { endOf, PlaybackCanvas, usePlaybackClock, ZoomToCrowd } from '../PlaybackLayer'
 import { clockAt } from '../scenario'
-import { crowdCells, focusBox } from './crowd'
-
-/** Moves the map in on the part where the crowd is, once per run. */
-function ZoomToCrowd({ layout, result }: { layout: Layout; result: SimResult }) {
-  const map = useMap()
-  useEffect(() => {
-    if (!map) return
-    const box = focusBox(layout, crowdCells(result.frames, layout.walkArea))
-    const sw = toLatLng(box.min, layout.origin)
-    const ne = toLatLng(box.max, layout.origin)
-    // After MapView's own move to the whole area, which runs in the same turn when the map has just loaded.
-    const later = setTimeout(() => map.fitBounds([[sw.lng, sw.lat], [ne.lng, ne.lat]], { padding: 8, maxZoom: 20, animate: false }), 0)
-    return () => clearTimeout(later)
-  }, [map, result])
-  return null
-}
 
 /** The crowd moving on the answer's own map (B40): the run the answer is about, again and again from 5 minutes before its worst
  * moment, with the Full planner's canvas and clock. "The plan" shows the plan's marks instead. Goes inside PlaceMap; its buttons go

@@ -23,6 +23,11 @@ summary:focus-visible {
   .timeline input[type='range'] { order: -1; flex: 1 1 100%; min-width: 0; margin: 0; }
   .timeline .clock { flex: 1 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; text-align: center; }
   .timeline .tool, .timeline .btn { min-height: 40px; padding: 4px 8px; }
+  /* Watch the crowd (B39): the map is taller, and the timeline sits under it instead of on it. */
+  .app.step-plan .map-area:has(> .timeline) { height: calc(52vh + 104px); background: var(--surface, #fff); }
+  .map-area:has(> .timeline) > .map { bottom: 104px; }
+  .map-area > .playback-canvas { bottom: 104px; height: calc(100% - 104px); }
+  .map-area > .timeline { left: 0; right: 0; bottom: 0; height: 104px; align-content: center; border-width: 1px 0; border-radius: 0; }
 
   /* Compare (Fix it): the timeline takes its own row under the two maps instead of covering the lower one. */
   .compare { grid-template-rows: 1fr 1fr auto; bottom: max(0px, calc(62px - 8vh)); } /* clear of the Back/Next bar, which covers the foot of the 92vh map area */

@@ -330,6 +330,7 @@ function Main() {
           return (
             <Compare
               plain={planView}
+              startClock={scenario.startClock}
               before={{ label: 'Your layout', layout, result: base }}
               after={{
                 label: `With the fix: ${chosen.fix.description}`,
@@ -354,7 +355,7 @@ function Main() {
                 plan={onPlan && view === 'plan' && !!event.plan}
               />
             )}
-            {sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer') && <Playback result={sim.state.result} layout={layout} />}
+            {sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer') && <Playback result={sim.state.result} layout={layout} startClock={scenario.startClock} />}
             {onPlan && view === 'plan' && event.plan && (
               <EventPlanLayer
                 plan={event.plan}

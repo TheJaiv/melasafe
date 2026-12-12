@@ -36,9 +36,9 @@ export type Side = {
 }
 
 /** Before and after side by side (stacked on phones): synced cameras, one clock, each playing its run. */
-export function Compare({ before, after, plain }: { before: Side; after: Side; plain: boolean }) {
+export function Compare({ before, after, plain, startClock }: { before: Side; after: Side; plain: boolean; startClock?: string }) {
   const end = Math.max(endOf(before.result), endOf(after.result))
-  const { t, timeline } = usePlaybackClock(end, after.result)
+  const { t, timeline } = usePlaybackClock(end, after.result, { startClock })
   const [maps, setMaps] = useState<[MapLibreMap | null, MapLibreMap | null]>([null, null])
   const onMap = useRef([(m: MapLibreMap | null) => setMaps((p) => [m, p[1]]), (m: MapLibreMap | null) => setMaps((p) => [p[0], m])]).current
 
