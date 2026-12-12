@@ -26,7 +26,8 @@ export function FixPanel({
   sim: SimState
   fixit: FixIt
   onRunBaseline: () => void
-  onUse: (layout: Layout) => void
+  /** `changed` is the new scenario when the fix changes the event, not the layout (stagger arrivals, A19). */
+  onUse: (layout: Layout, changed?: Scenario) => void
 }) {
   const key = inputKey(layout, scenario)
   const baseline = sim.status === 'done' && sim.inputKey === key ? sim.result : null
@@ -98,7 +99,9 @@ export function FixPanel({
                   <Verdict
                     before={baseline.metrics}
                     after={check.result.metrics}
-                    onUse={() => onUse(f.layout)}
+                    extraClearMin={f.scenario ? f.scenario.arrivalEndMin - scenario.arrivalEndMin : 0}
+                    changesEvent={!!f.scenario}
+                    onUse={() => onUse(f.layout, f.scenario)}
                     onClose={fixit.closeCheck}
                   />
                 )}
@@ -114,15 +117,19 @@ export function FixPanel({
 function Verdict({
   before,
   after,
+  extraClearMin,
+  changesEvent,
   onUse,
   onClose,
 }: {
   before: Parameters<typeof verdict>[0]
   after: Parameters<typeof verdict>[1]
+  extraClearMin: number
+  changesEvent: boolean
   onUse: () => void
   onClose: () => void
 }) {
-  const v = verdict(before, after)
+  const v = verdict(before, after, undefined, extraClearMin)
   return (
     <div className="fix-check">
       <p className={`verdict verdict-${v.kind}`}>{v.text}</p>
@@ -138,7 +145,7 @@ function Verdict({
       <div className="row">
         {v.kind !== 'worse' && (
           <button type="button" className="btn btn-main" onClick={onUse}>
-            Use this layout
+            {changesEvent ? 'Use this plan' : 'Use this layout'}
           </button>
         )}
         <button type="button" className="btn" onClick={onClose}>

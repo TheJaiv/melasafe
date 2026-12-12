@@ -252,11 +252,12 @@ function Main() {
                 sim={sim.state}
                 fixit={fixit}
                 onRunBaseline={() => sim.run(layout, normalizeScenario(scenario))}
-                onUse={(fixed) => {
+                onUse={(fixed, changed) => {
                   fixit.reset()
                   editor.replaceLayout(fixed)
+                  if (changed) setScenario(changed)
                   setView('plan')
-                  sim.run(fixed, normalizeScenario(scenario))
+                  sim.run(fixed, normalizeScenario(changed ?? scenario))
                 }}
               />
             )}

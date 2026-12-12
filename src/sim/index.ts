@@ -2,7 +2,7 @@ import type { Layout, Scenario, SimOptions, SimResult } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
 import { mockSimulate } from './mock'
-import { applyFix, candidateFixes, findBestFixes } from './fixit'
+import { applyFix, applyStagger, candidateFixes, findBestFixes, staggerFix } from './fixit'
 import { findFixesInWorker } from './findFixesInWorker'
 import { planSigns, walkRoute } from './signs'
 import { planBarricades, planPosts } from './barricades'
@@ -20,4 +20,4 @@ export function simulate(layout: Layout, scenario: Scenario, options: SimOptions
 }
 
 // Fix it: `findFixesInWorker` in the app, `findBestFixes` in scripts and tests.
-export { applyFix, buildEventPlan, candidateFixes, findBestFixes, findFixesInWorker, expectedPeople, mockSimulate, planBarricades, planPosts, planSigns, runInWorker, safeLimit, safeLimitInWorker, score, walkRoute }
+export { applyFix, applyStagger, buildEventPlan, candidateFixes, findBestFixes, findFixesInWorker, expectedPeople, mockSimulate, planBarricades, planPosts, planSigns, runInWorker, safeLimit, safeLimitInWorker, score, staggerFix, walkRoute }

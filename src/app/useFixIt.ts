@@ -79,7 +79,7 @@ export function useFixIt() {
     const id = ++checkId.current
     setCheck({ index, status: 'running', progress: 0 })
     try {
-      const result = await runInWorker(fix.layout, scenario, APP_SIM_OPTIONS, (p) => {
+      const result = await runInWorker(fix.layout, fix.scenario ?? scenario, APP_SIM_OPTIONS, (p) => {
         if (checkId.current === id)
           setCheck({
             index,

@@ -179,6 +179,7 @@ export type FixKind =
   | 'one-way-road'
   | 'close-lane'
   | 'move-parking'
+  | 'stagger-arrivals'
 
 export interface Fix {
   kind: FixKind
@@ -195,6 +196,8 @@ export interface FixResult {
   metrics: Metrics
   /** Lower is safer. Defined by `score()` in src/sim/score.ts. */
   score: number
+  /** Set when the fix changes the event itself, not the layout (`stagger-arrivals`): the run, and "Use this", must use it. */
+  scenario?: Scenario
 }
 
 // ---------------------------------------------------------------- AI advice

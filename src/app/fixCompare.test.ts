@@ -38,6 +38,12 @@ describe('verdict', () => {
     expect(verdict(base, base).kind).toBe('worse')
   })
 
+  it('does not count the time a stagger fix adds on purpose as slower (A19)', () => {
+    const after = { ...base, minutesAboveDanger: 0, peakDensity: 3, timeToClearMin: base.timeToClearMin + 90 }
+    expect(verdict(base, after).kind).toBe('small')
+    expect(verdict(base, after, undefined, 90).kind).toBe('safer')
+  })
+
   it('takes its thresholds from the rule', () => {
     const after = { ...base, peakDensity: 5.7 } // 5% lower
     expect(verdict(base, after).kind).toBe('small')

@@ -2,6 +2,7 @@ import type { Fix, FixResult, Layout, LayoutElement, RoadSegment, Scenario, SimR
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
 import { score } from './score'
+import { expectedPeople, safeLimit } from './safeLimit'
 
 // Fix it: try a handful of changes to the layout, run the event again for each,
 // and keep the ones that are safer. Every change is plain data (`Fix`), so the
@@ -24,6 +25,8 @@ const ROAD_EDGE_M = 5 // a barrier stands this far from the middle of a road
 const MIN_ROAD_M = 40 // shorter roads are not worth one-waying
 const MAX_EXITS = 2
 const MAX_ROADS = 1
+const MAX_STAGGER_FACTOR = 2 // never ask for more than twice the arrival window the organiser planned
+const STAGGER_STEP_MIN = 5
 
 // ---------------------------------------------------------------- candidates
 
@@ -276,7 +279,51 @@ export function applyFix(layout: Layout, fix: Fix): Layout {
       )
     case 'close-lane':
       return editRoad((s) => ({ ...s, lanes: Math.max(1, num('lanes')) }))
+    case 'stagger-arrivals':
+      return layout // changes the event, not the layout: see applyStagger
   }
+}
+
+/**
+ * Let the same people in over a longer window, evenly, instead of in a rush. The window comes from
+ * the safe limit (A14): if the layout holds a share f of the crowd at the planned pace, the same pace
+ * is reached by spreading everyone over window / f. Capped at twice the planned window, and nothing
+ * is suggested when the event is already safe (or has no arrival window to stretch).
+ */
+export function staggerFix(layout: Layout, scenario: Scenario): Fix | undefined {
+  const planned = scenario.arrivalEndMin - scenario.arrivalStartMin
+  const people = expectedPeople(scenario)
+  if (scenario.mode === 'exit-all' || planned <= 0 || people === 0) return undefined
+  const limit = safeLimit(layout, scenario).people
+  const ratio = limit > 0 ? people / limit : MAX_STAGGER_FACTOR
+  if (ratio <= 1) return undefined
+  const window = Math.ceil((planned * Math.min(MAX_STAGGER_FACTOR, ratio)) / STAGGER_STEP_MIN) * STAGGER_STEP_MIN
+  const was = scenario.mode === 'rush' ? `a ${Math.round(planned * 0.2)} minute rush` : `${duration(planned)}`
+  return {
+    kind: 'stagger-arrivals',
+    targetId: 'arrivals',
+    params: { window, mode: 'normal' },
+    description: `Let people in over ${duration(window)}, in steady waves, instead of ${was}`,
+  }
+}
+
+/** The event with a stagger fix made: same people, spread evenly over the new window. Returns a copy. */
+export function applyStagger(scenario: Scenario, fix: Fix): Scenario {
+  const planned = scenario.arrivalEndMin - scenario.arrivalStartMin
+  const window = Number(fix.params.window)
+  return {
+    ...scenario,
+    mode: 'normal',
+    arrivalEndMin: scenario.arrivalStartMin + window,
+    // The people who arrive last still get the time the planned run gave them to leave.
+    durationMin: scenario.durationMin + (window - planned),
+  }
+}
+
+function duration(minutes: number): string {
+  if (minutes < 90) return `${Math.round(minutes)} minutes`
+  const hours = Math.round((minutes / 60) * 2) / 2
+  return `${hours} hours`
 }
 
 // ---------------------------------------------------------------- searching
@@ -303,6 +350,14 @@ export function findBestFixes(
     const run = runSimulation(changed, scenario, FAST)
     if ((run.warnings?.length ?? 0) > problems) continue
     results.push({ fix, layout: changed, metrics: run.metrics, score: score(run.metrics) })
+  }
+  const stagger = before.metrics.minutesAboveDanger > 0 ? staggerFix(layout, scenario) : undefined
+  if (stagger) {
+    const staggered = applyStagger(scenario, stagger)
+    const run = runSimulation(layout, staggered, FAST)
+    if ((run.warnings?.length ?? 0) <= problems) {
+      results.push({ fix: stagger, layout, metrics: run.metrics, score: score(run.metrics), scenario: staggered })
+    }
   }
   onProgress?.(1)
   // The best of each kind, so the list is a choice of different changes, not three exits.

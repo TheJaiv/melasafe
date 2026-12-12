@@ -3,7 +3,8 @@ import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple 
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
-import { applyFix, candidateFixes, findBestFixes } from './fixit'
+import { applyFix, applyStagger, candidateFixes, findBestFixes, staggerFix } from './fixit'
+import { expectedPeople } from './safeLimit'
 import { generateVenue } from './generate'
 import { score } from './score'
 
@@ -125,5 +126,41 @@ describe('Fix it on the Pushkar demo', { timeout: 120_000 }, () => {
     const after = runSimulation(applyFix(pushkarTemple, road!), kartikPurnimaMorning, full).metrics
     expect(Math.abs(score(after) - score(before)) / score(before)).toBeLessThan(0.01)
     expect(before.minutesAboveDanger).toBeGreaterThan(60)
+  })
+})
+
+// A19: spread the arrivals. The layout cannot hold the sanctum crush (A13), so the fix changes the event.
+describe('stagger arrivals', { timeout: 120_000 }, () => {
+  it('keeps the people and spreads them evenly over a longer window, without touching the input', () => {
+    const fix = staggerFix(pushkarTemple, kartikPurnimaMorning)
+    expect(fix).toBeDefined()
+    const before = structuredClone(kartikPurnimaMorning)
+    const after = applyStagger(kartikPurnimaMorning, fix!)
+    expect(kartikPurnimaMorning).toEqual(before)
+    expect(expectedPeople(after)).toBe(expectedPeople(kartikPurnimaMorning))
+    expect(after.mode).toBe('normal')
+    const planned = kartikPurnimaMorning.arrivalEndMin - kartikPurnimaMorning.arrivalStartMin
+    const window = after.arrivalEndMin - after.arrivalStartMin
+    expect(window).toBeGreaterThan(planned)
+    expect(window).toBeLessThanOrEqual(2 * planned)
+    expect(after.durationMin - after.arrivalEndMin).toBe(kartikPurnimaMorning.durationMin - kartikPurnimaMorning.arrivalEndMin)
+    expect(fix!.description).toMatch(/^Let people in over .* instead of a 24 minute rush$/)
+    expect(applyFix(pushkarTemple, fix!)).toEqual(pushkarTemple)
+  })
+
+  it('suggests nothing when the event is already safe', () => {
+    const calm = { ...kartikPurnimaMorning, walkers: 100, cars: 5, twoWheelers: 5 }
+    expect(staggerFix(pushkarTemple, calm)).toBeUndefined()
+  })
+
+  it('on the Pushkar demo it cuts time at crush risk by at least 10% in the full run, and Fix it returns it with its scenario', () => {
+    const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning)
+    const stagger = fixes.find((f) => f.fix.kind === 'stagger-arrivals')
+    expect(stagger?.scenario).toBeDefined()
+    expect(stagger!.layout).toEqual(pushkarTemple)
+    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
+    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
+    const after = runSimulation(pushkarTemple, stagger!.scenario!, full).metrics
+    expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
   })
 })

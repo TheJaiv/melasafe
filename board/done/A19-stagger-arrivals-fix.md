@@ -3,8 +3,8 @@
 - Lane: A (simulation), with small changes in B (app) and C (advisor prompt)
 - Depends on: A14
 - Files: src/sim/fixit.ts, src/sim/fixit.test.ts; shared: src/shared/types.ts (optional field and one kind only); B: src/app/useFixIt.ts, src/app/FixPanel.tsx, src/app/fixCompare.ts, App.tsx "use this" handler; C: ai/build_rows.py (allowed kinds list)
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook; claim not pushed yet, waiting for Aditya's OK to commit)
+- Started: Sat 08:50 IST
 
 ## Goal
 
@@ -21,10 +21,10 @@ On Pushkar, A13 found that the layout cannot fix the sanctum crush: 60% of arriv
 
 ## Done when
 
-- [ ] test: applying the fix keeps the people count and spreads arrivals over the new window
-- [ ] test: on the Pushkar demo the stagger fix passes the Safer rule (crush minutes fall at least 10%)
-- [ ] the app shows the fix, checks it with a full run and applies layout and scenario together (lane B agent confirms)
-- [ ] `npm run check` passes
+- [x] test: applying the fix keeps the people count and spreads arrivals over the new window
+- [x] test: on the Pushkar demo the stagger fix passes the Safer rule (crush minutes fall at least 10%)
+- [x] the app shows the fix, checks it with a full run and applies layout and scenario together (clicked through on the Pushkar demo, Sat 09:10; lane B has not looked at my small edits yet)
+- [x] `npm run check` passes (44 files, 381 tests, Sat 08:55)
 
 ## Notes
 
@@ -34,6 +34,13 @@ On Pushkar, A13 found that the layout cannot fix the sanctum crush: 60% of arriv
 
 ## Handoff
 
-(Update every 30 minutes and before stopping.)
+Done (all uncommitted in the working tree, not pushed: waiting for Aditya's OK):
+- src/shared/types.ts: `'stagger-arrivals'` in FixKind, optional `FixResult.scenario`.
+- src/sim/fixit.ts: `staggerFix(layout, scenario)`, `applyStagger(scenario, fix)`, and `findBestFixes` adds the candidate when the baseline has any minute at crush risk. Window = planned window x (expected people / safe limit), capped at 2x, rounded up to 5 min; mode becomes 'normal'; duration grows by the extra window. Exported from src/sim/index.ts.
+- Lane B bits (small): useFixIt.verify runs `fix.scenario ?? scenario`; FixPanel passes `(layout, scenario)` to onUse and "Use this plan"; App.tsx onUse sets the scenario; `verdict(before, after, rule, extraClearMin)` does not count the added window as slower; test in fixCompare.test.ts.
+- Lane C: `stagger-arrivals` line added to FIX_KINDS in ai/build_rows.py.
+Next step: tell lane B and C in DECISIONS.md (shared type changed, three small lane B edits, one lane C line).
+Gotcha: on Pushkar, merely switching the rush to 'normal' over the same 120 min is WORSE (crush 99 to 140 min, fast run); it needs the longer window (180 min: 0 crush, peak 4.2; 240 min: 0 crush, peak 3.7).
 
 ## Result
+On Pushkar, Fix it now offers "Let people in over 4 hours, in steady waves, instead of a 24 minute rush" (window capped at 2x the planned 2 h). Full run: peak 8 (model limit) to 3.6 people/m2, time at crush risk 99 to 0 min, shown as Safer; "Use this plan" sets the scenario to normal, 0 to 240 min, 270 min run. It is not a holding-area simulation: it is the same people let in evenly. 381 tests pass.

@@ -15,14 +15,15 @@ export type Verdict = { kind: 'safer' | 'small' | 'worse'; text: string }
 
 const fell = (before: number, after: number, by: number) => before > 0 && after <= before * (1 - by) + 1e-9
 
-export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER_RULE): Verdict {
+/** `extraClearMin`: minutes the fix adds on purpose (a stagger-arrivals fix lets people in later), not counted as slower. */
+export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER_RULE, extraClearMin = 0): Verdict {
   const pct = Math.round(rule.minDrop * 100)
   if (score(after) >= score(before))
     return {
       kind: 'worse',
       text: 'Not safer: in the full run this layout did no better than yours.',
     }
-  const slower = after.timeToClearMin > before.timeToClearMin * (1 + rule.maxClearRise)
+  const slower = after.timeToClearMin > before.timeToClearMin * (1 + rule.maxClearRise) + extraClearMin
   if (slower)
     return {
       kind: 'small',
