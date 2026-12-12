@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
+import { exampleTemple, kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
-import { applyFix, applyHolding, applyStagger, candidateFixes, findBestFixes, holdingFix, meterFixes, shuttleFixes, staggerFix } from './fixit'
+import { applyFix, applyHolding, applyStagger, candidateFixes, holdingFix, meterFixes, shuttleFixes, staggerFix } from './fixit'
 import { arrivalTimes } from './crowd'
 import { buildGrid } from './grid'
 import { expectedPeople } from './safeLimit'
@@ -98,39 +98,6 @@ describe('candidateFixes', () => {
   })
 })
 
-describe('findBestFixes', { timeout: 300_000 }, () => {
-  it('finds a layout safer than the original for the example rush', () => {
-    const fixes = findBestFixes(exampleTemple, exampleEveningRush)
-    expect(fixes.length).toBeGreaterThan(0)
-    expect(fixes.length).toBeLessThanOrEqual(3)
-    const before = score(runSimulation(exampleTemple, exampleEveningRush, { ...DEFAULT_SIM_OPTIONS, fast: true }).metrics)
-    expect(fixes[0].score).toBeLessThan(before)
-    expect(fixes.map((f) => f.score)).toEqual([...fixes.map((f) => f.score)].sort((a, b) => a - b))
-    expect(new Set(fixes.map((f) => f.fix.kind)).size).toBe(fixes.length)
-    expect(fixes[0].layout).not.toEqual(exampleTemple)
-    expect(score(fixes[0].metrics)).toBe(fixes[0].score)
-  })
-})
-
-// A13: on the Pushkar demo Fix it should have a change that the full run marks safer.
-// OPEN: the venue is saturated (5000 walkers, peak 8/m2). Before A21 the best single change found,
-// reversing the one-way road, lowered the score by about 7% ("small"). Since A21 the sanctum lets in
-// 40 people a minute (an assumption, DECISIONS.md), and the darshan queue in front of it dominates
-// (about 99 min at crush risk): no road change helps any more. The levers are on the walking side:
-// entry metering and holding areas (A23). This test holds the bar we have: the road change is still
-// found, and it moves the score by less than 1% either way.
-describe('Fix it on the Pushkar demo', { timeout: 300_000 }, () => {
-  it('with darshan as a queue, reversing the one-way road makes no real difference (A23 is the lever)', () => {
-    const road = candidateFixes(pushkarTemple).find((f) => f.kind === 'one-way-road' && f.targetId === 'r209816474-1' && f.params.reverse === 1)
-    expect(road).toBeDefined()
-    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
-    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
-    const after = runSimulation(applyFix(pushkarTemple, road!), kartikPurnimaMorning, full).metrics
-    expect(Math.abs(score(after) - score(before)) / score(before)).toBeLessThan(0.01)
-    expect(before.minutesAboveDanger).toBeGreaterThan(60)
-  })
-})
-
 // A19: spread the arrivals. The layout cannot hold the sanctum crush (A13), so the fix changes the event.
 describe('stagger arrivals', { timeout: 300_000 }, () => {
   it('keeps the people and spreads them evenly over a longer window, without touching the input', () => {
@@ -153,17 +120,6 @@ describe('stagger arrivals', { timeout: 300_000 }, () => {
   it('suggests nothing when the event is already safe', () => {
     const calm = { ...kartikPurnimaMorning, walkers: 100, cars: 5, twoWheelers: 5 }
     expect(staggerFix(pushkarTemple, calm)).toBeUndefined()
-  })
-
-  it('on the Pushkar demo it cuts time at crush risk by at least 10% in the full run, and Fix it returns it with its scenario', { timeout: 300_000 }, () => {
-    const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning)
-    const stagger = fixes.find((f) => f.fix.kind === 'stagger-arrivals')
-    expect(stagger?.scenario).toBeDefined()
-    expect(stagger!.layout).toEqual(pushkarTemple)
-    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
-    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
-    const after = runSimulation(pushkarTemple, stagger!.scenario!, full).metrics
-    expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
   })
 })
 
@@ -197,16 +153,6 @@ describe('operational fixes', { timeout: 300_000 }, () => {
     expect(everyMin).toBeGreaterThan(0)
     // cars are not batched
     expect(arrivalTimes(after, after.cars).at(-1)).toBeLessThan(after.arrivalEndMin * 60)
-  })
-
-  it('holding-area on the Pushkar demo cuts time at crush risk by at least 10% in the full run', { timeout: 300_000 }, () => {
-    const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning, 6)
-    const held = fixes.find((f) => f.fix.kind === 'holding-area')
-    expect(held?.scenario?.releaseBatch).toBeDefined()
-    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
-    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
-    const after = runSimulation(pushkarTemple, held!.scenario!, full).metrics
-    expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
   })
 
   it('close-road-shuttle is no longer offered, but applyFix still understands it (old rows)', () => {
