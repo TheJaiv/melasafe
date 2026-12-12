@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { EventPlan, Fix, LadderStep, Layout, Scenario, SimResult } from '../shared/types'
+import type { EventPlan, Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
 import * as sim from '../sim'
-import { startLadder } from '../sim'
+import { planPosts, startLadder } from '../sim'
+import { checkBarricadesInWorker } from './barricadeCheck'
 import { mockEventPlan } from './eventPlanFixture'
 import { forExitRun, isExitRun } from './firstScreens'
 
@@ -54,15 +55,39 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
     }
   }, [result, ready])
 
+  // A28b: once "If more come" is done (so neither slows the other), the simulator checks the barricades (a few fast runs, in a worker) and any kind
+  // that makes the run worse is dropped. The posts are made again from the barricades that stay.
+  const [barricadesFor, setBarricadesFor] = useState<{ result: SimResult; fix?: Fix; barricades: PlanBarricade[] } | null>(null)
+  const ladderDone = !!ladderFor && ladderFor.result === result
+  useEffect(() => {
+    if (!result || !ladderDone || !build) return
+    const planned = build(layout, scenario, result, { fix }).barricades
+    if (!planned.some((b) => b.kind !== 'block')) return
+    let live = true
+    const run = checkBarricadesInWorker(layout, scenario, planned)
+    run.done.then(
+      (barricades) => live && setBarricadesFor({ result, fix, barricades }),
+      () => {}, // the check failed: the plan keeps the barricades as drawn
+    )
+    return () => {
+      live = false
+      run.cancel()
+    }
+  }, [result, ladderDone, fix])
+
   const safeLimit = limit && limit.result === result ? limit.people : null
   const ladder = ladderFor && ladderFor.result === result ? ladderFor.steps : undefined
   const safeLimitRange = limit && limit.result === result ? limit.range : undefined
   const plan = useMemo(() => {
     if (!result) return null
-    const made = build ? build(layout, scenario, result, { safeLimit, safeLimitRange, ladder, fix }) : { ...mockEventPlan(layout, scenario, result), safeLimit }
+    let made: EventPlan = build ? build(layout, scenario, result, { safeLimit, safeLimitRange, ladder, fix }) : { ...mockEventPlan(layout, scenario, result), safeLimit }
+    if (build && barricadesFor && barricadesFor.result === result && barricadesFor.fix === fix) {
+      const barricades = barricadesFor.barricades
+      made = { ...made, barricades, posts: planPosts(layout, result, made.signs, barricades, scenario, safeLimitRange?.low ?? safeLimit ?? undefined) }
+    }
     // Everyone leaves: no banners for people walking in, no "stop entry" duties (B23).
     return isExitRun(scenario) ? forExitRun(made) : made
-  }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix])
+  }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix, barricadesFor])
 
   return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null }
 }
