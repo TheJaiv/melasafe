@@ -1,5 +1,5 @@
 import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
-import { elphinstoneBridge, elphinstoneMorning, elphinstoneResults, elphinstoneWiderStairs } from '../shared/backtest'
+import { elphinstoneBridge, elphinstoneHeldWider, elphinstoneMorning, elphinstoneResults, elphinstoneWiderStairs } from '../shared/backtest'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
@@ -59,6 +59,20 @@ export const DEMOS: Demo[] = [
       `the bridge holds about ${elphinstoneResults.withPrecautions.safeLimit}. The model suggests the risk might have been lower, not gone. Shown as a plan.`,
     kind: 'example',
     scenario: elphinstoneMorning,
+    load: async () => elphinstoneWiderStairs,
+  },
+  {
+    id: 'backtest-elphinstone-held',
+    title: 'Back-test, the same day with wider stairs and people held on the platforms',
+    source:
+      `Both precautions: the exit stairs doubled to 4.2 m, and passengers held on the platforms and let up ${elphinstoneResults.heldWider.batch} at a time ` +
+      `every ${elphinstoneResults.heldWider.everyMin} minutes (A23's holding rule). Crush risk for a minute or more in ${elphinstoneResults.heldWider.crushRuns} of ` +
+      `${elphinstoneResults.heldWider.runs} runs (brief moments only, ${elphinstoneResults.heldWider.minutesAtCrushRisk.join(' to ')} min in all); everyone off the platforms in ` +
+      `${Math.round(elphinstoneResults.heldWider.allOffMin[0])} to ${Math.round(elphinstoneResults.heldWider.allOffMin[1])} min. Holding alone, with the stairs as built: ` +
+      `${elphinstoneResults.held.minutesAtCrushRisk.join(' to ')} min of crush risk in ${elphinstoneResults.held.crushRuns} of ${elphinstoneResults.held.runs} runs, and ` +
+      `${Math.round(elphinstoneResults.held.allOffMin[0])} to ${Math.round(elphinstoneResults.held.allOffMin[1])} min to clear. The model suggests the risk might have been lower. Shown as a plan.`,
+    kind: 'example',
+    scenario: elphinstoneHeldWider,
     load: async () => elphinstoneWiderStairs,
   },
   {

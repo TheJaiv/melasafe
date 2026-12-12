@@ -147,7 +147,18 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
   for (const c of grid.targetEntry?.keys() ?? []) for (const n of cellsAround(grid.w, grid.h, c)) crowd.nearGate[n] = 1
   if (exitAll) {
     const exitField = crowdFields(grid)[GOAL_EXIT]
-    for (const c of startingCells(grid, exitField, n)) addPerson(crowd, grid, c, LEAVING)
+    // A holding plan in an everyone-leaves run (A23's releaseBatch, D03): people wait where they stand,
+    // on the target, and leave `size` at a time every `everyMin` minutes.
+    const batch = scenario.releaseBatch
+    const held = batch !== undefined && batch.size > 0 && batch.everyMin > 0
+    for (const [k, c] of startingCells(grid, exitField, n).entries()) {
+      const releaseSec = held ? Math.floor(k / batch.size) * batch.everyMin * 60 : 0
+      addPerson(crowd, grid, c, releaseSec > 0 ? DWELLING : LEAVING)
+      if (releaseSec > 0) {
+        crowd.spot[crowd.count - 1] = c
+        crowd.leaveAt[crowd.count - 1] = releaseSec
+      }
+    }
   }
   crowd.waiting = exitAll ? crowd.count : n
   return crowd

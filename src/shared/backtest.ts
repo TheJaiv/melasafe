@@ -123,8 +123,17 @@ export const elphinstoneReported = {
   at: { x: EXIT_EAST - EXIT_STAIR_W / 2, y: 0 },
 }
 
-/** The three runs (D03), as `simulateRange` (8 runs: seeds, and the crowd 20% smaller or larger) and `safeLimit`
- * give them on the current engine. `backtest.test.ts` re-runs them, so these numbers fail the build if they drift. */
+/** Holding people on the platforms (A23's holding-area rule, not tuned here): let up (safe limit / 5 min) a minute,
+ * in batches every 5 minutes, rounded to 5, which is a batch of about the safe limit. The run is long enough to
+ * release a crowd 20% bigger, for the range runs. */
+export function heldOnPlatforms(scenario: Scenario, safeLimit: number): Scenario {
+  const everyMin = 5
+  const size = Math.max(5, Math.round(((safeLimit / 5) * everyMin) / 5) * 5)
+  return { ...scenario, name: `${scenario.name}, held on the platforms`, releaseBatch: { size, everyMin }, durationMin: scenario.durationMin + Math.ceil((scenario.walkers * 1.2) / size) * everyMin }
+}
+
+/** The runs (D03), as `simulateRange` (8 runs: seeds, and the crowd 20% smaller or larger) and `safeLimit` give
+ * them on the current engine. `backtest.test.ts` re-runs them, so these numbers fail the build if they drift. */
 export const elphinstoneResults = {
   crowd: 3000,
   asItHappened: { runs: 8, crushRuns: 8, minutesAtCrushRisk: [10.1, 15.1], worst: 'the exit stairs', firstCrushMin: 0.8, safeLimit: 161 },
@@ -136,4 +145,11 @@ export const elphinstoneResults = {
     worst: 'the platform stairs',
     safeLimit: 724,
   },
+  /** People held on the platforms and let up in batches (A23's rule), with the stairs as built. */
+  held: { batch: 160, everyMin: 5, runs: 8, crushRuns: 8, minutesAtCrushRisk: [1.6, 3.9], allOffMin: [72.9, 111.8] },
+  /** Both precautions: wider stairs and people held on the platforms. */
+  heldWider: { batch: 725, everyMin: 5, runs: 8, crushRuns: 0, minutesAtCrushRisk: [0.1, 0.6], peakPerM2: 6, allOffMin: [17.9, 23.2] },
 }
+
+export const elphinstoneHeld: Scenario = heldOnPlatforms(elphinstoneMorning, elphinstoneResults.asItHappened.safeLimit)
+export const elphinstoneHeldWider: Scenario = heldOnPlatforms(elphinstoneMorning, elphinstoneResults.withPrecautions.safeLimit)

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { runSimulation } from '../sim/engine'
 import { simulateRange } from '../sim/range'
 import { safeLimit } from '../sim/safeLimit'
-import { elphinstoneBridge, elphinstoneMorning, elphinstoneReported, elphinstoneResults, elphinstoneWiderStairs } from './backtest'
+import { elphinstoneBridge, elphinstoneHeld, elphinstoneHeldWider, elphinstoneMorning, elphinstoneReported, elphinstoneResults, elphinstoneWiderStairs } from './backtest'
 import { DENSITY_DANGER } from './types'
 
 const FAST = { cellSize: 1, dtSec: 1, frameEverySec: 10, fast: true }
@@ -59,4 +59,38 @@ describe('Elphinstone Road back-test (D03)', () => {
     // The precaution helps but does not make 3,000 at once safe.
     expect(after.minutesAboveDanger.max).toBeLessThan(before.minutesAboveDanger.min)
   }, 60_000) // 30 simulation runs: about 5 s alone, slower when the whole suite runs in parallel
+
+  it('holding people on the platforms (A23 batches): still brief crush risk on the stairs as built, under a minute with wider stairs', () => {
+    const r = elphinstoneResults
+    const close = (got: number, want: number, tol: number) => expect(Math.abs(got - want), `${got} vs ${want}`).toBeLessThanOrEqual(tol)
+    expect(elphinstoneHeld.releaseBatch).toEqual({ size: r.held.batch, everyMin: 5 })
+    expect(elphinstoneHeldWider.releaseBatch).toEqual({ size: r.heldWider.batch, everyMin: 5 })
+    const held = simulateRange(elphinstoneBridge, elphinstoneHeld)
+    expect(held.crushRuns).toBe(r.held.crushRuns)
+    close(held.minutesAboveDanger.min, r.held.minutesAtCrushRisk[0], 0.1)
+    close(held.minutesAboveDanger.max, r.held.minutesAtCrushRisk[1], 0.1)
+    close(held.timeToClearMin.min, r.held.allOffMin[0], 0.2)
+    close(held.timeToClearMin.max, r.held.allOffMin[1], 0.2)
+    const both = simulateRange(elphinstoneWiderStairs, elphinstoneHeldWider)
+    expect(both.crushRuns).toBe(r.heldWider.crushRuns)
+    expect(both.peakAtCap).toBe(false)
+    close(both.minutesAboveDanger.min, r.heldWider.minutesAtCrushRisk[0], 0.1)
+    close(both.minutesAboveDanger.max, r.heldWider.minutesAtCrushRisk[1], 0.1)
+    close(both.timeToClearMin.min, r.heldWider.allOffMin[0], 0.2)
+    close(both.timeToClearMin.max, r.heldWider.allOffMin[1], 0.2)
+  }, 120_000)
+
+  it('an everyone-leaves run with release batches keeps the rest standing on the target until their turn', () => {
+    const s = { ...elphinstoneMorning, walkers: 300, releaseBatch: { size: 100, everyMin: 5 }, durationMin: 20 }
+    const r = runSimulation(elphinstoneBridge, s, { cellSize: 1, dtSec: 0.5, frameEverySec: 60, fast: false })
+    const onPlatforms = (t: number) => {
+      const f = r.frames.find((x) => x.tSec >= t)!
+      let n = 0
+      for (let i = 1; i < f.people.length; i += 2) if (f.people[i] < -12.5) n++
+      return n
+    }
+    expect(onPlatforms(240)).toBeGreaterThanOrEqual(195) // the second and third hundred are still waiting at 4 min
+    expect(onPlatforms(540)).toBeGreaterThanOrEqual(95) // the third hundred at 9 min
+    expect(onPlatforms(1140)).toBe(0) // all gone after the last release
+  })
 })

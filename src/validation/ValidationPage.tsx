@@ -55,12 +55,24 @@ export function ValidationPage() {
             {bt.withPrecautions.crushRuns} of {bt.withPrecautions.runs} runs; the worst spot moves to {bt.withPrecautions.worst}, and the bridge holds about{' '}
             {bt.withPrecautions.safeLimit}. The model suggests the risk might have been lower, not gone.
           </li>
+          <li>
+            <strong>Holding people on the platforms</strong> and letting them up {bt.held.batch} at a time every {bt.held.everyMin} minutes, stairs as built:{' '}
+            {bt.held.minutesAtCrushRisk.join(' to ')} minutes of crush risk in {bt.held.crushRuns} of {bt.held.runs} runs, and {Math.round(bt.held.allOffMin[0])} to{' '}
+            {Math.round(bt.held.allOffMin[1])} minutes to clear everyone.
+          </li>
+          <li>
+            <strong>Both precautions</strong> (wider stairs, and {bt.heldWider.batch} at a time every {bt.heldWider.everyMin} minutes): a minute or more of crush risk in{' '}
+            {bt.heldWider.crushRuns} of {bt.heldWider.runs} runs, with brief moments only ({bt.heldWider.minutesAtCrushRisk.join(' to ')} minutes in all, peak {bt.heldWider.peakPerM2}{' '}
+            people/m²), and everyone off the platforms in {Math.round(bt.heldWider.allOffMin[0])} to {Math.round(bt.heldWider.allOffMin[1])} minutes. The model suggests the risk
+            might have been lower.
+          </li>
         </ul>
         <p className="muted small">
-          Limits: the crowd size, the platforms and the timing are assumptions, so only the place is a test. The model also flags a much
+          Limits: the crowd size and the platforms are assumptions, and the reports give no timing beyond four trains at about the same time, so only the place is a test. The model also flags a much
           smaller crowd (400 people), partly because its gates pass fewer people than the measurements above, so it shows where the bridge
           breaks, not where an ordinary morning ends. Sources for every input are in docs/backtest.md. <a href="/plan?demo=backtest-elphinstone">Run it</a> ·{' '}
-          <a href="/plan?demo=backtest-elphinstone-wider">Run it with wider stairs</a>
+          <a href="/plan?demo=backtest-elphinstone-wider">Run it with wider stairs</a> ·{' '}
+          <a href="/plan?demo=backtest-elphinstone-held">Run it with both precautions</a>
         </p>
       </section>
 
