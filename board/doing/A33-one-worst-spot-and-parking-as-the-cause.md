@@ -3,8 +3,8 @@
 - Lane: A (simulation), before the Sat 18:00 freeze
 - Depends on: A28, A29
 - Files: src/sim/eventPlan.ts, src/sim/ladder.ts, tests; one line in src/app/ladderText.ts if the wording lives there
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent; lane A is free since 16:30)
+- Started: Sat 16:35
 
 ## Goal
 
