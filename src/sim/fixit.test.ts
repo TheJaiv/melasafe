@@ -155,7 +155,7 @@ describe('stagger arrivals', { timeout: 300_000 }, () => {
     expect(staggerFix(pushkarTemple, calm)).toBeUndefined()
   })
 
-  it('on the Pushkar demo it cuts time at crush risk by at least 10% in the full run, and Fix it returns it with its scenario', () => {
+  it('on the Pushkar demo it cuts time at crush risk by at least 10% in the full run, and Fix it returns it with its scenario', { timeout: 300_000 }, () => {
     const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning)
     const stagger = fixes.find((f) => f.fix.kind === 'stagger-arrivals')
     expect(stagger?.scenario).toBeDefined()
@@ -199,7 +199,7 @@ describe('operational fixes', { timeout: 300_000 }, () => {
     expect(arrivalTimes(after, after.cars).at(-1)).toBeLessThan(after.arrivalEndMin * 60)
   })
 
-  it('holding-area on the Pushkar demo cuts time at crush risk by at least 10% in the full run', () => {
+  it('holding-area on the Pushkar demo cuts time at crush risk by at least 10% in the full run', { timeout: 300_000 }, () => {
     const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning, 6)
     const held = fixes.find((f) => f.fix.kind === 'holding-area')
     expect(held?.scenario?.releaseBatch).toBeDefined()
