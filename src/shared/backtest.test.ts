@@ -33,7 +33,7 @@ describe('Elphinstone Road back-test (D03)', () => {
     expect(Math.abs(r.metrics.peakDensityAt.x - elphinstoneReported.at.x)).toBeLessThan(2)
     expect(r.metrics.minutesAboveDanger).toBeGreaterThan(5)
     expect(r.metrics.timeToClearMin).toBeLessThan(elphinstoneMorning.durationMin)
-  })
+  }, 30_000) // one full simulation run: about 3 s alone, over 5 s when the whole suite runs in parallel
 
   it('finds the same place with a much smaller crowd, so the place does not hang on the assumed 3,000', () => {
     const r = runSimulation(elphinstoneBridge, { ...elphinstoneMorning, walkers: 400 }, FAST)
