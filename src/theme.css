@@ -1,9 +1,9 @@
 /* MelaSafe look (ui-polish branch). Style: framed sheet. The side panel sits on one tinted frame, the map is a white
    sheet inset from the window edge, and there is one accent colour (deep teal) for the main action, the current step
    and links. The density bands and traffic colours stay the only loud colours. Loaded last. Every rule is scoped to
-   :root:not(.look-classic), so picking the classic look on /status turns all of it off (src/app/look.ts). */
+   :root.look-new: the classic look is the default (DECISIONS 15:45) and this one is an opt-in on /status (src/app/look.ts). */
 
-:root:not(.look-classic) {
+:root.look-new {
   --ground: #f3f6f6;
   --surface: #ffffff;
   --raised: #eef2f2;
@@ -20,193 +20,193 @@
   --radius-control: 6px;
   --radius-sheet: 16px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'IBM Plex Sans', 'IBM Plex Sans Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--ground);
 }
-:root:not(.look-classic) body { -webkit-font-smoothing: antialiased; }
-:root:not(.look-classic) .muted { color: var(--muted); }
-:root:not(.look-classic) a { text-underline-offset: 2px; }
-:root:not(.look-classic) .small, :root:not(.look-classic) .demo-kind { font-variant-numeric: tabular-nums; }/* Mark and name */
+:root.look-new body { -webkit-font-smoothing: antialiased; }
+:root.look-new .muted { color: var(--muted); }
+:root.look-new a { text-underline-offset: 2px; }
+:root.look-new .small, :root.look-new .demo-kind { font-variant-numeric: tabular-nums; }/* Mark and name */
 
 
-:root:not(.look-classic) .mark { color: var(--accent); flex: none; }
-:root:not(.look-classic) .side-head h1 { font-size: 20px; letter-spacing: -0.01em; }
-:root:not(.look-classic) .side-head h1 a, :root:not(.look-classic) .home-name { display: inline-flex; align-items: center; gap: 8px; }/* Shell: the tinted frame holds the panel; the map is the sheet. */
+:root.look-new .mark { color: var(--accent); flex: none; }
+:root.look-new .side-head h1 { font-size: 20px; letter-spacing: -0.01em; }
+:root.look-new .side-head h1 a, :root.look-new .home-name { display: inline-flex; align-items: center; gap: 8px; }/* Shell: the tinted frame holds the panel; the map is the sheet. */
 
 
-:root:not(.look-classic) .app { background: var(--ground); }
-:root:not(.look-classic) .app .side { background: transparent; border-right: 0; }
-:root:not(.look-classic) .app .steps { border-bottom: 0; padding: 4px 12px 8px; }
-:root:not(.look-classic) .app .step { border-radius: var(--radius-control); color: var(--muted); transition: background-color 0.15s, color 0.15s; }
-:root:not(.look-classic) .app .step:hover { background: var(--raised); color: var(--text); }
-:root:not(.look-classic) .app .step-current, :root:not(.look-classic) .app .step-current:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
-:root:not(.look-classic) .app .step-num {
+:root.look-new .app { background: var(--ground); }
+:root.look-new .app .side { background: transparent; border-right: 0; }
+:root.look-new .app .steps { border-bottom: 0; padding: 4px 12px 8px; }
+:root.look-new .app .step { border-radius: var(--radius-control); color: var(--muted); transition: background-color 0.15s, color 0.15s; }
+:root.look-new .app .step:hover { background: var(--raised); color: var(--text); }
+:root.look-new .app .step-current, :root.look-new .app .step-current:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+:root.look-new .app .step-num {
   display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%;
   background: var(--active); color: var(--muted); font-size: 12px; font-weight: 600;
 }
-:root:not(.look-classic) .app .step-current .step-num { background: var(--accent); color: #fff; }
-:root:not(.look-classic) .app .map-area {
+:root.look-new .app .step-current .step-num { background: var(--accent); color: #fff; }
+:root.look-new .app .map-area {
   margin: 8px 8px 8px 0; border: 1px solid var(--border); border-radius: var(--radius-sheet); overflow: hidden; background: #e9eeee;
 }
-:root:not(.look-classic) .app .step-nav { background: var(--ground); border-top: 1px solid var(--border); }
-:root:not(.look-classic) .app .side-foot { border-top: 1px solid var(--border); color: var(--muted); }
-:root:not(.look-classic) .app .side-foot a { color: var(--accent); }
+:root.look-new .app .step-nav { background: var(--ground); border-top: 1px solid var(--border); }
+:root.look-new .app .side-foot { border-top: 1px solid var(--border); color: var(--muted); }
+:root.look-new .app .side-foot a { color: var(--accent); }
 @media (max-width: 720px) {
-  :root:not(.look-classic) .app .map-area { margin: 0; border: 0; border-radius: 0; }
-  :root:not(.look-classic) .app .side { border-top: 0; }
+  :root.look-new .app .map-area { margin: 0; border: 0; border-radius: 0; }
+  :root.look-new .app .side { border-top: 0; }
 }/* Controls */
 
 
-:root:not(.look-classic) .tool, :root:not(.look-classic) .btn, :root:not(.look-classic) .place-search button, :root:not(.look-classic) .place-results button {
+:root.look-new .tool, :root.look-new .btn, :root.look-new .place-search button, :root.look-new .place-results button {
   border-radius: var(--radius-control); border-color: var(--control); background: var(--surface);
   transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.12s var(--ease);
 }
-:root:not(.look-classic) .tool:hover, :root:not(.look-classic) .btn:hover, :root:not(.look-classic) .place-search button:hover, :root:not(.look-classic) .place-results button:hover { background: var(--raised); border-color: #b3bdbd; }
-:root:not(.look-classic) .tool:active:not(:disabled), :root:not(.look-classic) .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
-:root:not(.look-classic) .tool-on, :root:not(.look-classic) .tool-on:hover { background: var(--text); border-color: var(--text); color: #fff; }
-:root:not(.look-classic) .btn-main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
-:root:not(.look-classic) .btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-:root:not(.look-classic) .btn-main:disabled { background: #8aa9b1; border-color: #8aa9b1; }
-:root:not(.look-classic) .field input, :root:not(.look-classic) .place-search input, :root:not(.look-classic) .print-pack-ui .pp-date input {
+:root.look-new .tool:hover, :root.look-new .btn:hover, :root.look-new .place-search button:hover, :root.look-new .place-results button:hover { background: var(--raised); border-color: #b3bdbd; }
+:root.look-new .tool:active:not(:disabled), :root.look-new .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+:root.look-new .tool-on, :root.look-new .tool-on:hover { background: var(--text); border-color: var(--text); color: #fff; }
+:root.look-new .btn-main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+:root.look-new .btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+:root.look-new .btn-main:disabled { background: #8aa9b1; border-color: #8aa9b1; }
+:root.look-new .field input, :root.look-new .place-search input, :root.look-new .print-pack-ui .pp-date input {
   border-color: var(--control); border-radius: var(--radius-control); transition: border-color 0.15s, box-shadow 0.15s;
 }
-:root:not(.look-classic) .field input:focus, :root:not(.look-classic) .place-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
-:root:not(.look-classic) .btn:focus-visible, :root:not(.look-classic) .tool:focus-visible, :root:not(.look-classic) .step:focus-visible, :root:not(.look-classic) .plan-item:focus-visible, :root:not(.look-classic) .link-button:focus-visible, :root:not(.look-classic) a:focus-visible, :root:not(.look-classic) summary:focus-visible, :root:not(.look-classic) .side :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:root:not(.look-classic) .progress { background: var(--active); }
-:root:not(.look-classic) .progress-bar { background: var(--accent); }
-:root:not(.look-classic) .timeline input[type='range'], :root:not(.look-classic) .plan-overlay .field input[type='range'] { accent-color: var(--accent); }/* Plan views: Plan, See the crowd, Make it safer as underline tabs. */
+:root.look-new .field input:focus, :root.look-new .place-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+:root.look-new .btn:focus-visible, :root.look-new .tool:focus-visible, :root.look-new .step:focus-visible, :root.look-new .plan-item:focus-visible, :root.look-new .link-button:focus-visible, :root.look-new a:focus-visible, :root.look-new summary:focus-visible, :root.look-new .side :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root.look-new .progress { background: var(--active); }
+:root.look-new .progress-bar { background: var(--accent); }
+:root.look-new .timeline input[type='range'], :root.look-new .plan-overlay .field input[type='range'] { accent-color: var(--accent); }/* Plan views: Plan, See the crowd, Make it safer as underline tabs. */
 
 
-:root:not(.look-classic) .app .view-tabs { gap: 0; margin: 0 0 14px; border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
-:root:not(.look-classic) .app .view-tabs .tool {
+:root.look-new .app .view-tabs { gap: 0; margin: 0 0 14px; border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
+:root.look-new .app .view-tabs .tool {
   position: relative; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 0; background: none; color: var(--muted);
 }
-:root:not(.look-classic) .app .view-tabs .tool:hover { color: var(--text); background: none; }
-:root:not(.look-classic) .app .view-tabs .tool-on { color: var(--text); font-weight: 600; }
-:root:not(.look-classic) .app .view-tabs .tool::after {
+:root.look-new .app .view-tabs .tool:hover { color: var(--text); background: none; }
+:root.look-new .app .view-tabs .tool-on { color: var(--text); font-weight: 600; }
+:root.look-new .app .view-tabs .tool::after {
   content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--accent);
   transform: scaleX(0); transition: transform 0.25s var(--ease);
 }
-:root:not(.look-classic) .app .view-tabs .tool-on::after { transform: scaleX(1); }/* Cards and panels */
+:root.look-new .app .view-tabs .tool-on::after { transform: scaleX(1); }/* Cards and panels */
 
 
-:root:not(.look-classic) .verdict-card { background: var(--surface); border-color: var(--border); border-radius: var(--radius-card); padding: 14px 16px; }
-:root:not(.look-classic) .verdict-word { font-size: 26px; letter-spacing: -0.01em; }
-:root:not(.look-classic) .verdict-card dt { color: var(--muted); }
-:root:not(.look-classic) .editor-box, :root:not(.look-classic) .fix-item, :root:not(.look-classic) .plan-warn { border-color: var(--border); border-radius: var(--radius-card); background: var(--surface); }
-:root:not(.look-classic) .fix-open { border-color: var(--accent); }
-:root:not(.look-classic) .plan-item { border-radius: var(--radius-control); transition: background-color 0.15s; }
-:root:not(.look-classic) .plan-item:hover { background: var(--raised); border-color: var(--border); }
-:root:not(.look-classic) .plan-group { border-top-color: var(--border); }
-:root:not(.look-classic) .plan-group summary { list-style: none; display: flex; align-items: baseline; gap: 4px; }
-:root:not(.look-classic) .plan-group summary::-webkit-details-marker { display: none; }
-:root:not(.look-classic) .plan-group summary::before {
+:root.look-new .verdict-card { background: var(--surface); border-color: var(--border); border-radius: var(--radius-card); padding: 14px 16px; }
+:root.look-new .verdict-word { font-size: 26px; letter-spacing: -0.01em; }
+:root.look-new .verdict-card dt { color: var(--muted); }
+:root.look-new .editor-box, :root.look-new .fix-item, :root.look-new .plan-warn { border-color: var(--border); border-radius: var(--radius-card); background: var(--surface); }
+:root.look-new .fix-open { border-color: var(--accent); }
+:root.look-new .plan-item { border-radius: var(--radius-control); transition: background-color 0.15s; }
+:root.look-new .plan-item:hover { background: var(--raised); border-color: var(--border); }
+:root.look-new .plan-group { border-top-color: var(--border); }
+:root.look-new .plan-group summary { list-style: none; display: flex; align-items: baseline; gap: 4px; }
+:root.look-new .plan-group summary::-webkit-details-marker { display: none; }
+:root.look-new .plan-group summary::before {
   content: ''; flex: none; width: 7px; height: 7px; margin: 0 8px 2px 2px; align-self: center;
   border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg);
   transition: transform 0.2s var(--ease);
 }
-:root:not(.look-classic) .plan-group[open] > summary::before { transform: rotate(45deg); }
-:root:not(.look-classic) .ladder th, :root:not(.look-classic) .ladder td { border-bottom-color: var(--rule); }
-:root:not(.look-classic) .map-key, :root:not(.look-classic) .timeline, :root:not(.look-classic) .map-note, :root:not(.look-classic) .compare-label { border-color: var(--border); border-radius: var(--radius-card); }
-:root:not(.look-classic) .compare { background: var(--border); }
-:root:not(.look-classic) .link-button, :root:not(.look-classic) .pp-textlink { color: var(--accent); }/* Motion. Only transform and opacity; nothing stays hidden if an animation does not run. */
+:root.look-new .plan-group[open] > summary::before { transform: rotate(45deg); }
+:root.look-new .ladder th, :root.look-new .ladder td { border-bottom-color: var(--rule); }
+:root.look-new .map-key, :root.look-new .timeline, :root.look-new .map-note, :root.look-new .compare-label { border-color: var(--border); border-radius: var(--radius-card); }
+:root.look-new .compare { background: var(--border); }
+:root.look-new .link-button, :root.look-new .pp-textlink { color: var(--accent); }/* Motion. Only transform and opacity; nothing stays hidden if an animation does not run. */
 
 
 @keyframes ms-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ms-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root:not(.look-classic) .app .panel > * { animation: ms-rise 0.42s var(--ease) backwards; }
-  :root:not(.look-classic) .app .panel > :nth-child(2) { animation-delay: 40ms; }
-  :root:not(.look-classic) .app .panel > :nth-child(3) { animation-delay: 80ms; }
-  :root:not(.look-classic) .app .panel > :nth-child(4) { animation-delay: 120ms; }
-  :root:not(.look-classic) .app .panel > :nth-child(5) { animation-delay: 160ms; }
-  :root:not(.look-classic) .app .panel > :nth-child(n + 6) { animation-delay: 200ms; }
-  :root:not(.look-classic) .verdict-card { animation: ms-rise 0.5s var(--ease) backwards; }
-  :root:not(.look-classic) .plan-group[open] > :not(summary) { animation: ms-rise 0.3s var(--ease) backwards; }
-  :root:not(.look-classic) .fix-item { animation: ms-rise 0.35s var(--ease) backwards; }
-  :root:not(.look-classic) .map-key, :root:not(.look-classic) .timeline { animation: ms-fade 0.4s ease backwards; }/* The crush spot breathes: one ring that widens and fades, so the eye finds it first. */
+  :root.look-new .app .panel > * { animation: ms-rise 0.42s var(--ease) backwards; }
+  :root.look-new .app .panel > :nth-child(2) { animation-delay: 40ms; }
+  :root.look-new .app .panel > :nth-child(3) { animation-delay: 80ms; }
+  :root.look-new .app .panel > :nth-child(4) { animation-delay: 120ms; }
+  :root.look-new .app .panel > :nth-child(5) { animation-delay: 160ms; }
+  :root.look-new .app .panel > :nth-child(n + 6) { animation-delay: 200ms; }
+  :root.look-new .verdict-card { animation: ms-rise 0.5s var(--ease) backwards; }
+  :root.look-new .plan-group[open] > :not(summary) { animation: ms-rise 0.3s var(--ease) backwards; }
+  :root.look-new .fix-item { animation: ms-rise 0.35s var(--ease) backwards; }
+  :root.look-new .map-key, :root.look-new .timeline { animation: ms-fade 0.4s ease backwards; }/* The crush spot breathes: one ring that widens and fades, so the eye finds it first. */
   
-  :root:not(.look-classic) .risk-pin::after {
+  :root.look-new .risk-pin::after {
     content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid #7a0010;
     animation: ms-ring 1.8s var(--ease) infinite;
   }
-  :root:not(.look-classic) .plan-pin { animation: ms-fade 0.35s ease backwards; }
+  :root.look-new .plan-pin { animation: ms-fade 0.35s ease backwards; }
 }/* Front page */
 
 
-:root:not(.look-classic) .home .home-name { font-size: 18px; }
-:root:not(.look-classic) .home-head h1 { letter-spacing: -0.02em; }
-:root:not(.look-classic) .home-for, :root:not(.look-classic) .home-note, :root:not(.look-classic) .home-gets dd { color: var(--muted); }
-:root:not(.look-classic) .home-section, :root:not(.look-classic) .home-foot { border-top-color: var(--border); }
-:root:not(.look-classic) .home-pair img { border-color: var(--border); border-radius: var(--radius-card); }
-:root:not(.look-classic) .home a:not(.btn) { color: var(--accent); }
-:root:not(.look-classic) .home-foot nav a { color: var(--accent); }
-:root:not(.look-classic) .home-actions .btn-main { color: #fff; }
+:root.look-new .home .home-name { font-size: 18px; }
+:root.look-new .home-head h1 { letter-spacing: -0.02em; }
+:root.look-new .home-for, :root.look-new .home-note, :root.look-new .home-gets dd { color: var(--muted); }
+:root.look-new .home-section, :root.look-new .home-foot { border-top-color: var(--border); }
+:root.look-new .home-pair img { border-color: var(--border); border-radius: var(--radius-card); }
+:root.look-new .home a:not(.btn) { color: var(--accent); }
+:root.look-new .home-foot nav a { color: var(--accent); }
+:root.look-new .home-actions .btn-main { color: #fff; }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root:not(.look-classic) .home-head > * { animation: ms-rise 0.6s var(--ease) backwards; }
-  :root:not(.look-classic) .home-head > :nth-child(2) { animation-delay: 70ms; }
-  :root:not(.look-classic) .home-head > :nth-child(3) { animation-delay: 140ms; }
-  :root:not(.look-classic) .home-head > :nth-child(4) { animation-delay: 210ms; }
-  :root:not(.look-classic) .home-top .home-section { animation: ms-rise 0.7s var(--ease) 0.25s backwards; }
-  :root:not(.look-classic) .home-pair img { transition: transform 0.4s var(--ease); }
-  :root:not(.look-classic) .home-pair figure:hover img { transform: scale(1.015); }
+  :root.look-new .home-head > * { animation: ms-rise 0.6s var(--ease) backwards; }
+  :root.look-new .home-head > :nth-child(2) { animation-delay: 70ms; }
+  :root.look-new .home-head > :nth-child(3) { animation-delay: 140ms; }
+  :root.look-new .home-head > :nth-child(4) { animation-delay: 210ms; }
+  :root.look-new .home-top .home-section { animation: ms-rise 0.7s var(--ease) 0.25s backwards; }
+  :root.look-new .home-pair img { transition: transform 0.4s var(--ease); }
+  :root.look-new .home-pair figure:hover img { transform: scale(1.015); }
   @supports (animation-timeline: view()) {
-    :root:not(.look-classic) .home > .home-section, :root:not(.look-classic) .home-foot { animation: ms-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    :root.look-new .home > .home-section, :root.look-new .home-foot { animation: ms-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
   }
 }/* Demos */
 
 
-:root:not(.look-classic) .demos h1 { display: flex; align-items: center; gap: 10px; }
-:root:not(.look-classic) .demo-card { border-color: var(--border); border-radius: var(--radius-card); transition: border-color 0.2s, transform 0.25s var(--ease); }
-:root:not(.look-classic) .demo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-:root:not(.look-classic) .demo-source summary { color: var(--accent); }
-:root:not(.look-classic) .demos > p a { color: var(--accent); }
+:root.look-new .demos h1 { display: flex; align-items: center; gap: 10px; }
+:root.look-new .demo-card { border-color: var(--border); border-radius: var(--radius-card); transition: border-color 0.2s, transform 0.25s var(--ease); }
+:root.look-new .demo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+:root.look-new .demo-source summary { color: var(--accent); }
+:root.look-new .demos > p a { color: var(--accent); }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root:not(.look-classic) .demo-card { animation: ms-rise 0.5s var(--ease) backwards; }
-  :root:not(.look-classic) .demo-card:nth-child(2) { animation-delay: 60ms; }
-  :root:not(.look-classic) .demo-card:nth-child(3) { animation-delay: 120ms; }
-  :root:not(.look-classic) .demo-card:nth-child(4) { animation-delay: 180ms; }
+  :root.look-new .demo-card { animation: ms-rise 0.5s var(--ease) backwards; }
+  :root.look-new .demo-card:nth-child(2) { animation-delay: 60ms; }
+  :root.look-new .demo-card:nth-child(3) { animation-delay: 120ms; }
+  :root.look-new .demo-card:nth-child(4) { animation-delay: 180ms; }
 }/* Wide screens: the capped page sits with equal margins (text stays left-aligned inside it). */
 
 
 @media (min-width: 1100px) {
-  :root:not(.look-classic) .home, :root:not(.look-classic) .demos { margin-left: auto; margin-right: auto; }
-  :root:not(.look-classic) .home-top { align-items: center; }
-  :root:not(.look-classic) .home-gets { max-width: none; grid-template-columns: repeat(4, 1fr); }
+  :root.look-new .home, :root.look-new .demos { margin-left: auto; margin-right: auto; }
+  :root.look-new .home-top { align-items: center; }
+  :root.look-new .home-gets { max-width: none; grid-template-columns: repeat(4, 1fr); }
 }/* An odd one out at the end of the print grid takes the full row instead of leaving half a row empty. */
 
 
-:root:not(.look-classic) .print-pack-ui .pp-grid > .btn:last-child:nth-child(even):not(:nth-child(2)) { grid-column: 1 / -1; }
+:root.look-new .print-pack-ui .pp-grid > .btn:last-child:nth-child(even):not(:nth-child(2)) { grid-column: 1 / -1; }
 
 /* Motion, second round: lists build up line by line, the map sheet settles in, controls answer the pointer. */
-:root:not(.look-classic) .app .step-num { transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--ease); }
-:root:not(.look-classic) .plan-group summary { transition: color 0.15s; }
-:root:not(.look-classic) .plan-group summary:hover { color: var(--accent); }
-:root:not(.look-classic) .plan-group summary:hover::before { border-color: var(--accent); }
+:root.look-new .app .step-num { transition: background-color 0.25s var(--ease), color 0.25s var(--ease), transform 0.25s var(--ease); }
+:root.look-new .plan-group summary { transition: color 0.15s; }
+:root.look-new .plan-group summary:hover { color: var(--accent); }
+:root.look-new .plan-group summary:hover::before { border-color: var(--accent); }
 @keyframes ms-settle { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes ms-slide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root:not(.look-classic) .app .map-area { animation: ms-settle 0.6s var(--ease) backwards; }
-  :root:not(.look-classic) .app .step-current .step-num { transform: scale(1.08); }
-  :root:not(.look-classic) .btn-main:hover:not(:disabled) { transform: translateY(-1px); }
-  :root:not(.look-classic) .btn-main:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
-  :root:not(.look-classic) .verdict-card dl > * { animation: ms-rise 0.45s var(--ease) backwards; }
-  :root:not(.look-classic) .verdict-card dl > :nth-child(n + 3) { animation-delay: 90ms; }
-  :root:not(.look-classic) .verdict-card dl > :nth-child(n + 5) { animation-delay: 180ms; }
-  :root:not(.look-classic) .plan-actions > li { animation: ms-slide 0.4s var(--ease) backwards; }
-  :root:not(.look-classic) .plan-actions > li:nth-child(2) { animation-delay: 80ms; }
-  :root:not(.look-classic) .plan-actions > li:nth-child(3) { animation-delay: 160ms; }
-  :root:not(.look-classic) .plan-actions > li:nth-child(n + 4) { animation-delay: 240ms; }
-  :root:not(.look-classic) .ladder tbody tr { animation: ms-slide 0.4s var(--ease) backwards; }
-  :root:not(.look-classic) .ladder tbody tr:nth-child(2) { animation-delay: 70ms; }
-  :root:not(.look-classic) .ladder tbody tr:nth-child(3) { animation-delay: 140ms; }
-  :root:not(.look-classic) .ladder tbody tr:nth-child(n + 4) { animation-delay: 210ms; }
-  :root:not(.look-classic) .plan-list > li { animation: ms-slide 0.35s var(--ease) backwards; }
-  :root:not(.look-classic) .plan-list > li:nth-child(2) { animation-delay: 40ms; }
-  :root:not(.look-classic) .plan-list > li:nth-child(3) { animation-delay: 80ms; }
-  :root:not(.look-classic) .plan-list > li:nth-child(n + 4) { animation-delay: 120ms; }
-  :root:not(.look-classic) .demo-card:nth-child(n + 5) { animation-delay: 240ms; }
-  :root:not(.look-classic) .look-switch { animation: ms-rise 0.4s var(--ease) backwards; }
+  :root.look-new .app .map-area { animation: ms-settle 0.6s var(--ease) backwards; }
+  :root.look-new .app .step-current .step-num { transform: scale(1.08); }
+  :root.look-new .btn-main:hover:not(:disabled) { transform: translateY(-1px); }
+  :root.look-new .btn-main:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+  :root.look-new .verdict-card dl > * { animation: ms-rise 0.45s var(--ease) backwards; }
+  :root.look-new .verdict-card dl > :nth-child(n + 3) { animation-delay: 90ms; }
+  :root.look-new .verdict-card dl > :nth-child(n + 5) { animation-delay: 180ms; }
+  :root.look-new .plan-actions > li { animation: ms-slide 0.4s var(--ease) backwards; }
+  :root.look-new .plan-actions > li:nth-child(2) { animation-delay: 80ms; }
+  :root.look-new .plan-actions > li:nth-child(3) { animation-delay: 160ms; }
+  :root.look-new .plan-actions > li:nth-child(n + 4) { animation-delay: 240ms; }
+  :root.look-new .ladder tbody tr { animation: ms-slide 0.4s var(--ease) backwards; }
+  :root.look-new .ladder tbody tr:nth-child(2) { animation-delay: 70ms; }
+  :root.look-new .ladder tbody tr:nth-child(3) { animation-delay: 140ms; }
+  :root.look-new .ladder tbody tr:nth-child(n + 4) { animation-delay: 210ms; }
+  :root.look-new .plan-list > li { animation: ms-slide 0.35s var(--ease) backwards; }
+  :root.look-new .plan-list > li:nth-child(2) { animation-delay: 40ms; }
+  :root.look-new .plan-list > li:nth-child(3) { animation-delay: 80ms; }
+  :root.look-new .plan-list > li:nth-child(n + 4) { animation-delay: 120ms; }
+  :root.look-new .demo-card:nth-child(n + 5) { animation-delay: 240ms; }
+  :root.look-new .look-switch { animation: ms-rise 0.4s var(--ease) backwards; }
 }

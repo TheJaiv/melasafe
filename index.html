@@ -4,13 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>MelaSafe</title>
     <script>
-      // The classic look, if picked on /status (src/app/look.ts). Set before the first paint so the page does not flash.
-      try { if (localStorage.getItem('melasafe.look.v1') === 'classic') document.documentElement.classList.add('look-classic') } catch (e) {}
+      // The new look, if picked on /status (src/app/look.ts); the classic look is the default. Set before the first paint.
+      try { if (localStorage.getItem('melasafe.look.v1') === 'new') { document.documentElement.classList.add('look-new'); document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&display=swap">') } } catch (e) {}
     </script>
   </head>
   <body>
