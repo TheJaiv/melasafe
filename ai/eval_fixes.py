@@ -41,18 +41,49 @@ def jsonl(path):
     return [json.loads(l) for l in path.read_text().splitlines() if l.strip()]
 
 
+def fix_object(text):
+    """The complete JSON object after the first '"fix":' in a reply, even if the rest of the reply was cut off."""
+    if not isinstance(text, str):
+        return None
+    at = text.find('"fix"')
+    start = text.find("{", at) if at >= 0 else -1
+    if start < 0:
+        return None
+    depth, in_string, escaped = 0, False, False
+    for i in range(start, len(text)):
+        ch = text[i]
+        if in_string:
+            escaped = ch == "\\" and not escaped
+            if ch == '"' and not escaped:
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(text[start : i + 1])
+                except ValueError:
+                    return None
+    return None
+
+
 def first_json(text):
-    """The first JSON object in a model's reply, or None."""
+    """The first JSON object in a model's reply; if the reply was cut off, just its "fix" object. None if neither."""
     if not isinstance(text, str):
         return None
     body = re.sub(r"^\s*```(?:json)?|```\s*$", "", text.strip())
     start, end = body.find("{"), body.rfind("}")
-    if start < 0 or end <= start:
-        return None
-    try:
-        return json.loads(body[start : end + 1])
-    except ValueError:
-        return None
+    if 0 <= start < end:
+        try:
+            return json.loads(body[start : end + 1])
+        except ValueError:
+            pass
+    fix = fix_object(body)
+    return {"fix": fix} if isinstance(fix, dict) else None
 
 
 def gate_width(g):
@@ -160,6 +191,9 @@ def report(rows, models):
         "full-search": "Full search (the simulator tries every change; the ceiling)",
         "widen-narrowest": 'Rule: "widen the narrowest gate"',
         "widen-busiest": 'Baseline: "always widen a gate" (the one nearest the busiest spot)',
+        "gemma-4-31b-it": "gemma-4-31b-it (hosted on Adaption, not trained by us)",
+        "qwen3.5-4b-base": "Qwen3.5-4B, untrained (run on a laptop)",
+        "qwen3.5-4b-melasafe": "**Our model:** Qwen3.5-4B trained on the simulator's rows (C07, run on a laptop)",
     }
     lines = [
         "# Proof number: does the advisor's fix make the venue safer?",
@@ -189,6 +223,49 @@ def report(rows, models):
     for k in sorted(by_kind, key=lambda k: -by_kind[k]["full-search"][1]):
         cells = [pct(*by_kind[k][s]) for s in sources]
         lines.append(f"| {k} ({by_kind[k]['full-search'][1]}) | " + " | ".join(cells) + " |")
+    job = json.loads((DATA / "train_job.json").read_text()) if (DATA / "train_job.json").exists() else {}
+    if job.get("best_win_rate") is not None:
+        lines += [
+            "",
+            "## AutoScientist's own measure",
+            "",
+            f"AutoScientist run `{job.get('run_id')}` ({job.get('model')}, {job.get('iterations_completed', 0):g} iterations) reports a best win rate of {job['best_win_rate']:.3f} "
+            f"against the untrained model (its target was {job.get('target_win_rate')}): its own judge, comparing whole answers. The table above is the stricter test: does the change make the venue safer in the simulator.",
+        ]
+    ours = "qwen3.5-4b-melasafe" if "qwen3.5-4b-melasafe" in sources else None
+    if ours:
+        by_id = {o["id"]: o for o in outs}
+        picks = []
+        for o in outs:
+            res = {r["source"]: r for r in o["results"]}
+            mine, gem = res.get(ours), res.get("gemma-4-31b-it")
+            kind = kind_of.get(o["id"])
+            # One where ours works and gemma does not, one where neither rule works but ours does, one where ours fails.
+            if mine and gem and mine["valid"] and mine["score"] < o["beforeScore"] and not (gem["valid"] and gem["score"] < o["beforeScore"]):
+                picks.append(("ours works, gemma does not", o["id"]))
+                break
+        for o in outs:
+            res = {r["source"]: r for r in o["results"]}
+            if res.get(ours) and res[ours]["valid"] and res[ours]["score"] < o["beforeScore"] and kind_of.get(o["id"]) != "widen-gate" and o["id"] not in [p[1] for p in picks]:
+                picks.append(("best change is not a wider gate", o["id"]))
+                break
+        for o in outs:
+            res = {r["source"]: r for r in o["results"]}
+            if res.get(ours) and not (res[ours]["valid"] and res[ours]["score"] < o["beforeScore"]) and o["id"] not in [p[1] for p in picks]:
+                picks.append(("ours does not help", o["id"]))
+                break
+        lines += ["", "## Three example venues", ""]
+        for why, vid in picks:
+            o = by_id[vid]
+            res = {r["source"]: r for r in o["results"]}
+            lines.append(f"**{vid}** ({why}; the full search's best change is {kind_of.get(vid)}):")
+            for s_ in ("full-search", ours, "gemma-4-31b-it", "widen-busiest"):
+                r = res.get(s_)
+                if not r:
+                    continue
+                what = f"{r['fix']['description']}" if r.get("fix") else "no valid change"
+                lines.append(f"- {names.get(s_, s_).replace('**', '')}: {what}, score {-100 * r['improvement']:+.0f}%")
+            lines.append("")
     lines += [
         "",
         "## Caveat",

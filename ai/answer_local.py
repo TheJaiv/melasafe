@@ -7,7 +7,8 @@ Needs mlx-lm (Apple silicon), in its own environment so ai/.venv stays light:
 
 Writes ai/data/answers_<name>.jsonl ({id, text}), which ai/eval_fixes.py then scores like any other advisor.
 Each prompt goes through the model's chat template as one user turn, with thinking turned off where the
-template supports it. Answers stop after MAX_TOKENS: the fix is the first key of the JSON, so that is enough.
+template supports it. Generation stops as soon as the "fix" object is complete (it is the first key of the JSON),
+or after MAX_TOKENS; the evaluator reads only the fix.
 """
 
 import argparse
@@ -57,7 +58,11 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
 
-    from mlx_lm import generate, load
+    import sys
+
+    sys.path.insert(0, str(ROOT / "ai"))
+    from eval_fixes import fix_object
+    from mlx_lm import load, stream_generate
     from mlx_lm.sample_utils import make_sampler
 
     model, tokenizer = load(args.model, adapter_path=args.adapter) if args.adapter else load(args.model)
@@ -79,7 +84,11 @@ def main():
                 prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, enable_thinking=False)
             except TypeError:  # a template without the thinking switch
                 prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
-            text = generate(model, tokenizer, prompt=prompt, max_tokens=MAX_TOKENS, sampler=sampler, verbose=False)
+            text = ""
+            for part in stream_generate(model, tokenizer, prompt=prompt, max_tokens=MAX_TOKENS, sampler=sampler):
+                text += part.text
+                if '"fix"' in text and text.rstrip().endswith("}") and fix_object(text) is not None:
+                    break
             f.write(json.dumps({"id": r["id"], "text": text}, ensure_ascii=False) + "\n")
             f.flush()
             if (i + 1) % 10 == 0:
