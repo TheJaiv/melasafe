@@ -29,5 +29,7 @@ Train our own small advisor model with Adaption AutoScientist.
   - Pairs: chosen = completion with the simulator's best fix; rejected = the same venue's runner-up fix from `batch_out.jsonl` (up to 3 kinds per venue). Venues with only one fix give no pair.
   - Base models offered (`autoscientist.list_models()`): Qwen/Qwen3.5-2B, -4B, -9B, Qwen3.6-27B, gemma-3-4b-pt, gemma-4-31B-it, Llama-3.3-70B, gpt-oss-20b and others. Qwen3.5-0.8B is not offered; Qwen/Qwen3.5-4B is the nearest small one.
   - Estimate first and show Jaiv before launching.
+- Sat 09:32: Jaiv approved the launch (09:30, no price shown, since `autoscientist.create` has no estimate). DPO on C07a's pairs was refused before anything ran: "Alignment (DPO) AutoScientist requires at least 12,000 preference rows. Current effective size is 2,154." Nothing was billed. Going with SFT, the DECISIONS 00:10 fallback: instruction training of Qwen/Qwen3.5-4B on C06's restyled English and Hindi rows once C06's download has checked every fix is unchanged (`ai/train.py --upload`, then `--launch`). Gotcha: after a raw upload the platform renames the columns to `original_prompt` / `original_completion` (and keeps `chosen` / `rejected`); a column_mapping with the old names is rejected.
+- DPO later would need about 12,000 simulator pairs: the batch keeps only the best 3 fix kinds per venue, so it would mean a new batch that saves every candidate's score (about 4 h on this Mac), then DPO starting from the SFT checkpoint (`warm_start`). Not started; for Jaiv to decide.
 
 ## Result
