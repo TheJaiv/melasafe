@@ -3,8 +3,8 @@
 - Lane: C (lane D is split; lane C is free), Sunday morning, after the freeze fixes
 - Depends on: C08, the Chinnaswamy card, A33, C16
 - Files: README.md, docs/deck.md, docs/video-script.md, docs/backtest-chinnaswamy.md, the /status page text for C07
-- Owner: Shrey (lane B session, Windows), at Shrey's request
-- Started: Sat 20:56
+- Owner:
+- Started:
 
 ## Goal
 
