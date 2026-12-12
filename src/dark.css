@@ -1,0 +1,71 @@
+/* Dark mode (B34): an opt-in, `:root.look-dark` (src/app/dark.ts). Screen only, so printing stays black on white.
+   Panels and pages go dark; the map, the things floating on it and the drawings stay light sheets, so every
+   density and traffic colour keeps its meaning. */
+@media screen {
+  :root.look-dark {
+    color-scheme: dark;
+    --ground: #16181a; --surface: #1f2225; --raised: #2a2e32; --active: #353a3f;
+    --border: #363b40; --rule: #2d3135; --control: #4d545a; --text: #e8e8e6; --muted: #a9aeb2;
+    --accent: #e8e8e6; --accent-hover: #cfcfcc; --accent-tint: #353a3f;
+    color: var(--text); background: var(--ground);
+  }
+  :root.look-dark.look-new { --accent: #7cc4d4; --accent-hover: #9ad3e0; --accent-tint: #1d3a42; }
+
+  /* Sheets that stay light: they sit on the map or hold a drawing with dark lines. */
+  :root.look-dark :where(.map-key, .map-note, .timeline, .compare-label, .crowd-map svg, .home-crowd, .chart) {
+    color-scheme: light;
+    --surface: #fff; --raised: #f2f2ee; --border: #e2e2dc; --control: #c9c9c2; --text: #1a1a1a; --muted: #555;
+    --accent: #1a1a1a;
+    color: var(--text);
+  }
+  :root.look-dark :where(.crowd-map svg, .home-crowd, .chart) { background: #fafaf7; border-radius: 4px; }
+  :root.look-dark .chart { padding: 8px; }
+
+  :root.look-dark :where(.muted, .status-muted, .disclaimer, .demo-kind, .demo-source, .demos-lead, .home-for, .home-note,
+    .home-feature h2 + p, .how > summary, .score-line dt, .verdict-card dt, .tool-group, .plan-guide-item span, .change,
+    .traffic-table th, .chart-key, .map-key .key-head, .step-num) { color: var(--muted); }
+
+  :root.look-dark .side { background: var(--surface); }
+  :root.look-dark :where(.step-nav, .home-sample, .demo-card, .slot, .fix-item, .plan-guide, .plan-warn, .mock-label,
+    .map-key, .map-note, .timeline, .compare-label) { background: var(--surface); }
+  :root.look-dark .editor-box { background: var(--ground); }
+  :root.look-dark :where(.side, .steps, .side-foot, .step-nav, .editor-box, .example, .sketch, .score-line, .plan-group, .fix-item,
+    .plan-guide, .map-key, .map-note, .timeline, .compare-label, .verdict-card, .home-section, .home-feature, .home-foot,
+    .home-sample, .demo-card, .slot, .traffic-table th, .traffic-table td, .ladder th, .ladder td, .status-table td,
+    .home-pair img, .backtest-map img) { border-color: var(--border); }
+  /* The band colour on the left of a verdict card is kept. */
+  :root.look-dark .verdict-card.verdict-safer { border-left-color: #2e8540; }
+  :root.look-dark .verdict-card.verdict-small { border-left-color: #e8a400; }
+  :root.look-dark .verdict-card.verdict-worse { border-left-color: #d0021b; }
+  :root.look-dark .plan-warn { border-left-color: #e8a400; }
+  :root.look-dark :where(.fix-open, .home-banner, .traffic-headline) { border-color: var(--text); }
+
+  /* Controls */
+  :root.look-dark :where(.tool, .btn, .place-search input, .place-search button, .place-results button, .field input,
+    .simple-field input, .pp-date input) { background: var(--surface); border-color: var(--control); color: var(--text); }
+  :root.look-dark :where(.tool, .btn, .place-search button, .place-results button, .step, .plan-item, .plan-guide-item):hover:not(:disabled) {
+    background: var(--raised);
+  }
+  :root.look-dark .step-current, :root.look-dark .step-current:hover:not(:disabled) { background: var(--active); }
+  :root.look-dark :where(.btn:disabled, .place-search button:disabled) { color: #7d8489; }
+  :root.look-dark .btn-main, :root.look-dark .btn-main:hover:not(:disabled), :root.look-dark .tool-on, :root.look-dark .tool-on:hover:not(:disabled),
+  :root.look-dark .home-actions .btn-main, :root.look-dark .simple a.btn-main {
+    background: var(--accent); border-color: var(--accent); color: var(--surface);
+  }
+  :root.look-dark .btn-main:disabled { background: #6b7277; border-color: #6b7277; }
+  :root.look-dark .app .step-current .step-num { color: var(--surface); }
+  :root.look-dark .progress { background: var(--active); }
+  :root.look-dark .progress-bar { background: var(--accent); }
+  :root.look-dark input { accent-color: var(--accent); }
+  :root.look-dark :where(.btn, .tool, .step, .plan-item, .link-button, .plan-guide-item, a, summary, .side *):focus-visible { outline-color: var(--text); }
+
+  :root.look-dark .spot-num { background: #5a6268; }
+  :root.look-dark .change-better { color: #7ecf9c; }
+  :root.look-dark .change-worse { color: #ff9a9a; }
+  :root.look-dark .crowd-key-danger { outline: 1px solid var(--muted); }
+
+  /* The map itself: a light dim, so it does not glare next to the dark panel. */
+  :root.look-dark :where(.map-area, .compare-pane, .simple-map) { background: var(--ground); }
+  :root.look-dark .compare { background: var(--border); }
+  :root.look-dark .maplibregl-canvas { filter: brightness(0.8); }
+}

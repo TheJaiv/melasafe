@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DarkSwitch } from './DarkSwitch'
 import { getLook, setLook, type Look } from './look'
 
 /** "Look" on /status: switch between the new look and the classic one (this browser only). */
@@ -20,6 +21,9 @@ export function LookSwitch() {
           New look
         </button>
       </div>
+      <p>
+        <DarkSwitch />
+      </p>
     </section>
   )
 }

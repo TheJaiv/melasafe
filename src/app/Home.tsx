@@ -4,6 +4,7 @@ import { CrowdScene } from './home/CrowdScene'
 import { Reveal } from './home/Reveal'
 import { densityBand } from './scenario'
 import { Mark } from './Mark'
+import { DarkSwitch } from './DarkSwitch'
 import './home.css'
 
 // The pictures and figures come from scripts/home-figure.ts, and the sample verdict, actions, banner, volunteer card and
@@ -213,6 +214,7 @@ export function Home() {
           <a href="/validation">How close the model is to lab data</a>
           <a href="/status">Build status</a>
           <a href={PLAN_HREF}>Expert view</a>
+          <DarkSwitch />
         </nav>
       </footer>
     </main>

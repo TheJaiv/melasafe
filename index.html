@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MelaSafe</title>
     <script>
+      // Dark mode, if switched on (src/app/dark.ts); light is the default.
+      try { if (localStorage.getItem('melasafe.dark.v1') === '1') document.documentElement.classList.add('look-dark') } catch (e) {}
+    </script>
+    <script>
       // The new look, if picked on /status (src/app/look.ts); the classic look is the default. Set before the first paint.
       try { if (localStorage.getItem('melasafe.look.v1') === 'new') { document.documentElement.classList.add('look-new'); document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Devanagari:wght@400;500;600&display=swap">') } } catch (e) {}
     </script>
