@@ -19,9 +19,19 @@ In order:
 
 ## Done when
 
-- [ ] 1 to 4 checked at 390 px and 1280 px
-- [ ] `npm run check` passes
+- [x] 1 to 4 checked at 390 px and 1280 px
+- [x] `npm run check` passes
 
 ## Handoff
 
+All five done and pushed. Not checked: the live site, a venue drawn by hand from an empty map, the print pack, and the "replace your drawing?" confirm when searching.
+
+Left open, found on the way:
+- Clock times: the "Sudden rush" hint says everyone comes in one hour (`src/app/scenario.ts`), the verdict says "most arriving within 12 minutes"; playback shows elapsed time, the plan shows clock time.
+- On a phone the one-line instruction for a drawing tool sits below the tool list, away from the map.
+- Not built from the brief: marker clustering, layer toggles, tapping a map marker to highlight its list line.
+- Skipped on purpose: a dark theme (there is none) and centred content (AGENTS.md).
+
 ## Result
+
+A new place starts empty; the plan opens with a verdict card and three actions, long lists fold, the crush spot is named on the map, arrivals are clock times with a live total, and the drawing tools are grouped.
