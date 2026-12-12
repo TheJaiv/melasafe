@@ -1,4 +1,4 @@
-import type { Layout, LayoutElement, Vec2 } from '../shared/types'
+import type { Layout, LayoutElement, Vec2, Walkway } from '../shared/types'
 import { sharesDiffer, spawnShares } from './shares'
 
 // The walk area as a grid of square cells. People can stand on any cell that
@@ -28,6 +28,8 @@ export interface Grid {
   targetEntry?: Map<number, number>
   /** People per second each such target lets in, by the index in `targetEntry`. */
   targetRates?: number[]
+  /** Set only when the layout has walkways (A38): 1 on them, OPEN_GROUND_COST on other ground. */
+  walkCost?: Float32Array
   /** The cells of each target with walls round it (B37). */
   walledTargets?: number[][]
   /** Set only when a target has a `capacity` (A37). */
@@ -49,6 +51,10 @@ export interface Places {
 /** People per second through each metre of a gate, both ways together: 82 a minute,
  * the most the UK Guide to Safety at Sports Grounds (Green Guide) allows on level ground. */
 export const GATE_FLOW_PER_M = 82 / 60
+
+/** A metre across open ground puts people off like this many metres of road or path (A38, an assumption). Going round two sides of
+ * a lawn is at most 1.4 times the way across, so people go round; they cut across when the way round is over 2.5 times as long. */
+export const OPEN_GROUND_COST = 2.5
 
 /** A gate drawn this many metres off its wall still opens the wall. */
 const GATE_SNAP_M = 1
@@ -115,9 +121,33 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     }
   }
   for (const e of ofKind('spawn')) if (e.points.length > 0) grid.spawnCells.push(nearestCell(grid, e.points[0]))
+  if (layout.walkways?.length) grid.walkCost = walkCosts(grid, layout.walkways)
   if (sharesDiffer(layout)) grid.spawnParts = [...spawnShares(layout).values()]
   if (ofKind('target').some((e) => (e.capacity ?? 0) > 0)) grid.places = placesOf(grid, ofKind('target'))
   return grid
+}
+
+/** What a metre costs in each cell: walkways are 1, all other ground OPEN_GROUND_COST. */
+function walkCosts(grid: Grid, walkways: Walkway[]): Float32Array {
+  const cost = new Float32Array(grid.w * grid.h).fill(OPEN_GROUND_COST)
+  for (const { points, width } of walkways) {
+    const half = Math.max(width / 2, grid.cell) // at least two cells wide, so a footpath has no gaps
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]
+      const b = points[i]
+      const [c0, c1] = range(Math.min(a.x, b.x) - half - grid.origin.x, Math.max(a.x, b.x) + half - grid.origin.x, grid.cell, grid.w)
+      const [r0, r1] = range(Math.min(a.y, b.y) - half - grid.origin.y, Math.max(a.y, b.y) + half - grid.origin.y, grid.cell, grid.h)
+      const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
+      for (let row = r0; row <= r1; row++) {
+        for (let col = c0; col <= c1; col++) {
+          const p = cellCentre(grid, row * grid.w + col)
+          const t = length2 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length2)) : 0
+          if (Math.hypot(p.x - a.x - t * (b.x - a.x), p.y - a.y - t * (b.y - a.y)) <= half) cost[row * grid.w + col] = 1
+        }
+      }
+    }
+  }
+  return cost
 }
 
 /** Groups the targets into places and finds the areas behind their gates (A37). */

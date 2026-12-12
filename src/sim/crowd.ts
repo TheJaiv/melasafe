@@ -150,10 +150,13 @@ export function crowdFields(grid: Grid): Float32Array[] {
   // A venue with no exit gate is open ground: people leave the way they came.
   const ways = grid.exitCells.length > 0 ? grid.exitCells : grid.spawnCells
   return [
-    distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells),
-    distanceField(closing(grid, grid.entryCells, grid.exitCells), ways),
+    distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells, grid.walkCost),
+    distanceField(closing(grid, grid.entryCells, grid.exitCells), ways, grid.walkCost),
   ]
 }
+
+/** Real metres to the target, where the target field counts open ground as longer (A38). */
+export const metresToTarget = (grid: Grid): Float32Array => distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells)
 
 /** The grid with the gates in `cells` shut, except those also in `keep`. */
 function closing(grid: Grid, cells: number[], keep: number[]): Grid {
@@ -167,14 +170,14 @@ function closing(grid: Grid, cells: number[], keep: number[]): Grid {
  * counts as a longer walk. Null while nowhere is crowded enough to matter. Call `lookAgain` after using a new one. */
 export function spreadField(crowd: Crowd, grid: Grid): Float32Array | null {
   const { w, h } = grid
-  const weight = new Float32Array(w * h).fill(1)
+  const weight = grid.walkCost ? grid.walkCost.slice() : new Float32Array(w * h).fill(1)
   let crowded = false
   for (let c = 0; c < weight.length; c++) {
     if (crowd.inCell[c] === 0) continue
     const col = c % w
     const density = around(crowd.inCell, w, h, col, (c - col) / w) / crowd.openArea[c]
     if (density <= SPREAD_FROM_PER_M2) continue
-    weight[c] = 1 + SPREAD_COST * (density - SPREAD_FROM_PER_M2)
+    weight[c] *= 1 + SPREAD_COST * (density - SPREAD_FROM_PER_M2)
     crowded = true
   }
   return crowded ? distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells, weight) : null

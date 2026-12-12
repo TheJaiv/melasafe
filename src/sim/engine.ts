@@ -1,5 +1,5 @@
 import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult, Vec2 } from '../shared/types'
-import { createCrowd, crowdFields, GOAL_TARGET, lookAgain, SPREAD_EVERY_SEC, spreadField, stepCrowd, unloadPeople, type Crowd } from './crowd'
+import { createCrowd, crowdFields, GOAL_TARGET, lookAgain, metresToTarget, SPREAD_EVERY_SEC, spreadField, stepCrowd, unloadPeople, type Crowd } from './crowd'
 import type { Grid } from './grid'
 import { buildGrid } from './grid'
 import { ambulanceTrip, roadsNearVenue } from './ambulance'
@@ -30,7 +30,8 @@ export function runSimulation(
 ): SimResult {
   const grid = buildGrid(layout, options.cellSize)
   const fields = crowdFields(grid)
-  const metres = fields[GOAL_TARGET]
+  const usual = fields[GOAL_TARGET]
+  const metres = grid.walkCost ? metresToTarget(grid) : usual
   let nextSpread = SPREAD_EVERY_SEC
   const crowd = createCrowd(grid, scenario, mulberry32(scenario.seed))
   // Its own random numbers, so adding cars does not change who walks where.
@@ -59,7 +60,7 @@ export function runSimulation(
       if (scenario.spreadToFreeGates && !crowd.exitAll && t >= nextSpread) {
         // People look at the queues again and may pick another gate (A36).
         nextSpread += SPREAD_EVERY_SEC
-        const now = spreadField(crowd, grid) ?? metres
+        const now = spreadField(crowd, grid) ?? usual
         if (now !== fields[GOAL_TARGET]) {
           fields[GOAL_TARGET] = now
           lookAgain(crowd)

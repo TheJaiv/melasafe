@@ -1,5 +1,6 @@
 // "How we got this" (B19): the arithmetic, range, assumptions and sources behind each headline number. Pure, tested. (Not howWeKnow.ts: Windows would clash it with HowWeKnow.tsx.)
 import { MAX_PER_M2 } from '../sim/crowd'
+import { OPEN_GROUND_COST } from '../sim/grid'
 import { spawnShares } from '../sim/shares'
 import { DEFAULT_DROPOFF_SHARE } from '../sim/traffic'
 import { DENSITY_DANGER, type Layout, type Metrics, type RunRange, type Scenario, type Vec2 } from '../shared/types'
@@ -157,6 +158,12 @@ export function assumptions(layout: Layout, s: Scenario): { label: string; value
   }
   for (const t of layout.elements) {
     if (t.kind === 'target' && t.open) out.push({ label: `${t.label || 'Where people go'}: the way in`, value: 'open ground, people can walk in from any side' })
+  }
+  if (layout.walkways?.length) {
+    out.push({
+      label: 'The way people walk',
+      value: `on roads and paths; a metre across open ground counts as ${OPEN_GROUND_COST}, so people use it when the paths are full or the way round is long (an assumption)`,
+    })
   }
   // A36: only for people going in, and only when it is on (new plans; not the demos).
   if (s.spreadToFreeGates && s.mode !== 'exit-all')

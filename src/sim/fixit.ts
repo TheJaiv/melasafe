@@ -390,8 +390,45 @@ export function holdingFix(layout: Layout, scenario: Scenario, limit: number): F
     kind: 'holding-area',
     targetId: 'arrivals',
     params: { size, everyMin: BATCH_EVERY_MIN, penM2: pen },
-    description: `Hold people in a pen of about ${pen} m² before the entrance, and let in ${size} every ${BATCH_EVERY_MIN} minutes`,
+    description: `Hold people ${holdingPlace(layout, pen)}, and let in ${size} every ${BATCH_EVERY_MIN} minutes`,
   }
+}
+
+/** A lawn, park or pitch this far from a way in can hold its queue. */
+const HOLD_WITHIN_M = 100
+
+/** Where to hold people: "in a pen of about 1100 m² before the entrance", or on open ground near it when the map shows some that
+ * is big enough (A38): "on the open ground east of Entrance 1 (about 1,900 m²)". */
+function holdingPlace(layout: Layout, pen: number): string {
+  const middle = (pts: Vec2[]) => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length })
+  const targets = ofKind(layout, 'target').filter((t) => t.points.length > 2)
+  const gates = ofKind(layout, 'gate').filter((g) => g.role !== 'exit' && g.points.length > 0)
+  const doors = (gates.length > 0 ? gates : targets).map((e) => ({ at: middle(e.points), name: (e.label ?? (e.kind === 'gate' ? 'the gate' : 'the event area')).replace(/\s*\(.*\)$/, '') }))
+  let best: { away: number; text: string } | undefined
+  for (const ground of layout.openGround ?? []) {
+    const m2 = Math.abs(ground.reduce((a, p, i) => a + p.x * ground[(i + 1) % ground.length].y - ground[(i + 1) % ground.length].x * p.y, 0)) / 2
+    // Not the place people are going to itself, and only ground that holds them all at PEN_PEOPLE_PER_M2.
+    if (m2 < pen || targets.some((t) => insideShape(middle(t.points), ground) || insideShape(middle(ground), t.points))) continue
+    const c = middle(ground)
+    for (const d of doors) {
+      const away = Math.min(...ground.map((p) => Math.hypot(p.x - d.at.x, p.y - d.at.y)))
+      if (away > HOLD_WITHIN_M || (best && best.away <= away)) continue
+      const [dx, dy] = [c.x - d.at.x, c.y - d.at.y]
+      const side = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'east' : 'west') : dy >= 0 ? 'north' : 'south'
+      best = { away, text: `on the open ground ${side} of ${d.name} (about ${(Math.round(m2 / 50) * 50).toLocaleString('en-IN')} m²)` }
+    }
+  }
+  return best?.text ?? `in a pen of about ${pen} m² before the entrance`
+}
+
+function insideShape(p: Vec2, shape: Vec2[]): boolean {
+  let inside = false
+  for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+    const a = shape[i]
+    const b = shape[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+  }
+  return inside
 }
 
 /** The event with batched entry: same people, `size` every `everyMin` minutes. Returns a copy. */

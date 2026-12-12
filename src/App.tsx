@@ -29,7 +29,7 @@ import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
 import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
-import { addEntrance, entranceQuestion, placeName, runLayout } from './app/entrances'
+import { addEntrance, entranceQuestion, placeName, runLayout, type Paths } from './app/entrances'
 import { Entrances } from './app/EntranceQuestion'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
@@ -72,6 +72,9 @@ const PLAN_VIEW_KEY = 'melasafe.planView.v1'
 const ROADS_FROM_KEY = 'melasafe.roadsFrom.v1'
 /** "Buildings on the map block walking" (B30): on unless switched off. */
 const BUILDINGS_KEY = 'melasafe.buildings.v1'
+const PATHS_KEY = 'melasafe.paths.v1'
+/** What the map shows round a place of the user's own: buildings (B30), paths and open ground (A38). */
+type Around = { buildings: Vec2[][] } & Paths
 
 /** Where this layout's roads came from, for the plan link (B24): a demo's own roads, or the map tiles. */
 function loadRoadsFrom(): RoadsFrom {
@@ -142,11 +145,28 @@ function Main() {
   const tb = tileRoads.buildings
   // A place of the user's own, not a demo. The built-in example (Pushkar) is a demo too, even before it is opened from a demo card.
   const ownPlace = roadsFrom === 'tiles' && !isExample(layout)
-  const mapBuildings =
-    ownPlace && tb && tb.origin.lat === layout.origin.lat && tb.origin.lng === layout.origin.lng ? tb.buildings : null
+  const around = ownPlace && tb && tb.origin.lat === layout.origin.lat && tb.origin.lng === layout.origin.lng ? tb : null
+  const mapBuildings = around?.buildings ?? null
+  // A38: people keep to the map's roads and paths, and use lawns and other open ground when those are full. Off for a place whose
+  // paths the map does not know.
+  const [pathsOn, setPathsOn] = useState(() => {
+    try {
+      return localStorage.getItem(PATHS_KEY) !== '0'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(PATHS_KEY, pathsOn ? '1' : '0')
+    } catch {
+      // storage blocked: fine
+    }
+  }, [pathsOn])
   // B37: on a place of the user's own, the place people go has walls with the entrances they marked. Demos keep their drawn layouts.
-  const simFor = (l: Layout, found = mapBuildings, own = ownPlace) => (own ? runLayout(l, buildingsOn ? found : null) : withoutBuildings(l))
-  const simLayout = useMemo(() => simFor(layout), [layout, mapBuildings, buildingsOn, ownPlace])
+  const simFor = (l: Layout, found: Around | null = around, own = ownPlace) =>
+    own ? runLayout(l, (buildingsOn && found?.buildings) || null, pathsOn ? found : null) : withoutBuildings(l)
+  const simLayout = useMemo(() => simFor(layout), [layout, around, buildingsOn, pathsOn, ownPlace])
   const question = useMemo(() => (ownPlace ? entranceQuestion(layout) : null), [layout, ownPlace])
   const [entranceFor, setEntranceFor] = useState<string | null>(null)
   const [entranceNote, setEntranceNote] = useState('')
@@ -180,7 +200,7 @@ function Main() {
     const origin = layout.origin
     const ctrl = new AbortController()
     void fetchTileMap(origin, undefined, ctrl.signal)
-      .then((m) => tileRoads.setBuildings({ origin, buildings: m.buildings }))
+      .then(({ roads: _roads, ...m }) => tileRoads.setBuildings({ origin, ...m }))
       .catch(() => {})
     return () => ctrl.abort()
   }, [roadsFrom, tb, layout.origin.lat, layout.origin.lng])
@@ -214,7 +234,7 @@ function Main() {
     madeUp = false,
     note?: string,
     roads: RoadsFrom = 'tiles',
-    found?: Vec2[][],
+    found?: Around,
   ) {
     fixit.reset()
     setRoadsFrom(roads)
@@ -227,12 +247,12 @@ function Main() {
     // A shared plan of a place of someone's own may still need its entrance (B37): ask, do not run.
     const own = roads === 'tiles' && !isExample(demo)
     if (own && entranceQuestion(demo)) {
-      tileRoads.setBuildings(found ? { origin: demo.origin, buildings: found } : null)
+      tileRoads.setBuildings(found ? { origin: demo.origin, ...found } : null)
       setStep('place')
       return
     }
     // Demos keep their drawn layouts; a plan link of a place from the map brings that place's buildings (B30).
-    tileRoads.setBuildings(found ? { origin: demo.origin, buildings: found } : null)
+    tileRoads.setBuildings(found ? { origin: demo.origin, ...found } : null)
     sim.run(own ? simFor(demo, found ?? null, true) : demo, demoScenario)
   }
 
@@ -247,13 +267,13 @@ function Main() {
 
   // /plan#p=<code>, a plan link (B24): open the organiser's plan with its roads and run it. The hash is cleared first.
   function openPlan(p: PlanPayload) {
-    const map: Promise<{ roads: RoadNetwork; buildings?: Vec2[][] }> =
+    const map: Promise<{ roads: RoadNetwork; found?: Around }> =
       p.roads === 'tiles'
-        ? fetchTileMap(p.layout.origin)
+        ? fetchTileMap(p.layout.origin).then(({ roads: r, ...found }) => ({ roads: r, found }))
         : (findDemo(p.roads.demo)?.load().then((l) => ({ roads: l.roads })) ?? Promise.reject())
     void map
-      .catch(() => ({ roads: { nodes: [], segments: [] } as RoadNetwork, buildings: undefined }))
-      .then(({ roads: r, buildings: found }) => {
+      .catch(() => ({ roads: { nodes: [], segments: [] } as RoadNetwork, found: undefined }))
+      .then(({ roads: r, found }) => {
         setLinkDate(p.date ?? '')
         const demo = p.roads !== 'tiles' ? findDemo(p.roads.demo) : undefined
         openDemo(withRoads({ ...p.layout, roads: r }, r), normalizeScenario(p.scenario), !!p.planView, demo?.planNote, p.roads, found)
@@ -378,6 +398,15 @@ function Main() {
                   <span>
                     Buildings on the map block walking ({blocked.toLocaleString('en-IN')} {blocked === 1 ? 'building' : 'buildings'}). Switch off
                     for open ground floors or passages the map does not know.
+                  </span>
+                </label>
+              )}
+              {around?.walkways && around.walkways.length > 0 && (
+                <label className="buildings-switch small">
+                  <input type="checkbox" checked={pathsOn} onChange={(e) => setPathsOn(e.target.checked)} />
+                  <span>
+                    People keep to roads and paths, and wait on open ground when those are full. Switch off if the map misses the paths
+                    people use here.
                   </span>
                 </label>
               )}

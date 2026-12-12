@@ -17,14 +17,29 @@ const MIN_AREA_M2 = 4
 const KEEP_CLEAR_M = 2
 
 /** Outer rings of the `building` polygons in one vector tile, in longitude/latitude. */
-export function decodeBuildingRings(data: ArrayBuffer | Uint8Array, x: number, y: number, z: number): [number, number][][] {
+export const decodeBuildingRings = (data: ArrayBuffer | Uint8Array, x: number, y: number, z: number) => decodeRings(data, x, y, z, 'building', () => true)
+
+/** Outer rings of the lawns, parks and pitches in one vector tile (A38): ground a crowd can wait on. */
+export const decodeGroundRings = (data: ArrayBuffer | Uint8Array, x: number, y: number, z: number) => [
+  ...decodeRings(data, x, y, z, 'landcover', (p) => p.class === 'grass'),
+  ...decodeRings(data, x, y, z, 'landuse', (p) => p.class === 'pitch' || p.class === 'playground'),
+]
+
+function decodeRings(
+  data: ArrayBuffer | Uint8Array,
+  x: number,
+  y: number,
+  z: number,
+  name: string,
+  wanted: (properties: Record<string, unknown>) => boolean,
+): [number, number][][] {
   const tile = new VectorTile(new PbfReader(data instanceof Uint8Array ? data : new Uint8Array(data)))
-  const layer = tile.layers.building
+  const layer = tile.layers[name]
   const rings: [number, number][][] = []
   if (!layer) return rings
   for (let i = 0; i < layer.length; i++) {
     const f = layer.feature(i)
-    if (f.type !== 3) continue // polygons only
+    if (f.type !== 3 || !wanted(f.properties)) continue // polygons only
     const g = f.toGeoJSON(x, y, z).geometry
     const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
     for (const p of polys) if (p[0]?.length >= 4) rings.push(p[0] as [number, number][])
@@ -165,10 +180,11 @@ const isRunShape = (e: LayoutElement) => isMapBuilding(e) || e.id.startsWith(OUT
 
 /** The user's own layout again: the map's buildings and the place's walls (B37) taken out (a fix found on the simulation layout
  * carries them). */
-export const withoutBuildings = (layout: Layout): Layout =>
-  layout.elements.some((e) => isRunShape(e) || e.walled)
-    ? { ...layout, elements: layout.elements.filter((e) => !isRunShape(e)).map(({ walled: _run, ...e }) => e) }
-    : layout
+export function withoutBuildings(layout: Layout): Layout {
+  if (!layout.walkways && !layout.openGround && !layout.elements.some((e) => isRunShape(e) || e.walled)) return layout
+  const { walkways: _ways, openGround: _ground, ...own } = layout // the map's paths and lawns (A38) are for the run only too
+  return { ...own, elements: own.elements.filter((e) => !isRunShape(e)).map(({ walled: _run, ...e }) => e) }
+}
 
 /** The layout the simulation runs on: the user's layout plus the map's buildings as stalls. The editor keeps the
  * user's own layout; this is merged at run time only. */

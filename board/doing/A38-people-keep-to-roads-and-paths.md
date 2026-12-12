@@ -21,14 +21,22 @@ Jaiv, on their own place, with the real route drawn in black round the lawn: "bu
 
 ## Done when
 
-- [ ] a test: with a lawn between an arrival point and the gate, and a path round it, people take the path; with a crowd, some wait on the lawn
-- [ ] a test: without `walkways`, the result is exactly as before
-- [ ] on live, Satish Dhawan hostel with its entrance (B37): the main stream follows the roads and paths round the lawn (Jaiv's black line), nobody crosses the canteen building, and the queue forms at the gate
-- [ ] the demos' numbers are unchanged
-- [ ] `npm run check` passes
+- [x] a test: with a lawn between an arrival point and the gate, and a path round it, people take the path; with a crowd, some wait on the lawn
+- [x] a test: without `walkways`, the result is exactly as before
+- [ ] on live, Satish Dhawan hostel with its entrance (B37): the main stream follows the roads and paths round the lawn (Jaiv's black line), nobody crosses the canteen building, and the queue forms at the gate (checked with the real map data on this Mac; live after the next deploy)
+- [x] the demos' numbers are unchanged (11 demos hashed frame by frame: identical)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+On a place of the user's own, people keep to the roads and paths on the map. A metre across other open ground counts as 2.5 (`OPEN_GROUND_COST`): going round two sides of a lawn is at most 1.4 times the way across, so people go round, and they cut across only when the way round is over 2.5 times as long. When a path fills up they spill onto the ground beside it and wait there.
+
+- At Satish Dhawan hostel, 2,000 people now walk up the road and round the lawn on its path to the entrance, as Jaiv drew it. Before, they cut across the lawn.
+- Paths are read from the same tiles as the roads (they were dropped before), with walking widths by road class: 3 m for a path, 4 to 6 m for roads. Those widths are assumptions. Roads the user draws count too.
+- The holding fix names a lawn, park or pitch from the map when one near the entrance is big enough ("Hold people on the open ground west of Entrance 1 (about 2,100 m²), and let in ..."); otherwise it says "a pen", as before. It is still only the wording: the pen itself is not simulated (A23).
+- Switch on Your place: "People keep to roads and paths", on by default. /check always uses them.
+- `Layout.walkways` and `Layout.openGround` are set at run time only (`runLayout` in src/app/entrances.ts), so drawings, plan links and demos do not carry them.

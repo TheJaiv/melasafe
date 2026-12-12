@@ -6,7 +6,7 @@ import { EventPlanLayer } from '../EventPlanLayer'
 import { crushWindow, nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { MapGrab, PrintPack } from '../PrintPack'
-import { runLayout } from '../entrances'
+import { type Paths, runLayout } from '../entrances'
 import { isMapBuilding } from '../tileBuildings'
 import { whatsappUrl } from '../printText'
 import { clockAt } from '../scenario'
@@ -25,6 +25,7 @@ export function Answer({
   scenario,
   example,
   buildings,
+  paths,
   changes,
   onUse,
   onUndo,
@@ -33,6 +34,8 @@ export function Answer({
   scenario: Scenario
   example: boolean
   buildings: Vec2[][] | 'loading' | null
+  /** The map's roads, paths and lawns there (A38). */
+  paths?: Paths
   changes: string[]
   onUse: (f: FixResult) => void
   onUndo: () => void
@@ -42,7 +45,7 @@ export function Answer({
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
   // The place people go has its walls and entrances there too (B37); the example keeps its drawn layout.
-  const walked = useMemo(() => (example ? layout : runLayout(layout, Array.isArray(buildings) ? buildings : null)), [layout, buildings, example])
+  const walked = useMemo(() => (example ? layout : runLayout(layout, Array.isArray(buildings) ? buildings : null, paths)), [layout, buildings, paths, example])
   const blocked = walked.elements.some(isMapBuilding)
   useEffect(() => {
     if (!waiting) void sim.run(walked, scenario)

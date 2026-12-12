@@ -4,6 +4,7 @@
 // buildings (B30), so the drawing that is kept, shared and printed stays the user's own. Demos keep their drawn layouts.
 import type { Layout, LayoutElement, Vec2 } from '../shared/types'
 import { buildGrid, cellAt } from '../sim/grid'
+import { isDrawnRoad } from './editor/editorModel'
 import { area, edges, inside, OUTLINE_PREFIX, partIn, segDist, withBuildings, withoutBuildings } from './tileBuildings'
 
 /** A gate this close to the outline of a place is its entrance. */
@@ -205,9 +206,16 @@ function withPlaceWalls(layout: Layout): Layout {
   }
 }
 
+/** The roads, paths and lawns the map shows round a place (A38). */
+export type Paths = Pick<Layout, 'walkways' | 'openGround'>
+
 /** The one layout the simulation runs on for a place of the user's own: the drawing, the map's buildings as solid blocks (B30;
- * null when they are off or did not load), and the walls of the places people go (B37). */
-export function runLayout(layout: Layout, buildings: Vec2[][] | null): Layout {
+ * null when they are off or did not load), the walls of the places people go (B37), and the roads and paths people keep to (A38;
+ * null when they are off or did not load), with the roads the user drew. */
+export function runLayout(layout: Layout, buildings: Vec2[][] | null, paths: Paths | null = null): Layout {
   const own = withoutBuildings(layout)
-  return withPlaceWalls(buildings ? withBuildings(own, buildings) : own)
+  const run = withPlaceWalls(buildings ? withBuildings(own, buildings) : own)
+  if (!paths?.walkways?.length) return run
+  const drawn = layout.roads.segments.filter((s) => isDrawnRoad(s.id)).map((s) => ({ points: s.points, width: Math.max(3, s.lanes * 2) }))
+  return { ...run, walkways: [...paths.walkways, ...drawn], ...(paths.openGround?.length && { openGround: paths.openGround }) }
 }

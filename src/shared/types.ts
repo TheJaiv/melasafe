@@ -80,6 +80,13 @@ export interface RoadNetwork {
   segments: RoadSegment[]
 }
 
+/** A road or path people walk on (task A38). */
+export interface Walkway {
+  points: Vec2[]
+  /** Metres. */
+  width: number
+}
+
 export interface Layout {
   version: 1
   name: string
@@ -89,6 +96,11 @@ export interface Layout {
   elements: LayoutElement[]
   /** Roads within about 1 to 1.5 km of the venue. */
   roads: RoadNetwork
+  /** Roads and paths people keep to (task A38), set at run time for a place of the user's own. Other ground is slower going, so
+   * people use it when the paths are full or the way round is long. Absent: all open ground is the same, as before. */
+  walkways?: Walkway[]
+  /** Lawns, parks and pitches from the map (task A38), set at run time: where a crowd can be held. */
+  openGround?: Vec2[][]
 }
 
 // ---------------------------------------------------------------- scenario

@@ -5,10 +5,10 @@
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import { toLatLng, toLocal } from '../shared/geo'
-import type { Layout, LatLng, RoadNetwork, Vec2 } from '../shared/types'
+import type { Layout, LatLng, RoadNetwork, Vec2, Walkway } from '../shared/types'
 import { parseOverpass } from '../sim/osm'
 import { nearestRoadPoint } from './editor/editorModel'
-import { buildingsFromRings, decodeBuildingRings } from './tileBuildings'
+import { buildingsFromRings, decodeBuildingRings, decodeGroundRings } from './tileBuildings'
 
 export const TILEJSON_URL = 'https://tiles.openfreemap.org/planet'
 /** The tiles' most detailed zoom: every road is there, ungeneralised. */
@@ -97,16 +97,34 @@ export async function fetchTileRoads(origin: LatLng, radiusM = ROAD_RADIUS_M, si
   return (await fetchTileMap(origin, radiusM, signal)).roads
 }
 
-/** Roads and buildings (B30) from the same tiles, in one load. */
-export async function fetchTileMap(
-  origin: LatLng,
-  radiusM = ROAD_RADIUS_M,
-  signal?: AbortSignal,
-): Promise<{ roads: RoadNetwork; buildings: Vec2[][] }> {
+/** What people can walk on, by the tiles' road class (A38), and how wide: about half the carriageway of a road (the rest is cars,
+ * parked or moving), all of a path. All widths are assumptions. Motorways, railways and ferries are not for walking. */
+const WALK_WIDTH_M: Record<string, number> = { trunk: 6, primary: 6, secondary: 5, tertiary: 4, minor: 4, service: 4, track: 3, path: 3, pedestrian: 5 }
+
+/** How far around the place paths are kept: past the corners of the walk area. */
+const WALKWAY_RADIUS_M = 300
+
+/** Roads and paths people walk on near the place, in local metres (A38). */
+export function walkwaysFromLines(lines: TileLine[], origin: LatLng, radiusM = WALKWAY_RADIUS_M): Walkway[] {
+  return lines
+    .filter((l) => WALK_WIDTH_M[l.cls] && !l.ramp)
+    .map((l) => ({ points: l.coords.map(([lng, lat]) => toLocal({ lat, lng }, origin)), width: WALK_WIDTH_M[l.cls] }))
+    .filter(({ points: p }) => p.slice(1).some((b, i) => project({ x: 0, y: 0 }, p[i], b).d <= radiusM * Math.SQRT2))
+}
+
+/** Roads, buildings (B30), and the paths and open ground around (A38), from the same tiles, in one load. */
+export interface TileMap {
+  roads: RoadNetwork
+  buildings: Vec2[][]
+  walkways: Walkway[]
+  openGround: Vec2[][]
+}
+
+export async function fetchTileMap(origin: LatLng, radiusM = ROAD_RADIUS_M, signal?: AbortSignal): Promise<TileMap> {
   const tileJson = (await (await fetch(TILEJSON_URL, { signal })).json()) as { tiles?: string[] }
   const template = tileJson.tiles?.[0]
   if (!template) throw new Error('The map tiles did not say where they are.')
-  const all = { lines: [] as TileLine[], names: [] as TileName[], rings: [] as [number, number][][] }
+  const all = { lines: [] as TileLine[], names: [] as TileName[], rings: [] as [number, number][][], grounds: [] as [number, number][][] }
   await Promise.all(
     tilesAround(origin, radiusM).map(async ({ x, y, z }) => {
       const res = await fetch(template.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y)), { signal })
@@ -116,9 +134,15 @@ export async function fetchTileMap(
       all.lines.push(...t.lines)
       all.names.push(...t.names)
       for (const r of decodeBuildingRings(data, x, y, z)) all.rings.push(r)
+      for (const r of decodeGroundRings(data, x, y, z)) all.grounds.push(r)
     }),
   )
-  return { roads: roadsFromLines(all.lines, all.names, origin, radiusM), buildings: buildingsFromRings(all.rings, origin) }
+  return {
+    roads: roadsFromLines(all.lines, all.names, origin, radiusM),
+    buildings: buildingsFromRings(all.rings, origin),
+    walkways: walkwaysFromLines(all.lines, origin),
+    openGround: buildingsFromRings(all.grounds, origin, WALKWAY_RADIUS_M),
+  }
 }
 
 // ---------------------------------------------------------------- joining pieces

@@ -4,7 +4,7 @@ import { toLatLng } from '../../shared/geo'
 import type { LatLng, Layout, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
-import { buildingUnder, entranceQuestion, setOpenGround } from '../entrances'
+import { buildingUnder, entranceQuestion, type Paths, setOpenGround } from '../entrances'
 import { EntranceList } from '../EntranceQuestion'
 import { PlaceSearch } from '../PlaceSearch'
 import { sameShape } from '../tileBuildings'
@@ -62,8 +62,8 @@ export default function SimpleFlow() {
   const [startClock, setStartClock] = useState(DEFAULT_START)
   const [run, setRun] = useState<Run | null>(null)
   const [message, setMessage] = useState('')
-  /** The map's buildings around the drawing's origin (B30). `list` is null if the tiles would not load. */
-  const [map, setMap] = useState<{ origin: LatLng; list: Vec2[][] | null } | null>(null)
+  /** The map's buildings around the drawing's origin (B30), and its paths (A38). `list` is null if the tiles would not load. */
+  const [map, setMap] = useState<{ origin: LatLng; list: Vec2[][] | null; paths?: Paths } | null>(null)
   const roads = useRef<AbortController | null>(null)
   /** The square the tap made, kept while the building's outline stands in for it (B37), so it can be put back. */
   const [square, setSquare] = useState<Vec2[] | null>(null)
@@ -94,9 +94,9 @@ export default function SimpleFlow() {
     roads.current = ctrl
     const timer = setTimeout(() => ctrl.abort(), 20_000)
     fetchTileMap(origin, ROAD_RADIUS_M, ctrl.signal)
-      .then(({ roads: r, buildings }) => {
+      .then(({ roads: r, buildings, ...paths }) => {
         if (roads.current !== ctrl) return
-        setMap({ origin, list: buildings })
+        setMap({ origin, list: buildings, paths })
         setLayout((l) => (l && l.origin.lat === origin.lat && l.origin.lng === origin.lng ? withRoads(l, r) : l))
       })
       .catch(() => {
@@ -342,6 +342,7 @@ export default function SimpleFlow() {
           scenario={run.scenario}
           example={run.example}
           buildings={buildings}
+          paths={Array.isArray(buildings) ? map?.paths : undefined}
           changes={run.changes}
           onUse={(f) => {
             setRun(withChange(run, f))
