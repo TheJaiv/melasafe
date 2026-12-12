@@ -1,0 +1,61 @@
+/* /check (B26). Phone first: one column, the question, then the map. Colours and type come from theme.css. */
+.simple { max-width: 560px; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; min-height: 100dvh; }
+.simple h1 { font-size: 24px; margin: 4px 0 0; }
+.simple h2 { margin: 16px 0 6px; }
+.simple-brand { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+.simple-brand a { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 44px; }
+.simple .simple-back { min-height: 44px; padding: 0 12px 0 0; }
+.simple-body { display: flex; flex-direction: column; gap: 10px; }
+.simple-body > p { margin: 0; }
+.simple-hint { font-size: 17px; }
+.simple .btn, .simple .place-search button, .simple .place-results button, .simple .place-search input, .simple-field input {
+  min-height: 44px; font-size: 16px; /* 16px keeps iPhones from zooming into a field */
+}
+.simple-big { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
+.simple a.btn-main { color: #fff; }
+.simple-field { display: flex; flex-direction: column; gap: 4px; }
+.simple-field input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); }
+.simple-hours { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.simple-hours legend { margin-bottom: 4px; padding: 0; }
+.simple .simple-on { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+.simple-card p { margin: 0 0 6px; }
+.simple-verdict { font-size: 22px; font-weight: 600; line-height: 1.25; }
+.simple-card .progress { display: block; }
+.simple-actions { margin: 0; padding-left: 22px; }
+.simple-actions li { margin-bottom: 6px; }
+.simple-links { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--border); }
+.simple-links a { display: flex; align-items: center; min-height: 44px; color: var(--accent); border-bottom: 1px solid var(--border); }
+.simple .print-pack-ui h3 { margin: 16px 0 6px; }
+/* /check stays still: no rise-in on the answer card. */
+.simple .verdict-card { animation: none; }
+
+.simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border); border-radius: var(--radius-sheet); overflow: hidden; background: #e9eeee; }
+.simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.simple-answer .simple-map { height: 60vh; }
+
+@media (min-width: 900px) {
+  .simple-has-map {
+    max-width: none; display: grid; grid-template-columns: 420px 1fr; grid-template-rows: auto 1fr;
+    column-gap: 20px; height: 100dvh; min-height: 0; padding: 16px;
+  }
+  .simple-has-map > .simple-head { grid-column: 1; grid-row: 1; }
+  .simple-has-map > .simple-body { grid-column: 1; grid-row: 2; overflow-y: auto; min-height: 0; padding-right: 4px; }
+  .simple-has-map > .simple-map, .simple-answer.simple-has-map > .simple-map { grid-column: 2; grid-row: 1 / 3; height: auto; }
+}
+
+/* The printed plan and annexure say what the quick check left out (Answer.tsx sets the text while it is open). */
+body[data-check-note] .print-root .pp-plan .pp-verdict::before,
+body[data-check-note] .print-root .ax-page h1::after {
+  content: var(--check-note);
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 4px 0;
+}
+
+/* The reused print pieces: 44px date field, and no pointer to the safety-plan writer, which /check does not have. */
+.simple .print-pack-ui .pp-date input { min-height: 44px; font-size: 16px; }
+.simple .print-pack-ui .pp-grid + p.muted { display: none; }
+
+/* Quick drawings: the print buttons without the guest message below them. */
+.simple .simple-own .print-pack-ui .pp-grid ~ * { display: none; }

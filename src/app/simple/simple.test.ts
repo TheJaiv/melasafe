@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import { kartikPurnimaMorning, pushkarTemple } from '../../shared/examples'
+import type { Layout } from '../../shared/types'
+import { placeAt } from '../newPlace'
+import {
+  answerMessage,
+  destination,
+  expertWouldReplace,
+  headline,
+  isRough,
+  notCounted,
+  onOpenGround,
+  parseCount,
+  simpleScenario,
+  waysIn,
+  withDestination,
+  withQueue,
+  withWayIn,
+} from './simple'
+
+const empty: Layout = placeAt(pushkarTemple, { name: 'Ramlila Ground, Delhi', lat: 28.64, lng: 77.24 })
+const drawn = withWayIn(withDestination(empty, { x: 0, y: 0 }), { x: 100, y: 0 }, false)
+
+describe('taps', () => {
+  it('makes a 20 m square where people go, kept inside the area', () => {
+    const t = destination(withDestination(empty, { x: 149, y: -200 }))!
+    const xs = t.points.map((p) => p.x)
+    const ys = t.points.map((p) => p.y)
+    expect(Math.max(...xs) - Math.min(...xs)).toBe(20)
+    expect(Math.max(...xs)).toBe(150)
+    expect(Math.min(...ys)).toBe(-150)
+  })
+
+  it('keeps one destination however often it is tapped', () => {
+    const twice = withDestination(withDestination(drawn, { x: 5, y: 5 }), { x: 30, y: 30 })
+    expect(twice.elements.filter((e) => e.kind === 'target')).toHaveLength(1)
+    expect(waysIn(twice)).toHaveLength(1)
+  })
+
+  it('moves the last way in, or adds another', () => {
+    const moved = withWayIn(drawn, { x: -100, y: 0 }, false)
+    expect(waysIn(moved).map((w) => w.points[0].x)).toEqual([-100])
+    const two = withWayIn(moved, { x: 0, y: 100 }, true)
+    expect(waysIn(two).map((w) => w.label)).toEqual(['Way in 1', 'Way in 2'])
+  })
+
+  it('ignores a tap outside the area and a double tap', () => {
+    expect(withWayIn(drawn, { x: 400, y: 0 }, true)).toBe(drawn)
+    expect(withWayIn(drawn, { x: 101, y: 0 }, true)).toBe(drawn)
+  })
+
+  it('puts the queue on the destination, and takes it off again', () => {
+    expect(destination(withQueue(drawn, 40))!.throughputPerMin).toBe(40)
+    expect('throughputPerMin' in destination(withQueue(withQueue(drawn, 40), null))!).toBe(false)
+  })
+})
+
+describe('numbers', () => {
+  it('reads a typed head-count', () => {
+    expect(parseCount(' 5,000 ')).toBe(5000)
+    expect(parseCount('0')).toBeNull()
+    expect(parseCount('2.5')).toBeNull()
+    expect(parseCount('many')).toBeNull()
+  })
+
+  it('counts everyone on foot, in a rush, over the hours picked', () => {
+    const s = simpleScenario(800, 2, '17:30')
+    expect(s).toMatchObject({ walkers: 800, cars: 0, twoWheelers: 0, mode: 'rush', arrivalEndMin: 120, durationMin: 150, startClock: '17:30' })
+    expect(simpleScenario(800, 1, '').startClock).toBe('18:00')
+  })
+})
+
+describe('honesty', () => {
+  it('lists what a rough drawing leaves out', () => {
+    const lines = notCounted(drawn, simpleScenario(800, 1, '18:00'))
+    expect(lines[0]).toMatch(/^Walls, gates, barriers and stalls: none are drawn\. .*open ground/)
+    expect(lines.join(' ')).toMatch(/Cars.*on foot/)
+    expect(lines.join(' ')).toMatch(/queue/)
+    expect(notCounted(withQueue(drawn, 40), simpleScenario(800, 1, '18:00')).join(' ')).not.toMatch(/queue/)
+  })
+
+  it('does not say walls or cars are missing on the Pushkar example', () => {
+    const text = notCounted(pushkarTemple, kartikPurnimaMorning).join(' ')
+    expect(text).not.toMatch(/wall|gate|Cars|queue|open ground/i)
+    expect(text).toMatch(/Barriers/)
+  })
+
+  it('never shows a rough drawing as plainly safe', () => {
+    expect(isRough(drawn)).toBe(true)
+    expect(isRough(pushkarTemple)).toBe(false)
+    expect(headline('safe', true)).toBe('No crush risk found in this rough check')
+    expect(headline('unsafe', true)).toBe('Not safe')
+  })
+
+  it('says beside the number that it was worked out on open ground', () => {
+    expect(onOpenGround('About 900 people')).toBe('About 900 people, on open ground')
+    expect(onOpenGround('checking')).toBe('checking')
+    expect(onOpenGround(null)).toBeNull()
+  })
+
+  it('puts what was not counted and the disclaimer in the message', () => {
+    const card = { word: 'Safe', crowd: 'for 800 people', limit: 'checking', risk: null, cause: null, parking: null }
+    const msg = answerMessage('Ground', 'Not safe', card, ['Have 4 volunteers in place.'], ['Walls: none are drawn.'])
+    expect(msg).toContain('1. Have 4 volunteers in place.')
+    expect(msg).toContain('- Walls: none are drawn.')
+    expect(msg).toContain('Does not certify an event as safe.')
+    expect(msg).not.toContain('checking')
+  })
+})
+
+describe('opening the Expert view', () => {
+  it('asks only when a different drawing of the person’s own would be lost', () => {
+    const other = withDestination(empty, { x: 50, y: 50 })
+    expect(expertWouldReplace(null, drawn)).toBe(false)
+    expect(expertWouldReplace(pushkarTemple, drawn)).toBe(false) // the untouched example, saved on first visit
+    expect(expertWouldReplace(empty, drawn)).toBe(false)
+    expect(expertWouldReplace(drawn, drawn)).toBe(false)
+    expect(expertWouldReplace(other, drawn)).toBe(true)
+  })
+})

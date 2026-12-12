@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { DrawingWarnings } from './app/DrawingWarnings'
 import { EditorPanel } from './app/editor/EditorPanel'
@@ -47,6 +47,8 @@ import type { ArrivalSlot, Language, Layout, RoadNetwork, Scenario, Vec2 } from 
 import { StatusPage } from './status/StatusPage'
 import { ValidationPage } from './validation/ValidationPage'
 
+const SimpleFlow = lazy(() => import('./app/simple/SimpleFlow'))
+
 type PlanView = 'plan' | 'crowd' | 'safer' | 'traffic'
 /** The traffic plan screen and its print page (B21) stay in the code but are hidden: the traffic plan search was cut (DECISIONS 09:45). */
 const SHOW_TRAFFIC = false
@@ -92,6 +94,7 @@ export default function App() {
   if (page === 'demos') return <DemosPage />
   if (page === 'validation') return <ValidationPage />
   if (page === 'home') return <Home />
+  if (page === 'check') return <Suspense fallback={null}><SimpleFlow /></Suspense>
   return <Main />
 }
 

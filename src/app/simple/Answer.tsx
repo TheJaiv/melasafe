@@ -1,0 +1,210 @@
+import { useEffect, useState } from 'react'
+import type { Layout, Scenario } from '../../shared/types'
+import { DrawingWarnings } from '../DrawingWarnings'
+import { loadLayout } from '../editor/editorModel'
+import { EventPlanLayer } from '../EventPlanLayer'
+import { crushWindow, nearestLabel, nextActions, verdictCard } from '../eventPlanView'
+import { planLink, planPayload } from '../planLink'
+import { MapGrab, PrintPack } from '../PrintPack'
+import { whatsappUrl } from '../printText'
+import { clockAt } from '../scenario'
+import { useEventPlan } from '../useEventPlan'
+import { inputKey, useSimulation } from '../useSimulation'
+import { PlaceMap } from './PlaceMap'
+import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote } from './simple'
+
+/** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run. */
+export function Answer({ layout, scenario, example }: { layout: Layout; scenario: Scenario; example: boolean }) {
+  const sim = useSimulation()
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    void sim.run(layout, scenario)
+  }, [layout, scenario])
+
+  const result = sim.state.status === 'done' && sim.state.inputKey === inputKey(layout, scenario) ? sim.state.result : null
+  const event = useEventPlan(layout, scenario, result)
+  const plan = result ? event.plan : null
+
+  const skipped = notCounted(layout, scenario)
+  const onPaper = printNote(skipped)
+  // The printed plan carries the same warning (see simple.css); PrintPack itself is unchanged.
+  useEffect(() => {
+    if (!onPaper) return
+    document.body.dataset.checkNote = ''
+    document.body.style.setProperty('--check-note', JSON.stringify(onPaper))
+    return () => {
+      delete document.body.dataset.checkNote
+      document.body.style.removeProperty('--check-note')
+    }
+  }, [onPaper])
+
+  async function openExpert() {
+    let saved: Layout | null = null
+    try {
+      saved = loadLayout(localStorage)
+    } catch {
+      // storage blocked: nothing saved to lose
+    }
+    if (expertWouldReplace(saved, layout)) {
+      const ok = window.confirm(
+        `The Expert view already has your drawing of ${saved!.name}. Opening this one replaces it, with its event numbers. Continue?`,
+      )
+      if (!ok) return setNote('Kept your saved drawing. The Expert view was not opened.')
+    }
+    location.assign(example ? '/plan?demo=pushkar' : await planLink(location.origin, planPayload(layout, scenario, 'tiles')))
+  }
+
+  const rough = isRough(layout)
+  const made = plan && result ? verdictCard(plan, scenario, nearestLabel(layout, result.metrics.peakDensityAt), event.checking) : null
+  const card = made && rough ? { ...made, limit: onOpenGround(made.limit) } : made
+  const head = plan ? headline(plan.verdict, rough) : ''
+  const found = plan ? nextActions(plan, scenario) : []
+  const actions = found.length ? found : [NOTHING_FOUND]
+  const tone = plan?.verdict === 'unsafe' ? 'worse' : plan?.verdict === 'tight' || rough ? 'small' : 'safer'
+
+  return (
+    <>
+      <div className="simple-body">
+        {example && (
+          <p className="simple-hint">
+            Example: {layout.name}, {scenario.name}. The full demo, with its walls, gate, parking and cars; the crowd is an estimate.
+          </p>
+        )}
+        {sim.state.status === 'error' && (
+          <>
+            <p role="alert">The check did not finish: {sim.state.message}</p>
+            <button type="button" className="btn btn-main simple-big" onClick={() => void sim.run(layout, scenario)}>
+              Try again
+            </button>
+          </>
+        )}
+        {(sim.state.status === 'running' || sim.state.status === 'idle') && (
+          <>
+            <p aria-live="polite">Walking your crowd through the place…</p>
+            <span className="progress" role="progressbar" aria-label="Checking">
+              <span className="progress-bar" style={{ width: `${Math.round((sim.state.status === 'running' ? sim.state.progress : 0) * 100)}%` }} />
+            </span>
+          </>
+        )}
+        {card && plan && result && (
+          <>
+            <div className={`verdict-card verdict-${tone} simple-card`}>
+              <p className="simple-verdict">{head}</p>
+              <p>
+                {card.crowd.charAt(0).toUpperCase() + card.crowd.slice(1)}, starting {clockAt(scenario.startClock, 0)}.
+              </p>
+              {card.limit === 'checking' ? (
+                <p aria-live="polite">
+                  <strong>How many it holds:</strong> working it out…
+                  <span className="progress progress-busy" role="progressbar" aria-label="Working out how many it holds">
+                    <span className="progress-bar" />
+                  </span>
+                </p>
+              ) : (
+                card.limit && (
+                  <p aria-live="polite">
+                    <strong>Holds safely:</strong> {card.limit}
+                  </p>
+                )
+              )}
+              {card.risk && (
+                <p>
+                  <strong>{card.risk.label}:</strong> {card.risk.text}
+                </p>
+              )}
+              {card.parking && <p>{card.parking}</p>}
+              {card.cause && <p className="muted small">{card.cause}</p>}
+            </div>
+            {result.warnings?.map((w) => (
+              <p key={w} role="alert">
+                {w}
+              </p>
+            ))}
+            <DrawingWarnings layout={layout} />
+
+            <h2>What to do</h2>
+            <ol className="simple-actions">
+              {actions.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ol>
+
+            {skipped.length > 0 && (
+              <>
+                <h2>Not counted in this check</h2>
+                <ul className="simple-actions">
+                  {skipped.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <p className="small">
+              <strong>Flags risky spots. Does not certify an event as safe.</strong>
+            </p>
+
+            {event.checking ? (
+              <p className="muted small">Sharing and printing open once the check of how many it holds is done.</p>
+            ) : (
+              <>
+                <h2>Share the answer</h2>
+                <a
+                  className="btn btn-main simple-big"
+                  href={whatsappUrl(answerMessage(layout.name, head, card, actions, skipped))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Share this answer on WhatsApp
+                </a>
+                {/* The guest message speaks of parking and gates, which a quick drawing never asked about: example only. */}
+                <div className={example ? undefined : 'simple-own'}>
+                  <PrintPack
+                    plan={plan}
+                    mock={event.mock}
+                    checking={event.checking}
+                    layout={layout}
+                    scenario={scenario}
+                    peakAt={result.metrics.peakDensityAt}
+                    realMap
+                    safety={null}
+                    metrics={result.metrics}
+                    roadsFrom={example ? { demo: 'pushkar' } : 'tiles'}
+                  />
+                </div>
+              </>
+            )}
+          </>
+        )}
+        <h2>Go further</h2>
+        <p className="small muted">Watch the crowd move, try fixes, add walls, gates, parking and cars. This drawing goes with you.</p>
+        <button type="button" className="btn simple-big" onClick={() => void openExpert()}>
+          Open in Expert view
+        </button>
+        {note && (
+          <p className="muted small" role="status">
+            {note}
+          </p>
+        )}
+        <nav className="simple-links" aria-label="More on MelaSafe">
+          <a href="/check">Check another place</a>
+          <a href="/demos">All example events</a>
+          <a href="/validation">How accurate is it?</a>
+        </nav>
+      </div>
+      <PlaceMap layout={layout}>
+        <MapGrab />
+        {plan && result && (
+          <EventPlanLayer
+            plan={plan}
+            layout={layout}
+            risk={
+              crushWindow(plan.timeline)
+                ? { p: result.metrics.peakDensityAt, label: crushWindow(plan.timeline)?.crush ? 'Crush risk' : 'Crowded' }
+                : undefined
+            }
+          />
+        )}
+      </PlaceMap>
+    </>
+  )
+}

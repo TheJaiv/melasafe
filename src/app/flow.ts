@@ -1,6 +1,6 @@
 // Which page a URL opens (B18): the front page at /, the tool at /plan, plus /demos, /status and /validation (B19).
 
-export type Page = 'home' | 'plan' | 'demos' | 'status' | 'validation'
+export type Page = 'home' | 'plan' | 'check' | 'demos' | 'status' | 'validation'
 
 export const PLAN_HREF = '/plan'
 /** "See an example plan": the Pushkar demo, run as soon as it opens. */
@@ -12,6 +12,7 @@ export function route(pathname: string, search: string): Page {
   if (path === '/demos') return 'demos'
   if (path === '/validation') return 'validation'
   if (path === '/plan') return 'plan'
+  if (path === '/check') return 'check' // the simple check (B26), not linked from anywhere yet
   // Links made before B18 open demos at /?demo=<id>.
   if (path === '' && new URLSearchParams(search).has('demo')) return 'plan'
   return 'home'

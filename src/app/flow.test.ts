@@ -14,6 +14,11 @@ describe('pages', () => {
     expect(route('/plan', '?demo=pushkar')).toBe('plan')
   })
 
+  it('opens the simple check at /check (B26)', () => {
+    expect(route('/check', '')).toBe('check')
+    expect(route('/check/', '')).toBe('check')
+  })
+
   it('keeps old /?demo= links working', () => {
     expect(route('/', '?demo=society')).toBe('plan')
   })

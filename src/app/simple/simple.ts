@@ -1,0 +1,160 @@
+// The simple check at /check (B26): pure parts, tested. No simulation or number is changed here; this only builds
+// the layout and scenario from a few answers, and words the result honestly.
+import type { ElementKind, EventPlan, Layout, LayoutElement, Scenario, Vec2 } from '../../shared/types'
+import type { VerdictCard } from '../eventPlanView'
+import { isExample } from '../newPlace'
+
+/** One tap makes a square this wide where people go. */
+export const TARGET_SIZE_M = 20
+/** A second tap this close to a way in is the same one (a double tap on a phone). */
+const SAME_SPOT_M = 8
+/** The quick check stops here; above it the full Expert view is the place (a run takes minutes). */
+export const MAX_PEOPLE = 50_000
+export const DEFAULT_START = '18:00'
+
+export const inArea = (layout: Layout, p: Vec2) =>
+  p.x >= layout.walkArea.min.x && p.x <= layout.walkArea.max.x && p.y >= layout.walkArea.min.y && p.y <= layout.walkArea.max.y
+
+export const destination = (layout: Layout) => layout.elements.find((e) => e.kind === 'target')
+export const waysIn = (layout: Layout) => layout.elements.filter((e) => e.kind === 'spawn')
+
+/** The square where people go, centred on the tap and kept inside the simulated area. */
+export function withDestination(layout: Layout, p: Vec2): Layout {
+  const half = TARGET_SIZE_M / 2
+  const { min, max } = layout.walkArea
+  const x = Math.min(max.x - half, Math.max(min.x + half, p.x))
+  const y = Math.min(max.y - half, Math.max(min.y + half, p.y))
+  const target: LayoutElement = {
+    id: 'target-1',
+    kind: 'target',
+    label: 'Event spot',
+    points: [
+      { x: x - half, y: y - half },
+      { x: x + half, y: y - half },
+      { x: x + half, y: y + half },
+      { x: x - half, y: y + half },
+    ],
+  }
+  return { ...layout, elements: [target, ...layout.elements.filter((e) => e.kind !== 'target')] }
+}
+
+const wayIn = (n: number, p: Vec2): LayoutElement => ({ id: `spawn-${n}`, kind: 'spawn', label: `Way in ${n}`, points: [p] })
+
+/** `add` puts another way in; otherwise the tap moves the last one (or makes the first). Outside the area, nothing changes. */
+export function withWayIn(layout: Layout, p: Vec2, add: boolean): Layout {
+  if (!inArea(layout, p)) return layout
+  const ways = waysIn(layout)
+  if (add && ways.some((w) => Math.hypot(w.points[0].x - p.x, w.points[0].y - p.y) < SAME_SPOT_M)) return layout
+  const keep = add ? ways : ways.slice(0, -1)
+  const next = wayIn(keep.length + 1, p)
+  return { ...layout, elements: [...layout.elements.filter((e) => e.kind !== 'spawn'), ...keep, next] }
+}
+
+/** The queue (people a minute) on the square where people go; blank means no queue. */
+export function withQueue(layout: Layout, perMin: number | null): Layout {
+  return {
+    ...layout,
+    elements: layout.elements.map((e) => {
+      if (e.kind !== 'target') return e
+      const { throughputPerMin: _old, ...rest } = e
+      return perMin ? { ...rest, throughputPerMin: perMin } : rest
+    }),
+  }
+}
+
+/** Everyone on foot, arriving in a rush (the Expert view's default, "Sudden rush"), over the hours picked. */
+export function simpleScenario(people: number, hours: number, startClock: string): Scenario {
+  const end = hours * 60
+  return {
+    name: 'Your event',
+    mode: 'rush',
+    walkers: people,
+    cars: 0,
+    twoWheelers: 0,
+    peoplePerCar: 3,
+    arrivalStartMin: 0,
+    arrivalEndMin: end,
+    durationMin: end + 30,
+    seed: 42,
+    startClock: startClock || DEFAULT_START,
+  }
+}
+
+/** "5,000" or " 5000 " to 5000; null for anything that is not a whole number above 0. */
+export function parseCount(text: string): number | null {
+  const t = text.replace(/[,\s]/g, '')
+  if (!/^\d+$/.test(t)) return null
+  const n = Number(t)
+  return n > 0 ? n : null
+}
+
+/** What this run knows nothing about, read from the drawing and the numbers, so it stays right for the example too. */
+export function notCounted(layout: Layout, scenario: Scenario): string[] {
+  const has = (kind: ElementKind) => layout.elements.some((e) => e.kind === kind)
+  const lines: string[] = []
+  const shapes = [
+    ...(has('wall') ? [] : ['walls']),
+    ...(has('gate') ? [] : ['gates']),
+    ...(has('barrier') ? [] : ['barriers']),
+    ...(has('stall') ? [] : ['stalls']),
+  ]
+  if (shapes.length) {
+    const list = shapes.length === 1 ? shapes[0] : `${shapes.slice(0, -1).join(', ')} and ${shapes[shapes.length - 1]}`
+    const through = has('wall') ? '' : ' The crowd in this check walks over open ground, buildings included.'
+    lines.push(`${list.charAt(0).toUpperCase()}${list.slice(1)}: none are drawn.${through}`)
+  }
+  if (scenario.cars + scenario.twoWheelers === 0) lines.push('Cars, two-wheelers and parking: everyone is counted as on foot.')
+  if (!layout.elements.some((e) => e.kind === 'target' && e.throughputPerMin)) {
+    lines.push('A queue to get in: none is counted. A slow counter or door makes crowding worse.')
+  }
+  return lines
+}
+
+/** A drawing with neither walls nor gates is rough: its "safe" must not read as a clean one. */
+export const isRough = (layout: Layout) => !layout.elements.some((e) => e.kind === 'wall' || e.kind === 'gate')
+
+export function headline(verdict: EventPlan['verdict'], rough: boolean): string {
+  if (verdict === 'unsafe') return 'Not safe'
+  if (verdict === 'tight') return 'Tight'
+  return rough ? 'No crush risk found in this rough check' : 'No crush risk found'
+}
+
+/** A limit worked out with nothing in the way says so beside the number. */
+export const onOpenGround = (limit: string | null) => (limit && limit !== 'checking' ? `${limit}, on open ground` : limit)
+
+/** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
+export const NOTHING_FOUND = 'Add the real walls, gates and any queue in Expert view, and check again before relying on this.'
+
+const shapeKey = (l: Layout) => {
+  const r = (v: number) => Math.round(v * 10) / 10
+  return JSON.stringify([
+    l.origin.lat.toFixed(5),
+    l.origin.lng.toFixed(5),
+    l.elements.filter((e) => e.kind !== 'dropoff').map((e) => [e.id, e.points.map((p) => [r(p.x), r(p.y)])]),
+  ])
+}
+
+/** True when opening `next` in the Expert view would throw away a different drawing the person made there. */
+export function expertWouldReplace(saved: Layout | null, next: Layout): boolean {
+  if (!saved || saved.elements.length === 0 || isExample(saved)) return false
+  return shapeKey(saved) !== shapeKey(next)
+}
+
+/** The answer as a WhatsApp message: the verdict, the limit, what to do, and what was not counted. */
+export function answerMessage(place: string, head: string, card: VerdictCard, actions: string[], skipped: string[]): string {
+  return [
+    `Crowd check for ${place}`,
+    `${head}, ${card.crowd}.`,
+    ...(card.limit && card.limit !== 'checking' ? [`Holds safely: ${card.limit}.`] : []),
+    ...(card.risk ? [`${card.risk.label}: ${card.risk.text}.`] : []),
+    ...(actions.length ? ['', 'What to do:', ...actions.map((a, i) => `${i + 1}. ${a}`)] : []),
+    ...(skipped.length ? ['', 'Not counted:', ...skipped.map((s) => `- ${s}`)] : []),
+    '',
+    'Made with MelaSafe. Flags risky spots. Does not certify an event as safe.',
+  ].join('\n')
+}
+
+/** The line printed on the one-page plan, so paper does not read as a clean "safe" either. */
+export function printNote(skipped: string[]): string {
+  return skipped.length ? `Quick check, not complete. Not counted: ${skipped.join(' ')}` : ''
+}
