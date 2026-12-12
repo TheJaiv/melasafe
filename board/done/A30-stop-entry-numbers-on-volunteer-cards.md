@@ -18,13 +18,16 @@ Give each gate volunteer a printed rule they can follow on the day without a con
 
 ## Done when
 
-- [ ] Pushkar and Kashi Vishwanath gate cards print stop-entry numbers
-- [ ] tests; `npm run check` passes
+- [x] Pushkar and Kashi Vishwanath gate cards print stop-entry numbers
+- [x] tests; `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
-Sat 12:50: `src/sim/stopEntry.ts`, `planPosts` and the card wording are in and tested. Next: no numbers for back-tests (only `exit-all` is skipped now), and fix the per-gate share: walkers whose route crosses no entry gate (Shanti Vihar's towers and parking) are still counted at the side gate.
+Done at Sat 12:48. Nothing left.
 
 ## Result
+
+Gate cards print the rule and one line per check time with room to write the count (English or Hindi), counted from the low end of the safe range. Checked in a local production build: Pushkar's steps gate reads 200 / 800 / 1,400 / 1,600 from 5:30 to 7:00 AM, each Kashi gate 350 / 850 / 1,200 from 6:03 to 6:10 PM, no console errors. A gate counts only the people whose route walks through it: Shanti Vihar's side gate reads 300, its guests on foot, because residents and drivers are already inside. No numbers when everyone is leaving (all three back-tests are that kind). Not tried on a real printer.
+

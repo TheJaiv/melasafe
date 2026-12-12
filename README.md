@@ -32,7 +32,7 @@ You can also search any place, draw the venue, or upload a photo of a paper plan
 
 1. **Your place and your event:** pick or draw the venue (gates, walls, queues, parking) and say how many people, cars and two-wheelers, and over how long.
 2. **Simulation:** runs in your browser in a Web Worker. People walk on a 1 m grid with speed falling with density, cars drive the real road network (roads from OpenStreetMap, read from the map's own vector tiles, so any place works). The same layout, event and seed always give the same result. Crush risk means 5 people per m² or more, the Fruin and Still bands.
-3. **The plan:** the safe limit as a range with its reason, what happens at 1.5, 2 and 3 times the claimed crowd, parking and cars that will not fit, banners and arrows, barricades, volunteer posts, a timeline, an annexure laid out under NDMA's plan headings.
+3. **The plan:** the safe limit as a range with its reason, what happens at 1.5, 2 and 3 times the claimed crowd, parking and cars that will not fit, banners and arrows, barricades, volunteer posts (gate cards say by what time how many may have gone in), a timeline, an annexure laid out under NDMA's plan headings.
 4. **Make it safer:** the simulator tries stagger arrivals, holding areas, metered entry, wider or extra gates, one-way roads and moving parking, re-runs each in full, and marks a fix Safer only if the full run says so.
 
 **The simulation finds the risks and the AI only explains them.** No density number ever comes from a language model.

@@ -2,7 +2,7 @@ import { DEFAULT_SIM_OPTIONS, DENSITY_AMBER, type Fix, type Layout, type LayoutE
 import { runSimulation } from './engine'
 import { crowdGates, gateWidth, peakCarsPerMin, peakPerMin } from './flow'
 import { score } from './score'
-import { stopEntryChecks } from './stopEntry'
+import { stopEntryChecks, type GateShare } from './stopEntry'
 import { centroid, dist, exitRoute, gatesAlong, lengthOf, locate, parkingLabel, pointAt, usedLots, walkOrigins, walkRoute } from './signs'
 
 // Where barricades go and why, and where volunteers or guards stand and what
@@ -231,17 +231,12 @@ export function planBarricades(layout: Layout, result: SimResult, fix?: Fix, opt
 
 // ---------------------------------------------------------------- posts
 
-/** Two gates watched from one post: their counts add up, check time by check time. */
-function addChecks(a: PlanPost['stopEntry'], b: NonNullable<PlanPost['stopEntry']>): PlanPost['stopEntry'] {
-  if (!a) return b
-  return a.map((check) => ({ ...check, people: check.people + (b.find((other) => other.byClock === check.byClock)?.people ?? 0) }))
-}
-
 interface RawPost {
   p: Vec2
   people: number
   duty: string
-  stopEntry?: PlanPost['stopEntry']
+  /** Gates watched from here that people walk in by. */
+  entryGates?: string[]
 }
 
 /** Entrance of a lot: the point of the nearest road closest to the lot. */
@@ -273,17 +268,12 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
   }
   const usedGates = (scenario ? crowdGates(layout, scenario) : gatesOf(layout)).filter((g) => used.has(g.id))
   const usedWidth = usedGates.reduce((sum, g) => sum + gateWidth(g), 0)
-  // The count to stop entry at is only for gates people come in by, split between those by width.
-  const entries = usedGates.filter((g) => wayIn.has(g.id))
-  const entryWidth = entries.reduce((sum, g) => sum + gateWidth(g), 0)
   for (const gate of gatesOf(layout)) {
     if (!used.has(gate.id)) continue
-    const share = entries.includes(gate) && entryWidth > 0 ? gateWidth(gate) / entryWidth : 0
-    const stopEntry = scenario && safePeople ? stopEntryChecks(scenario, safePeople, share) : []
     const flow = scenario && usedWidth > 0 && usedGates.includes(gate) ? (peak * gateWidth(gate)) / usedWidth : undefined
     raw.push({
       p: mid(gate.points),
-      ...(stopEntry.length > 0 && { stopEntry }),
+      ...(usedGates.includes(gate) && wayIn.has(gate.id) && { entryGates: [gate.id] }),
       people: flow === undefined ? 2 : team(flow / PEOPLE_PER_GATE_VOLUNTEER, 8),
       duty:
         'Keep the gate clear; stop entry if people stand still inside' +
@@ -334,11 +324,32 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
     const near = merged.find((m) => dist(m.p, r.p) <= MERGE_POST_M)
     if (near) {
       near.people += r.people
-      if (r.stopEntry) near.stopEntry = addChecks(near.stopEntry, r.stopEntry)
+      if (r.entryGates) near.entryGates = [...(near.entryGates ?? []), ...r.entryGates]
       if (!near.duty.includes(r.duty)) near.duty = `${near.duty}. ${r.duty}`
     } else merged.push({ ...r, p: { x: round(r.p.x), y: round(r.p.y) } })
   }
-  return merged.map((m, i) => ({ id: `V${i + 1}`, ...m }))
+  const shareThrough = gateShares(layout, result)
+  return merged.map(({ entryGates, ...m }, i) => {
+    const stopEntry = scenario && safePeople && entryGates ? stopEntryChecks(scenario, safePeople, shareThrough(entryGates)) : []
+    return { id: `V${i + 1}`, ...m, ...(stopEntry.length > 0 && { stopEntry }) }
+  })
+}
+
+/** How much of the crowd walks in through any of some gates, from the routes people take (A30). Walkers are
+ * spread evenly over the start points, as the engine spreads them. People from vehicles count only when every
+ * lot and drop-off leads through: a count that leaves them out closes the gate early, never late. */
+function gateShares(layout: Layout, result: SimResult): (gates: string[]) => GateShare {
+  const pointsOf = (kind: LayoutElement['kind']) => layout.elements.filter((e) => e.kind === kind && e.points.length > 0).map((e) => e.points[0])
+  const gatesFrom = (from: Vec2) => gatesAlong(layout, walkRoute(layout, from))
+  const onFoot = pointsOf('spawn').map(gatesFrom)
+  const byVehicle = [...usedLots(layout, result).map((l) => centroid(l.e.points)), ...pointsOf('dropoff')].map(gatesFrom)
+  return (gates) => {
+    const through = (route: string[]) => route.some((id) => gates.includes(id))
+    return {
+      onFoot: onFoot.length > 0 ? onFoot.filter(through).length / onFoot.length : 0,
+      byVehicle: byVehicle.length > 0 && byVehicle.every(through) ? 1 : 0,
+    }
+  }
 }
 
 
