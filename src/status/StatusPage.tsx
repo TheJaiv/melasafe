@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { BoardCommit, BoardStatus, BoardTask } from '../../scripts/board-status.mjs'
 import './status.css'
+import { LookSwitch } from '../app/LookSwitch'
 
 // /status: build progress for the team (task C01). Reads public/status.json,
 // which scripts/board-status.mjs writes before every build.
@@ -105,6 +106,7 @@ export function StatusPage() {
       <p className="status-muted">
         Board as of the last deploy, {when(status.generatedAt)} IST. {done.length} of {total} tasks done.
       </p>
+      <LookSwitch />
 
       <h2>Lanes</h2>
       <table className="status-table">
