@@ -3,6 +3,7 @@ import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types
 import { afterPeople, limitText, groupSigns, nearestLabel, nextActions, verdictCard } from './eventPlanView'
 import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
+import { PlanGuide } from './PlanGuide'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
 import { Stopped } from './Stopped'
@@ -16,9 +17,9 @@ const ARROW = { straight: 'straight on', left: 'turn left', right: 'turn right' 
 const ARROW_MARK = { straight: '↑', left: '←', right: '→' }
 
 /** One part of the plan, folded away until asked for; the count says what is inside. */
-function Group({ title, count, children }: { title: string; count: string; children: ReactNode }) {
+function Group({ title, count, id, children }: { title: string; count: string; id?: string; children: ReactNode }) {
   return (
-    <details className="plan-group">
+    <details className="plan-group" id={id}>
       <summary>
         {title} <span className="muted">{count}</span>
       </summary>
@@ -39,6 +40,7 @@ export function EventPlanPanel({
   metrics,
   onFocus,
   onMakeSafer,
+  onWatch,
   onEditAssumptions,
 }: {
   plan: EventPlan
@@ -53,6 +55,8 @@ export function EventPlanPanel({
   metrics: Metrics
   onFocus: (p: Vec2) => void
   onMakeSafer: () => void
+  /** Opens "Watch the crowd" (the replay), from the plan guide. */
+  onWatch?: () => void
   onEditAssumptions: () => void
 }) {
   const assumed = assumptions(layout, scenario)
@@ -146,6 +150,7 @@ export function EventPlanPanel({
           Print and share
         </a>
       </div>
+      <PlanGuide scenario={scenario} unsafe={plan.verdict !== 'safe'} onView={(v) => (v === 'safer' ? onMakeSafer() : onWatch?.())} />
       <HowWeKnow
         lines={[
           ...(plan.limitBecause ? [`What sets the limit: ${plan.limitBecause}`] : []),
@@ -164,7 +169,7 @@ export function EventPlanPanel({
       />
       <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} worst={nearestLabel(layout, peakAt)} />
 
-      <Group title="Parking" count={plan.overflowCars > 0 ? `${n(plan.overflowCars)} cars will not fit` : `${plan.parking.length}`}>
+      <Group id="plan-on-map" title="Parking" count={plan.overflowCars > 0 ? `${n(plan.overflowCars)} cars will not fit` : `${plan.parking.length}`}>
       {plan.parking.length === 0 ? (
         <p className="muted small">No parking drawn.</p>
       ) : (

@@ -287,3 +287,17 @@ a.btn-link { display: inline-flex; align-items: center; text-decoration: none; c
   .side .step { min-height: 44px; }
   .side summary { box-sizing: border-box; min-height: 44px; line-height: 24px; padding-top: 10px; padding-bottom: 10px; }
 }
+
+/* "In this plan": every part of the plan named and one tap away (feedback 16:00). */
+.plan-guide { margin: 4px 0 14px; padding: 10px 12px; border: 1px solid #e2e2dc; border-radius: 4px; background: #fff; }
+.plan-guide h3 { margin: 0 0 6px; font-size: 15px; }
+.plan-guide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.plan-guide-item {
+  display: grid; width: 100%; text-align: left; padding: 6px 8px; border: 0; border-radius: 4px; background: none;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.plan-guide-item:hover { background: #f2f2ee; }
+.plan-guide-item strong { font-size: 14px; text-decoration: underline; text-underline-offset: 2px; }
+.plan-guide-item span { font-size: 13px; color: #555; }
+.plan-guide-item:focus-visible { outline: 2px solid #1a1a1a; outline-offset: 2px; }
+.plan-section, .plan-group, .ladder { scroll-margin-top: 12px; }

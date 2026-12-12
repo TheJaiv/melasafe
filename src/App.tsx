@@ -58,7 +58,7 @@ const GUEST_LIST_MAX = 2000
 const PLAN_VIEWS = (
   [
     { id: 'plan', label: 'Plan' },
-    { id: 'crowd', label: 'See the crowd' },
+    { id: 'crowd', label: 'Watch the crowd' },
     { id: 'safer', label: 'Make it safer' },
     { id: 'traffic', label: 'Traffic' },
   ] as { id: PlanView; label: string }[]
@@ -381,6 +381,7 @@ function Main() {
                       if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0 })
                     }}
                     onMakeSafer={() => setView('safer')}
+                    onWatch={() => setView('crowd')}
                   />
                 )}
                 {event.plan && base && (
@@ -426,7 +427,11 @@ function Main() {
                   />
                 )}
                 <SlotsPanel slots={slots} layout={layout} scenario={slotScenario} messages={safety?.slotMessages} />
-                {event.plan && <h3 className="plan-section">Safety plan text</h3>}
+                {event.plan && (
+                  <h3 className="plan-section" id="safety-plan">
+                    Safety plan text
+                  </h3>
+                )}
                 <PlanPanel
                   ready={!!base}
                   running={sim.state.status === 'running'}

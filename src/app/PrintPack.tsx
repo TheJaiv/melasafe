@@ -209,7 +209,7 @@ export function PrintPack({
       {/* Everyone-leaves runs and back-tests have no guests to invite (B23). */}
       {!isExitRun(scenario) && !backtest && (
         <>
-      <h3 className="plan-section">Message for guests</h3>
+      <h3 className="plan-section" id="guest-message">Message for guests</h3>
       <p className="editor-box small pp-message">{message}</p>
       <div className="row pp-actions">
         <button type="button" className="btn" onClick={copy}>
