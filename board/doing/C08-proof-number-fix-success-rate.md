@@ -3,8 +3,8 @@
 - Lane: C (AI, Adaption, status)
 - Depends on: C07
 - Files: ai/eval_fixes.py, ai/results.md
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Sat 12 Dec 11:25 IST
 
 ## Goal
 
