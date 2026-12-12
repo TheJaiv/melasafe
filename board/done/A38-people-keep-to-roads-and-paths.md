@@ -23,7 +23,7 @@ Jaiv, on their own place, with the real route drawn in black round the lawn: "bu
 
 - [x] a test: with a lawn between an arrival point and the gate, and a path round it, people take the path; with a crowd, some wait on the lawn
 - [x] a test: without `walkways`, the result is exactly as before
-- [ ] on live, Satish Dhawan hostel with its entrance (B37): the main stream follows the roads and paths round the lawn (Jaiv's black line), nobody crosses the canteen building, and the queue forms at the gate (checked with the real map data on this Mac; live after the next deploy)
+- [x] on live, Satish Dhawan hostel with its entrance (B37): the main stream follows the roads and paths round the lawn (Jaiv's black line), nobody crosses the canteen building, and the queue forms at the gate (Sun 00:45, on live: people come round both sides of the lawn on its paths)
 - [x] the demos' numbers are unchanged (11 demos hashed frame by frame: identical)
 - [x] `npm run check` passes
 

@@ -25,7 +25,7 @@ Jaiv, on their own place (Satish Dhawan hostel): "the main arena should have an 
 - [x] a test: with one 3 m gate on the far side of a square target, people reach it by walking round, and nobody enters through another side
 - [x] a test: no gate and not open means the run is refused with the question
 - [x] a test: a target on a building uses the building's outline, and the rest of the building is blocked
-- [ ] on live, Satish Dhawan hostel with one gate shows the queue at the gate, not round the whole building (done on the dev server; live after the next deploy)
+- [x] on live, Satish Dhawan hostel with one gate shows the queue at the gate, not round the whole building (Sun 00:45: 5,000 people in an hour, crush at Entrance 1 only)
 - [x] the demos' numbers are unchanged (every frame of 11 demos hashed against the engine before A36: identical)
 - [x] `npm run check` passes
 
