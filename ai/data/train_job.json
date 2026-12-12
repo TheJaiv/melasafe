@@ -2,5 +2,22 @@
   "pairs_dataset_id": "df56f476-275f-4ae9-91ee-bd3ff9a726ec",
   "pairs_name": "melasafe-pairs-v1",
   "pairs_status": "succeeded",
-  "pairs_uploaded_at": "2026-12-12T03:54:23.649884+00:00"
+  "pairs_uploaded_at": "2026-12-12T03:54:23.649884+00:00",
+  "train_dataset_id": "1699e913-8b80-4717-a97c-c9797e457e18",
+  "train_name": "melasafe-adapted-v1",
+  "train_rows": 2582,
+  "train_status": "succeeded",
+  "run_id": "588c2dca-4a9b-46bb-a63e-f1bdd88bad0b",
+  "launched_at": "2026-12-12T04:35:47.547343+00:00",
+  "run_status": "running",
+  "model": "Qwen/Qwen3.5-4B",
+  "iterations_completed": 0.0,
+  "max_iterations": 3.0,
+  "target_win_rate": 0.7,
+  "best_win_rate": null,
+  "alignment_dpo_fraction": null,
+  "best_hyperparams": null,
+  "download_available": false,
+  "error": null,
+  "checked_at": "2026-12-12T04:35:47.547996+00:00"
 }
