@@ -61,12 +61,16 @@ export function MapView({
         style: STYLE_URL,
         bounds: boundsOf(first.current.origin, first.current.walkArea),
         fitBoundsOptions: { padding: 40 },
+        // Compact credit (an (i) button) so it never covers the playback controls on a phone (B28).
+        attributionControl: { compact: true },
       })
     } catch {
       setFailed(true) // no WebGL on this device
       return
     }
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    // MapLibre opens the compact credit at first and folds it only on the first drag; fold it once the map has drawn.
+    m.once('idle', () => m.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     m.on('load', () => {
       // The style's own layers (streets, buildings, labels), before ours are added. The background stays.
       baseLayers.current = m.getStyle().layers.filter((l) => l.type !== 'background').map((l) => l.id)

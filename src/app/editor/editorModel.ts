@@ -1,5 +1,6 @@
 // Pure editor logic (no React, no MapLibre) so it runs in Node tests.
 import { toLatLng } from '../../shared/geo'
+import { shortLabel } from '../legend'
 import type { ElementKind, GateRole, Layout, LayoutElement, RoadNetwork, Vec2, RoadNode, RoadSegment } from '../../shared/types'
 
 export const KIND_INFO: Record<ElementKind, { label: string; shape: 'line' | 'polygon' | 'point'; hint: string }> = {
@@ -198,7 +199,7 @@ type Geometry =
 
 export type ElementFeature = {
   type: 'Feature'
-  properties: { id: string; kind: ElementKind; selected: boolean; label: string; role: GateRole | '' }
+  properties: { id: string; kind: ElementKind; selected: boolean; label: string; role: GateRole | ''; tag: string }
   geometry: Geometry
 }
 
@@ -206,12 +207,17 @@ export type ElementFeature = {
  * blocks everything that is not street with thousands of small shapes. Drawn, they would hide the map, so they are not drawn or picked. */
 export const MASK_PREFIX = 'mask-'
 
+/** Gate names are drawn on the map from this many gates up. */
+export const GATE_TAGS_FROM = 10
+
 export function layoutToFeatures(layout: Layout, selectedId: string | null) {
   const ll = (v: Vec2): [number, number] => {
     const p = toLatLng(v, layout.origin)
     return [p.lng, p.lat]
   }
   const features: ElementFeature[] = []
+  // With 10 or more gates (a stadium), each gate carries its short name on the map, "Gate 7".
+  const tagGates = layout.elements.filter((e) => e.kind === 'gate').length >= GATE_TAGS_FROM
   for (const el of layout.elements) {
     if (!el.points.length || el.id.startsWith(MASK_PREFIX)) continue
     const shape = KIND_INFO[el.kind].shape
@@ -230,6 +236,7 @@ export function layoutToFeatures(layout: Layout, selectedId: string | null) {
         selected: el.id === selectedId,
         label: el.label ?? '',
         role: el.kind === 'gate' ? (el.role ?? 'both') : '',
+        tag: tagGates && el.kind === 'gate' ? shortLabel(el.label ?? '') : '',
       },
       geometry,
     })
@@ -239,7 +246,7 @@ export function layoutToFeatures(layout: Layout, selectedId: string | null) {
     if (!isDrawnRoad(seg.id) || seg.points.length < 2) continue
     features.push({
       type: 'Feature',
-      properties: { id: seg.id, kind: 'road' as ElementKind, selected: seg.id === selectedId, label: seg.name ?? '', role: '' },
+      properties: { id: seg.id, kind: 'road' as ElementKind, selected: seg.id === selectedId, label: seg.name ?? '', role: '', tag: '' },
       geometry: { type: 'LineString', coordinates: seg.points.map(ll) },
     })
   }

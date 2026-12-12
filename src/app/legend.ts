@@ -17,3 +17,14 @@ export function gateRoles(layout: Layout): { both: number; entry: number; exit: 
   for (const e of layout.elements) if (e.kind === 'gate') n[e.role ?? 'both']++
   return n
 }
+
+/** Where people are going, each name once. Shapes whose id starts with `mask-` are only for the simulator and are left out. */
+export function targetNames(layout: Layout): string[] {
+  const names = layout.elements.filter((e) => e.kind === 'target' && !e.id.startsWith('mask-')).map((e) => shortLabel(e.label || 'target'))
+  return [...new Set(names)]
+}
+
+/** Where people come from, each name once (a stadium has many points per metro station). */
+export function spawnNames(layout: Layout): string[] {
+  return [...new Set(spawnTags(layout).map((s) => s.label))]
+}

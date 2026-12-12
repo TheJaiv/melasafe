@@ -133,3 +133,23 @@ describe('layoutToFeatures', () => {
     expect(fc.features.find((f) => f.properties.id === 'spawn-lane')!.geometry.type).toBe('Point')
   })
 })
+
+describe('gate tags', () => {
+  const gates = (n: number): Layout => ({
+    ...exampleTemple,
+    elements: Array.from({ length: n }, (_, i) => ({
+      id: `G${i + 1}`,
+      kind: 'gate' as const,
+      points: [{ x: i * 10, y: 0 }, { x: i * 10 + 3, y: 0 }],
+      label: `Gate ${i + 1} (Queen's Road)`,
+    })),
+  })
+  it('names each gate on the map when there are 10 or more', () => {
+    const tags = layoutToFeatures(gates(10), null).features.map((f) => f.properties.tag)
+    expect(tags[0]).toBe('Gate 1')
+    expect(tags[9]).toBe('Gate 10')
+  })
+  it('leaves a few gates unnamed, so small plans stay clean', () => {
+    expect(layoutToFeatures(gates(3), null).features.every((f) => f.properties.tag === '')).toBe(true)
+  })
+})

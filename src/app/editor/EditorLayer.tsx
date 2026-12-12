@@ -60,6 +60,22 @@ export function addLayers(map: MapLibreMap) {
       },
     })
   }
+  // Gate names ("Gate 7") on layouts with many gates (B28); only once zoomed in far enough to read them.
+  map.addLayer({
+    id: 'layout-gate-tag',
+    type: 'symbol',
+    source: LAYOUT_SRC,
+    minzoom: 15,
+    filter: ['all', ['==', ['get', 'kind'], 'gate'], ['!=', ['get', 'tag'], '']] as never,
+    layout: {
+      'text-field': ['get', 'tag'],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 12,
+      'text-offset': [0, 1],
+      'text-anchor': 'top',
+    },
+    paint: { 'text-color': '#1a1a1a', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+  })
   map.addLayer({
     id: 'layout-point',
     type: 'circle',

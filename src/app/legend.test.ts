@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleTemple, pushkarTemple } from '../shared/examples'
 import type { Layout } from '../shared/types'
-import { gateRoles, shortLabel, spawnTags } from './legend'
+import { gateRoles, shortLabel, spawnNames, spawnTags, targetNames } from './legend'
 
 describe('shortLabel', () => {
   it('drops the note in brackets', () => {
@@ -35,5 +35,24 @@ describe('gateRoles', () => {
       ],
     }
     expect(gateRoles(split)).toEqual({ both: 1, entry: 1, exit: 1 })
+  })
+})
+
+describe('targetNames', () => {
+  it('lists each place once and skips the simulator-only mask shapes', () => {
+    const t = (id: string, label: string) => ({ id, kind: 'target' as const, points: [{ x: 0, y: 0 }], label })
+    const layout: Layout = {
+      ...exampleTemple,
+      elements: [t('a', 'Inside the stadium grounds'), t('b', 'Inside the stadium grounds (stand B)'), t('mask-1', 'Hidden'), t('c', 'Sanctum')],
+    }
+    expect(targetNames(layout)).toEqual(['Inside the stadium grounds', 'Sanctum'])
+  })
+})
+
+describe('spawnNames', () => {
+  it('names each place people come from once', () => {
+    const s = (id: string, label: string) => ({ id, kind: 'spawn' as const, points: [{ x: 0, y: 0 }], label })
+    const layout: Layout = { ...exampleTemple, elements: [s('a', 'Cubbon Park metro'), s('b', 'Cubbon Park metro'), s('c', 'MG Road (bus)')] }
+    expect(spawnNames(layout)).toEqual(['Cubbon Park metro', 'MG Road'])
   })
 })

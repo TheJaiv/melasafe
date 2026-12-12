@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { toLatLng } from '../shared/geo'
 import type { Layout } from '../shared/types'
 import { GATE_STYLE } from './editor/editorModel'
-import { gateRoles, shortLabel, spawnTags } from './legend'
+import { gateRoles, spawnNames, spawnTags, targetNames } from './legend'
 import { useMap } from './MapView'
 import { roadLoadColor } from './playback'
 import { BAND_LEGEND } from './scoreLines'
@@ -14,15 +14,14 @@ function Swatch({ kind, color }: { kind: 'dot' | 'line' | 'dashed' | 'area' | 's
 
 /** Map key: what each colour and shape means, and where people come from. `running` adds people, cars and road traffic. */
 export function MapLegend({ layout, running, plan = false }: { layout: Layout; running: boolean; plan?: boolean }) {
-  const spawns = spawnTags(layout)
+  const spawns = spawnNames(layout)
   const roles = gateRoles(layout)
-  const targets = layout.elements.filter((e) => e.kind === 'target')
+  const targets = targetNames(layout)
   const has = (kind: string) => layout.elements.some((e) => e.kind === kind)
   const mixedGates = roles.entry + roles.exit > 0
-  const startOpen = typeof window === 'undefined' || window.innerWidth > 720
 
   return (
-    <details className="map-key" open={startOpen && running}>
+    <details className="map-key">
       <summary>Map key</summary>
       <ul>
         {!mixedGates && roles.both > 0 && (
@@ -41,12 +40,12 @@ export function MapLegend({ layout, running, plan = false }: { layout: Layout; r
             ))}
         {spawns.length > 0 && (
           <li>
-            <Swatch kind="ring" color="#1a1a1a" /> Black dots, where people come from: {spawns.map((s) => s.label).join(', ')}
+            <Swatch kind="ring" color="#1a1a1a" /> Black dots, where people come from: {spawns.join(', ')}
           </li>
         )}
         {targets.length > 0 && (
           <li>
-            <Swatch kind="area" color="#ffffff" /> Where they are going: {targets.map((t) => shortLabel(t.label || 'target')).join(', ')}
+            <Swatch kind="area" color="#ffffff" /> Where they are going: {targets.join(', ')}
           </li>
         )}
         {has('wall') && (
