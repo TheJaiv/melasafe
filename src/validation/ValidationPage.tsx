@@ -152,14 +152,14 @@ export function ValidationPage() {
         </figure>
         <ul>
           <li>
-            <strong>Only Gates 2, 7 and 18 open:</strong> the stadium is full by {big(300000).fullAt} to {big(200000).fullAt}, with{' '}
+            <strong>Only Gates 2, 7 and 18 open:</strong> the stadium fills at about {big(300000).fullAt} to {big(200000).fullAt}, with{' '}
             {lakh(big(200000).outside)} to {lakh(big(300000).outside)} lakh people still outside. At the worst moment Link Road is blocked from end to end
             between its gates ({cb.roadM.link} m), and so is Queen&apos;s Road ({cb.roadM.queens} m). Some 10 m stretch of Link Road is blocked for{' '}
             {big(200000).link.blockedMin[0]} to {big(300000).link.blockedMin[1]} minutes, and of Queen&apos;s Road for {big(200000).queens.blockedMin[0]} to{' '}
             {big(300000).queens.blockedMin[1]}.
           </li>
           <li>
-            <strong>Ticket checks at every gate:</strong> the stadium is full by {big(300000, 'slowChecks').fullAt} to {big(200000, 'slowChecks').fullAt}.
+            <strong>Ticket checks at every gate:</strong> the stadium fills at about {big(300000, 'slowChecks').fullAt}.
             Queen&apos;s Road is blocked from end to end at the worst. On Link Road only one {big(300000, 'slowChecks').link.longestM} m stretch ever is, for{' '}
             {big(200000, 'slowChecks').link.blockedMin[0]} to {big(300000, 'slowChecks').link.blockedMin[1]} minutes, and it keeps most people out of the rest
             of that road.
