@@ -1,0 +1,2 @@
+# PDFs are binary: never convert their line endings (a Windows checkout would break them).
+*.pdf binary
