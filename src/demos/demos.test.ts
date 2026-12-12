@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeScenario } from '../app/scenario'
-import { DEMOS, findDemo } from './demos'
+import { DEMOS, findDemo, SHOWN_DEMOS } from './demos'
 
 describe('demos', () => {
   it('has eleven demos with their own ids, the three back-test runs first, then the society', () => {
@@ -16,6 +16,14 @@ describe('demos', () => {
       const spawnNeeded = d.scenario.mode !== 'exit-all'
       expect(kinds.has('gate') && kinds.has('target') && (kinds.has('spawn') || !spawnNeeded), d.id).toBe(true)
     }
+  })
+
+  it('lists no generated venues on /demos, but still opens one from an old link', () => {
+    expect(SHOWN_DEMOS.some((d) => d.kind === 'generated')).toBe(false)
+    expect(SHOWN_DEMOS).toHaveLength(DEMOS.filter((d) => d.kind !== 'generated').length)
+    expect(SHOWN_DEMOS.length).toBeLessThan(DEMOS.length)
+    const hidden = DEMOS.find((d) => d.kind === 'generated')!
+    expect(findDemo(hidden.id)).toBe(hidden)
   })
 
   it('gives the same generated venue every time', async () => {

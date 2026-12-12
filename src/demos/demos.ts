@@ -144,6 +144,9 @@ export const DEMOS: Demo[] = [
   ),
 ]
 
+/** The cards /demos shows. The generated venues stay findable by id (old links work) but are not listed (DECISIONS 00:10, 09:45). */
+export const SHOWN_DEMOS: Demo[] = DEMOS.filter((d) => d.kind !== 'generated')
+
 export function findDemo(id: string | null): Demo | undefined {
   return id ? DEMOS.find((d) => d.id === id) : undefined
 }

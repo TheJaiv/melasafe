@@ -1,5 +1,5 @@
 import type { Scenario } from '../shared/types'
-import { DEMOS, type Demo } from './demos'
+import { SHOWN_DEMOS, type Demo } from './demos'
 import './demos.css'
 
 // /demos: ready-made venues, one click each to open and run in the main app (task B13).
@@ -30,7 +30,7 @@ export function DemosPage() {
       <h1>Demos</h1>
       <p className="muted">Pick a venue. It opens on the map and the simulation starts right away; you can then change the layout or the crowd and run it again.</p>
       <ul className="demo-list">
-        {DEMOS.map((d) => (
+        {SHOWN_DEMOS.map((d) => (
           <li key={d.id} className="demo-card">
             <p className="demo-kind muted small">{KIND_LABEL[d.kind]}</p>
             <h2>{d.title}</h2>

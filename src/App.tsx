@@ -33,6 +33,7 @@ import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
+import { expectedPeople } from './sim'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
 import type { ArrivalSlot, Language, Layout, Scenario, Vec2 } from './shared/types'
@@ -40,12 +41,18 @@ import { StatusPage } from './status/StatusPage'
 import { ValidationPage } from './validation/ValidationPage'
 
 type PlanView = 'plan' | 'crowd' | 'safer' | 'traffic'
-const PLAN_VIEWS: { id: PlanView; label: string }[] = [
-  { id: 'plan', label: 'Plan' },
-  { id: 'crowd', label: 'See the crowd' },
-  { id: 'safer', label: 'Make it safer' },
-  { id: 'traffic', label: 'Traffic' },
-]
+/** The traffic plan screen and its print page (B21) stay in the code but are hidden: the traffic plan search was cut (DECISIONS 09:45). */
+const SHOW_TRAFFIC = false
+/** Arrival slots are for events with a guest list (a society, a wedding), not open temples (DECISIONS 09:45). */
+const GUEST_LIST_MAX = 2000
+const PLAN_VIEWS = (
+  [
+    { id: 'plan', label: 'Plan' },
+    { id: 'crowd', label: 'See the crowd' },
+    { id: 'safer', label: 'Make it safer' },
+    { id: 'traffic', label: 'Traffic' },
+  ] as { id: PlanView; label: string }[]
+).filter((v) => v.id !== 'traffic' || SHOW_TRAFFIC)
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
 const PLAN_VIEW_KEY = 'melasafe.planView.v1'
@@ -107,7 +114,9 @@ function Main() {
   const checkedFix =
     fixit.search.status === 'done' && fixit.check?.status === 'done' ? fixit.search.fixes[fixit.check.index] : undefined
   const staggerScenario = checkedFix?.fix.kind === 'stagger-arrivals' ? checkedFix.scenario : undefined
-  const slots: ArrivalSlot[] = staggerScenario ? arrivalSlots(layout, staggerScenario) : []
+  // Slots cover the stagger fix's window when one is checked, otherwise the event's own arrival window.
+  const slotScenario = staggerScenario ?? scenario
+  const slots: ArrivalSlot[] = expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     fixit.reset()
@@ -258,9 +267,6 @@ function Main() {
                 }}
               />
             )}
-            {view === 'safer' && staggerScenario && (
-              <SlotsPanel slots={slots} layout={layout} scenario={staggerScenario} messages={safety?.slotMessages} />
-            )}
             {view === 'traffic' && !base && runPanel}
             {view === 'traffic' && base && (
               <TrafficPanel
@@ -302,7 +308,7 @@ function Main() {
                     realMap={!planView}
                     safety={safety}
                     traffic={
-                      traffic.plan
+                      SHOW_TRAFFIC && traffic.plan
                         ? {
                             plan: traffic.plan,
                             mock: traffic.mock,
@@ -312,6 +318,7 @@ function Main() {
                     }
                   />
                 )}
+                <SlotsPanel slots={slots} layout={layout} scenario={slotScenario} messages={safety?.slotMessages} />
                 {event.plan && <h3 className="plan-section">Safety plan text</h3>}
                 <PlanPanel
                   ready={!!base}

@@ -161,9 +161,11 @@ export function PrintPack({
         <button type="button" className="btn" disabled={plan.posts.length === 0} onClick={() => print('cards')}>
           Volunteer cards
         </button>
-        <button type="button" className="btn" disabled={!traffic} onClick={() => print('traffic')}>
-          Traffic advisory
-        </button>
+        {traffic && (
+          <button type="button" className="btn" onClick={() => print('traffic')}>
+            Traffic advisory
+          </button>
+        )}
       </div>
       {checking && <p className="muted small">The one-page plan prints when the check of how many people it holds is done.</p>}
       {!safety && (
