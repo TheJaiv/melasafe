@@ -5,7 +5,8 @@ import type { LatLng, Layout, Scenario, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
 import { PlaceSearch } from '../PlaceSearch'
-import { fetchTileRoads, ROAD_RADIUS_M, withRoads } from '../tileRoads'
+import { withBuildings } from '../tileBuildings'
+import { fetchTileMap, ROAD_RADIUS_M, withRoads } from '../tileRoads'
 import { Answer } from './Answer'
 import { PlaceMap } from './PlaceMap'
 import {
@@ -56,6 +57,8 @@ export default function SimpleFlow() {
   const [queue, setQueue] = useState('')
   const [startClock, setStartClock] = useState(DEFAULT_START)
   const [run, setRun] = useState<Run | null>(null)
+  // The map's buildings for the picked place (B30): they block walking in the check's run, as in the Expert view.
+  const [buildings, setBuildings] = useState<{ origin: LatLng; found: Vec2[][] } | null>(null)
   const [message, setMessage] = useState('')
   const roads = useRef<AbortController | null>(null)
 
@@ -83,8 +86,11 @@ export default function SimpleFlow() {
     const ctrl = new AbortController()
     roads.current = ctrl
     const timer = setTimeout(() => ctrl.abort(), 20_000)
-    fetchTileRoads(origin, ROAD_RADIUS_M, ctrl.signal)
-      .then((r) => setLayout((l) => (l && l.origin.lat === origin.lat && l.origin.lng === origin.lng ? withRoads(l, r) : l)))
+    fetchTileMap(origin, ROAD_RADIUS_M, ctrl.signal)
+      .then((m) => {
+        setLayout((l) => (l && l.origin.lat === origin.lat && l.origin.lng === origin.lng ? withRoads(l, m.roads) : l))
+        setBuildings({ origin, found: m.buildings })
+      })
       .catch(() => {}) // no roads: the Expert view loads them again
       .finally(() => clearTimeout(timer))
   }
@@ -129,7 +135,9 @@ export default function SimpleFlow() {
     if (count > MAX_PEOPLE) return setMessage(`This quick check goes up to ${MAX_PEOPLE.toLocaleString('en-IN')} people.`)
     const perMin = queue.trim() ? parseCount(queue) : null
     if (queue.trim() && !perMin) return setMessage('Type how many get in each minute as a whole number, or leave it empty.')
-    setRun({ layout: withQueue(layout, perMin), scenario: simpleScenario(count, hours, startClock), example: false })
+    const own = withQueue(layout, perMin)
+    const b = buildings && buildings.origin.lat === layout.origin.lat && buildings.origin.lng === layout.origin.lng ? buildings.found : []
+    setRun({ layout: withBuildings(own, b), scenario: simpleScenario(count, hours, startClock), example: false })
     go('answer')
   }
 
