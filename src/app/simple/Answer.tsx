@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Layout, Scenario, Vec2 } from '../../shared/types'
+import type { FixResult, Layout, Scenario, Vec2 } from '../../shared/types'
 import { DrawingWarnings } from '../DrawingWarnings'
 import { loadLayout } from '../editor/editorModel'
 import { EventPlanLayer } from '../EventPlanLayer'
@@ -12,12 +12,30 @@ import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
 import { inputKey, useSimulation } from '../useSimulation'
 import { CrowdMap } from './CrowdMap'
+import { MakeSafer } from './MakeSafer'
 import { PlaceMap } from './PlaceMap'
 import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
 
 /** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run.
- * `buildings`: the map's buildings around a place of the person's own; null for the example, or if they did not load. */
-export function Answer({ layout, scenario, example, buildings }: { layout: Layout; scenario: Scenario; example: boolean; buildings: Vec2[][] | 'loading' | null }) {
+ * `buildings`: the map's buildings around a place of the person's own; null for the example, or if they did not load.
+ * `changes`: fixes already taken from "Make it safer"; the answer is for the event with them made. */
+export function Answer({
+  layout,
+  scenario,
+  example,
+  buildings,
+  changes,
+  onUse,
+  onUndo,
+}: {
+  layout: Layout
+  scenario: Scenario
+  example: boolean
+  buildings: Vec2[][] | 'loading' | null
+  changes: string[]
+  onUse: (f: FixResult) => void
+  onUndo: () => void
+}) {
   const sim = useSimulation()
   const [note, setNote] = useState('')
   const waiting = buildings === 'loading'
@@ -33,7 +51,7 @@ export function Answer({ layout, scenario, example, buildings }: { layout: Layou
   const plan = result ? event.plan : null
 
   const skipped = notCounted(layout, scenario, blocked)
-  const onPaper = printNote(skipped)
+  const onPaper = printNote(skipped, changes)
   // The printed plan carries the same warning (see simple.css); PrintPack itself is unchanged.
   useEffect(() => {
     if (!onPaper) return
@@ -58,7 +76,8 @@ export function Answer({ layout, scenario, example, buildings }: { layout: Layou
       )
       if (!ok) return setNote('Kept your saved drawing. The Expert view was not opened.')
     }
-    location.assign(example ? '/plan?demo=pushkar' : await planLink(location.origin, planPayload(layout, scenario, 'tiles')))
+    if (example && !changes.length) return location.assign('/plan?demo=pushkar')
+    location.assign(await planLink(location.origin, planPayload(layout, scenario, example ? { demo: 'pushkar' } : 'tiles')))
   }
 
   const rough = isRough(layout)
@@ -66,7 +85,7 @@ export function Answer({ layout, scenario, example, buildings }: { layout: Layou
   const card = made && rough ? { ...made, limit: onOpenGround(made.limit, blocked) } : made
   const head = plan ? headline(plan.verdict, rough) : ''
   const found = plan ? nextActions(plan, scenario) : []
-  const actions = found.length ? found : [NOTHING_FOUND]
+  const actions = [...changes, ...(found.length ? found : [NOTHING_FOUND])]
   const tone = plan?.verdict === 'unsafe' ? 'worse' : plan?.verdict === 'tight' || rough ? 'small' : 'safer'
 
   return (
@@ -121,6 +140,14 @@ export function Answer({ layout, scenario, example, buildings }: { layout: Layou
               )}
               {card.parking && <p>{card.parking}</p>}
               {card.cause && <p className="muted small">{theirFigure(card.cause, example)}</p>}
+              {changes.length > 0 && (
+                <p>
+                  <strong>Only if you do this:</strong> {changes.join('; ')}.{' '}
+                  <button type="button" className="link-button" onClick={onUndo}>
+                    Undo
+                  </button>
+                </p>
+              )}
             </div>
             {result.warnings?.map((w) => (
               <p key={w} role="alert">
@@ -128,6 +155,16 @@ export function Answer({ layout, scenario, example, buildings }: { layout: Layou
               </p>
             ))}
             <DrawingWarnings layout={layout} />
+
+            <h2>Make it safer</h2>
+            <MakeSafer
+              layout={walked}
+              scenario={scenario}
+              before={result.metrics}
+              limit={event.checking ? null : (plan.safeLimitRange?.low ?? plan.safeLimit)}
+              busy={event.checking}
+              onUse={onUse}
+            />
 
             <h2>Where the crowd packs</h2>
             <CrowdMap layout={walked} result={result} noBuildings={!example && buildings === null} />

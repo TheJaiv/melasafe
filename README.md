@@ -26,6 +26,8 @@ Open [/demos](https://melasafe-woad.vercel.app/demos) and press "Open and run" o
 | Back-test: Elphinstone Road bridge, Mumbai, 2017 | A real crush rebuilt from public reports ([docs](docs/backtest.md)). The model flags crush risk on the exit stairs where the reports place it. Wider stairs or holding people on the platforms alone do not clear it; both together might have lowered it, in the model |
 | Shanti Vihar society (made up) | The small case: a New Year evening, print pack and arrival slots |
 
+For your own event, [/check](https://melasafe-woad.vercel.app/check) asks four questions and answers in plain words. If it is not safe, "Make it safer" offers changes (a faster way in, a cap on numbers, and a search for more), checks the one you pick with a full run, and puts it into the printed plan and the WhatsApp message.
+
 You can also search any place, draw the venue, or upload a photo of a paper plan (read by an Adaption hosted model; the photo stays in your browser until you press "Read this plan").
 
 ## How it works

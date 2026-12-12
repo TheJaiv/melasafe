@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { findDemo } from '../../demos/demos'
 import { toLatLng } from '../../shared/geo'
-import type { LatLng, Layout, Scenario, Vec2 } from '../../shared/types'
+import type { LatLng, Layout, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
 import { PlaceSearch } from '../PlaceSearch'
@@ -14,8 +14,10 @@ import {
   inArea,
   MAX_PEOPLE,
   parseCount,
+  type Run,
   simpleScenario,
   waysIn,
+  withChange,
   withDestination,
   withQueue,
   withWayIn,
@@ -31,9 +33,6 @@ const TITLE: Record<Screen, string> = {
   people: 'How many people?',
   answer: 'The answer',
 }
-
-/** The layout and numbers a check runs on, frozen at the moment "Check" is pressed. */
-type Run = { layout: Layout; scenario: Scenario; example: boolean }
 
 // No place yet: far from anywhere, so the first pick always starts an empty layout.
 const NOWHERE: Layout = {
@@ -108,7 +107,7 @@ export default function SimpleFlow() {
   async function example() {
     const demo = findDemo('pushkar')!
     setMessage('Opening the example…')
-    setRun({ layout: await demo.load(), scenario: demo.scenario, example: true })
+    setRun({ layout: await demo.load(), scenario: demo.scenario, example: true, changes: [] })
     go('answer')
   }
 
@@ -138,7 +137,7 @@ export default function SimpleFlow() {
     if (count > MAX_PEOPLE) return setMessage(`This quick check goes up to ${MAX_PEOPLE.toLocaleString('en-IN')} people.`)
     const perMin = queue.trim() ? parseCount(queue) : null
     if (queue.trim() && !perMin) return setMessage('Type how many get in each minute as a whole number, or leave it empty.')
-    setRun({ layout: withQueue(layout, perMin), scenario: simpleScenario(count, hours, startClock), example: false })
+    setRun({ layout: withQueue(layout, perMin), scenario: simpleScenario(count, hours, startClock), example: false, changes: [] })
     go('answer')
   }
 
@@ -173,7 +172,7 @@ export default function SimpleFlow() {
           <p>Check a crowd before the day. Answer four questions and you get:</p>
           <ul className="simple-actions">
             <li>Is it safe, and how many people the place can hold</li>
-            <li>Up to three things to do</li>
+            <li>Up to three things to do, and fixes to try if it is not safe</li>
             <li>A plan to print, banners and volunteer cards</li>
             <li>A message to share on WhatsApp</li>
           </ul>
@@ -256,7 +255,20 @@ export default function SimpleFlow() {
         </form>
       )}
 
-      {shown === 'answer' && run && <Answer layout={run.layout} scenario={run.scenario} example={run.example} buildings={buildings} />}
+      {shown === 'answer' && run && (
+        <Answer
+          layout={run.layout}
+          scenario={run.scenario}
+          example={run.example}
+          buildings={buildings}
+          changes={run.changes}
+          onUse={(f) => {
+            setRun(withChange(run, f))
+            window.scrollTo({ top: 0 })
+          }}
+          onUndo={() => run.before && setRun(run.before)}
+        />
+      )}
     </div>
   )
 }

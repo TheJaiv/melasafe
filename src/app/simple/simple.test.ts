@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { kartikPurnimaMorning, pushkarTemple } from '../../shared/examples'
 import type { Layout } from '../../shared/types'
 import { placeAt } from '../newPlace'
+import { withBuildings } from '../tileBuildings'
 import {
   answerMessage,
   destination,
@@ -11,9 +12,11 @@ import {
   notCounted,
   onOpenGround,
   parseCount,
+  printNote,
   simpleScenario,
   theirFigure,
   waysIn,
+  withChange,
   withDestination,
   withQueue,
   withWayIn,
@@ -137,3 +140,35 @@ describe('with the map’s buildings in the run', () => {
   })
 })
 
+
+describe('taking a change from Make it safer', () => {
+  const scenario = simpleScenario(5000, 1, '18:00')
+  const run = { layout: drawn, scenario, example: false, changes: [] as string[] }
+  const fix = { kind: 'stagger-arrivals' as const, targetId: 'arrivals', params: {}, description: 'Let people in over 2 hours' }
+  const walked = withBuildings(drawn, [[{ x: 60, y: 60 }, { x: 80, y: 60 }, { x: 80, y: 80 }]])
+  const metrics = { peakDensity: 1, minutesAboveDanger: 0, maxJamLengthM: 0, avgCarDelayMin: 0, timeToClearMin: 1, peakDensityAt: { x: 0, y: 0 }, peakDensityAtSec: 0 }
+
+  it('runs the changed event, keeps the drawing free of map buildings, and can be undone', () => {
+    const slower = { ...scenario, arrivalEndMin: 120 }
+    const next = withChange(run, { fix, layout: walked, metrics, score: 1, scenario: slower })
+    expect(next.scenario).toBe(slower)
+    expect(next.layout.elements).toEqual(drawn.elements)
+    expect(next.changes).toEqual(['Let people in over 2 hours'])
+    expect(next.before).toBe(run)
+  })
+
+  it('keeps the numbers when the change is to the place, and stacks changes', () => {
+    const once = withChange(run, { fix, layout: walked, metrics, score: 1 })
+    const twice = withChange(once, { fix: { ...fix, description: 'Second' }, layout: walked, metrics, score: 1 })
+    expect(twice.scenario).toBe(scenario)
+    expect(twice.changes).toEqual(['Let people in over 2 hours', 'Second'])
+    expect(twice.before).toBe(once)
+  })
+})
+
+describe('the printed note', () => {
+  it('says the plan holds only with the changes taken', () => {
+    expect(printNote([], ['Cap it'])).toBe('Only if you do this: Cap it.')
+    expect(printNote([])).toBe('')
+  })
+})

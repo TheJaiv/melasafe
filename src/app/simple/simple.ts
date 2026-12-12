@@ -1,8 +1,9 @@
 // The simple check at /check (B26): pure parts, tested. No simulation or number is changed here; this only builds
 // the layout and scenario from a few answers, and words the result honestly.
-import type { ElementKind, EventPlan, Layout, LayoutElement, Scenario, Vec2 } from '../../shared/types'
+import type { ElementKind, EventPlan, FixResult, Layout, LayoutElement, Scenario, Vec2 } from '../../shared/types'
 import type { VerdictCard } from '../eventPlanView'
 import { isExample } from '../newPlace'
+import { withoutBuildings } from '../tileBuildings'
 
 /** One tap makes a square this wide where people go. */
 export const TARGET_SIZE_M = 20
@@ -165,6 +166,25 @@ export function answerMessage(place: string, head: string, card: VerdictCard, ac
 }
 
 /** The line printed on the one-page plan, so paper does not read as a clean "safe" either. */
-export function printNote(skipped: string[]): string {
-  return skipped.length ? `Quick check, not complete. Not counted: ${skipped.join(' ')}` : ''
+export function printNote(skipped: string[], changes: string[] = []): string {
+  return [
+    changes.length ? `Only if you do this: ${changes.join('; ')}.` : '',
+    skipped.length ? `Quick check, not complete. Not counted: ${skipped.join(' ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** What a check runs on, frozen at "Check". `changes`: what was taken from "Make it safer" (B35); `before` undoes the last one. */
+export type Run = { layout: Layout; scenario: Scenario; example: boolean; changes: string[]; before?: Run }
+
+/** The run with one fix made. The fix was tried with the map's buildings in the layout; the kept drawing has none (B30). */
+export function withChange(run: Run, f: FixResult): Run {
+  return {
+    layout: withoutBuildings(f.layout),
+    scenario: f.scenario ?? run.scenario,
+    example: run.example,
+    changes: [...run.changes, f.fix.description],
+    before: run,
+  }
 }

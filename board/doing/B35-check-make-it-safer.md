@@ -12,10 +12,10 @@ The answer at /check says what is wrong but cannot improve it. Add a "Make it sa
 
 ## Done when
 
-- [ ] an unsafe answer offers fixes; a chosen one updates the verdict, the actions and the share message
-- [ ] an answer with no crush risk says so instead of offering a search
+- [x] an unsafe answer offers fixes; a chosen one updates the verdict, the actions and the share message
+- [x] an answer with no crush risk says so instead of offering a search
 - [ ] `npm run check` passes and the live site shows it
 
 ## Handoff
 
-Started. B33 is still in doing/ with only its live-check box open (same owner).
+Code: `src/app/simple/MakeSafer.tsx`, `ideas.ts` (the two changes offered besides Fix it: match the queue to the peak, cap at the safe number), `withChange` in `simple.ts`. Tried on the local dev server: Pushkar example (stagger: crush risk 99 to 0 min) and a searched place with 15,000 people and a 40 a minute queue (Fix it finds nothing there; the cap takes crush risk 133 to 0 min), Undo, phone width. Not tried: print preview. Left: see it on the live site, then move to done.
