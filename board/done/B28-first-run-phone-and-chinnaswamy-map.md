@@ -3,8 +3,8 @@
 - Lane: B (app), before the Sat 18:00 freeze, alongside lane B's own UI fixes (the look is lane B's call, DECISIONS 15:50)
 - Depends on: nothing
 - Files: src/app/Home.tsx or src/App.tsx (the start), src/app/MapView.tsx (credit control), the map key component, src/app/editor (gate labels)
-- Owner:
-- Started:
+- Owner: Shrey (lane B, Windows)
+- Started: Sat 18:05
 
 ## Goal
 
@@ -23,13 +23,15 @@ From the fourth review:
 
 ## Done when
 
-- [ ] "Check my event" from the front page opens an empty place after any demo
-- [ ] at 375 px the playback controls are clear of the credit line
-- [ ] the Chinnaswamy map key is short and its gates are labelled
-- [ ] `npm run check` passes
+- [x] "Check my event" from the front page opens an empty place after any demo (B33 replaced it with "Create My Event", which opens /check; /check starts empty and asks before replacing a saved drawing)
+- [x] at 375 px the playback controls are clear of the credit line
+- [x] the Chinnaswamy map key is short and its gates are labelled
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Map credit is MapLibre's compact (i), folded once the map draws; the map key starts closed and lists each gate type, arrival point and target once (`targetNames`, `spawnNames` in legend.ts, `mask-` skipped); gates are named ("Gate 7") from zoom 15 when a layout has 10 or more (`layout-gate-tag`). Checked in Edge at 1440 and 375 on Chinnaswamy and the society demo. Not done: a demo never overwriting the Expert view's saved plan when opened from /demos (Sunday, if wanted).
