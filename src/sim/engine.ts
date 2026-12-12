@@ -105,7 +105,8 @@ function warningsFor(layout: Layout, grid: Grid, crowd: Crowd, strandedCars: num
     warnings.push(`${crowd.stuck} people had no way through. Check that walls and gates leave a path in and out.`)
   }
   if (strandedCars > 0) warnings.push(`${strandedCars} cars had no road to reach a drop-off or parking. Check that the roads reach the edge of the map.`)
-  if (!layout.elements.some((e) => e.kind === 'spawn')) warnings.push('There is no point where people on foot arrive.')
+  // An exit-all run starts with everyone on the target, so it needs no arrival point.
+  if (!crowd.exitAll && !layout.elements.some((e) => e.kind === 'spawn')) warnings.push('There is no point where people on foot arrive.')
   return warnings
 }
 

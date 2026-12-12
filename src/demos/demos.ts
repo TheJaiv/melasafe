@@ -1,4 +1,5 @@
 import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
+import { elphinstoneBridge, elphinstoneMorning } from '../shared/backtest'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
@@ -36,6 +37,16 @@ function generated(
 }
 
 export const DEMOS: Demo[] = [
+  {
+    id: 'backtest-elphinstone',
+    title: 'Back-test: Elphinstone Road footbridge, Mumbai, 29 Sep 2017',
+    source:
+      'Approximate reconstruction from public reports: a 5 m by 32 m bridge deck with two 2.1 m exit stairs, four trains unloading at once. ' +
+      'The crowd size (3,000) and the platform stairs are assumptions; sources in docs/backtest.md. Shown as a plan, without the real map.',
+    kind: 'example',
+    scenario: elphinstoneMorning,
+    load: async () => elphinstoneBridge,
+  },
   {
     id: 'society',
     title: 'Shanti Vihar society, New Year evening (made-up)',
