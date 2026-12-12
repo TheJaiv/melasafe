@@ -46,6 +46,23 @@ export const chinnaswamyBacktest = {
   /** The first run's ticket-checks result: nearest gate only, 30% of people from the Vidhana Soudha side, no limit inside. Kept so the
    * change shows. */
   before: { flagged: ['G1', 'G2', 'G3', 'G7', 'G8', 'G9', 'G17', 'G21'] },
+  /** The reported crowd, 2 and 3 lakh people (C18): 3 runs each, the crowd not varied. `blockedMin` counts minutes with any 10 m stretch blocked; `longestM` is the longest length blocked at once,
+   * of the 190 m of Queen's Road and 230 m of Link Road between their first and last gates. `fullAt` is the earliest run. */
+  roadM: { queens: 190, link: 230 },
+  reportedCrowd: [
+    { setup: 'slowChecks', people: 200000, fullAt: '15:54', outside: 165000, gatesAtCrush: 14, queens: { blockedMin: [131, 132], longestM: 190 }, link: { blockedMin: [201, 205], longestM: 10 } },
+    { setup: 'slowChecks', people: 300000, fullAt: '15:53', outside: 265000, gatesAtCrush: 14, queens: { blockedMin: [152, 156], longestM: 190 }, link: { blockedMin: [203, 205], longestM: 10 } },
+    { setup: 'threeOpen', people: 200000, fullAt: '15:20', outside: 165000, gatesAtCrush: 14, queens: { blockedMin: [129, 132], longestM: 190 }, link: { blockedMin: [139, 144], longestM: 230 } },
+    { setup: 'threeOpen', people: 300000, fullAt: '15:15', outside: 265000, gatesAtCrush: 14, queens: { blockedMin: [170, 173], longestM: 190 }, link: { blockedMin: [178, 181], longestM: 230 } },
+  ] as {
+    setup: 'slowChecks' | 'threeOpen'
+    people: number
+    fullAt: string
+    outside: number
+    gatesAtCrush: number
+    queens: { blockedMin: [number, number]; longestM: number }
+    link: { blockedMin: [number, number]; longestM: number }
+  }[],
   setups: {
     allOpen: {
       label: 'every gate open at full speed (82 people a minute per metre, 3 m gates)',

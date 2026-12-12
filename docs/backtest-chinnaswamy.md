@@ -65,7 +65,22 @@ Shown on /validation. Re-run with `scripts/backtest-chinnaswamy` (see the end).
 - Link Road, where 4 died, is blocked across in the model; Queen's Road, where 7 died, is not under ticket checks. Our assumed widths largely explain that.
 - With every gate open at full speed there is less crush density (40 to 134 min against 189 to 205). The model suggests opening every gate early would have **lowered the risk, not removed it**.
 
-**2 and 3 lakh people** (the reported crowd): not in yet. These runs are slow and will be added here.
+**2 and 3 lakh people** (the reported crowd, with the stadium taking 35,000). 3 runs each, the crowd not varied; lowest to highest run.
+
+| | Ticket checks, 2 lakh | Ticket checks, 3 lakh | Only 2, 7, 18 open, 2 lakh | Only 2, 7, 18 open, 3 lakh |
+| --- | --- | --- | --- | --- |
+| Stadium full at | 15:54 to 15:56 | 15:53 | 15:20 | 15:15 |
+| Still outside at 17:30 | 1.65 lakh | 2.65 lakh | 1.65 lakh | 2.65 lakh |
+| Gates at crush density | all 14 | all 14 | all 14 | all 14 |
+| Link Road blocked somewhere | 201 to 205 min | 203 to 205 min | 139 to 144 min | 178 to 181 min |
+| Link Road at the worst moment | one 10 m stretch | one 10 m stretch | **all 230 m** | **all 230 m** |
+| Queen's Road blocked somewhere | 131 to 132 min | 152 to 156 min | 129 to 132 min | 170 to 173 min |
+| Queen's Road at the worst moment | **all 190 m** | **all 190 m** | **all 190 m** | **all 190 m** |
+
+- **With only three gates open, the model fills Link Road from end to end** at the worst moment. It is blocked somewhere along it for over two hours at 2 lakh and about three at 3 lakh. Queen's Road fills from end to end in every one of these runs. How long the whole length stays blocked was not measured.
+- **With ticket checks at all 14 gates, Link Road is blocked at one 10 m stretch only.** That block keeps most people out of the rest of the road: about 1,100 to 1,300 people are on it, against about 10,700 with three gates open.
+- **This is not a test of the model.** With 1.65 to 2.65 lakh people left on the streets around a full stadium, every gate and both roads jam. It shows what the reported crowd does to streets this size, not that the model picks out where people died. Our map also ends about 300 m from the stadium and nobody gives up and leaves, so it packs people closer than they may have been.
+- The demo card and the figures above stay at 40,000: a 2 lakh run takes 4 to 11 minutes on our laptops with nothing drawn, too slow for the browser card.
 
 ## Limits (say these out loud)
 

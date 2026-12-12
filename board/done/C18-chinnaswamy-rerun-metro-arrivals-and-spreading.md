@@ -60,3 +60,11 @@ Jaiv, on the Chinnaswamy demo: "people are not coming fromsoudha side manily fro
   - then move C18 to done.
 
 ## Result
+
+All 22 runs are in `scripts/backtest-chinnaswamy/results/`, and a test checks that the numbers on /validation are theirs. 40,000 people: see the 22:30 line in DECISIONS (Aditya). At 2 and 3 lakh, 3 runs each, the stadium taking 35,000:
+
+- **Three gates open (2, 7, 18):** Link Road blocked somewhere for 139 to 144 and 178 to 181 minutes, and from end to end (230 m) at the worst moment; Queen's Road for 129 to 132 and 170 to 173, and from end to end (190 m) at the worst.
+- **Ticket checks at every gate:** Link Road blocked at one 10 m stretch (201 to 205 and 203 to 205 min); Queen's Road somewhere for 131 to 132 and 152 to 156, end to end at the worst.
+- All 14 gates reach crush density in all 12 runs, so this shows what that crowd does to the streets and is no test of the model.
+- The 2 lakh runs were made on two Macs and agree exactly. Files that name engine 4605639 were made before A38, the others after it; A38 changes nothing without walkways. (4605639 is feb3d23 on main, before a rebase.)
+- The card stays at 40,000: a 2 lakh run takes 4 to 11 minutes without drawing anything.

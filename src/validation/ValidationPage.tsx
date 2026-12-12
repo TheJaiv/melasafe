@@ -5,6 +5,10 @@ import { chinnaswamyBacktest as cb } from '../shared/backtestChinnaswamy'
 import { scale, validationCharts, type Chart, type ValidationData } from './chart'
 import './validation.css'
 
+/** Chinnaswamy at the reported crowd with three gates open. */
+const big = (people: number) => cb.reportedCrowd.find((r) => r.people === people && r.setup === 'threeOpen')!
+const lakh = (people: number) => String(people / 100_000)
+
 const W = 560
 const H = 300
 const PAD = { l: 52, r: 16, t: 16, b: 44 }
@@ -121,6 +125,14 @@ export function ValidationPage() {
             {cb.setups.threeOpen.gates.filter((g) => g.crushRuns === g.runs).map((g) => g.gate.slice(1)).join(', ')}, and Link Road packed
             across for up to {cb.setups.threeOpen.blockedMin.link[1]} minutes. We chose which gates open, so this only tests how far the queues
             spread.
+          </li>
+          <li>
+            <strong>At the reported crowd, 2 to 3 lakh:</strong> the stadium is full between {big(300000).fullAt} and {big(200000).fullAt} with only
+            Gates 2, 7 and 18 open, and {lakh(big(200000).outside)} to {lakh(big(300000).outside)} lakh people are left on the streets. Some 10 m stretch
+            of Link Road is blocked for {big(200000).link.blockedMin[0]} to {big(300000).link.blockedMin[1]} minutes and of Queen&apos;s Road for{' '}
+            {big(200000).queens.blockedMin[0]} to {big(300000).queens.blockedMin[1]}, and at the worst moment both are blocked from end to end between their gates
+            ({cb.roadM.link} m and {cb.roadM.queens} m). With ticket checks at every gate instead, only one 10 m stretch of Link Road ever is. Every gate reaches crush density in all of these runs, so they show what such a crowd does to streets this size;
+            they do not test the model.
           </li>
           <li>
             <strong>What changed:</strong> our first run sent everyone to the nearest gate and had 30% coming from the Vidhana Soudha side. It
