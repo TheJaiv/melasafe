@@ -3,7 +3,7 @@
 - Lane: B (Shrey's or Aditya's session), Sunday, done by 12:00. From the fifth review (DECISIONS 00:50).
 - Depends on: nothing
 - Files: src/app/annexureText.ts, src/app/Annexure.tsx, src/app/PrintPack.tsx, src/app/simple/ (the /check answer and steps), src/app/printMap.ts, src/app/editor or playback components, src/status/StatusPage.tsx, src/app/Shell.tsx, docs/deck.md (slide 6), tests
-- Owner: free again: items 1 to 4 done by Jaiv (lane C agent); items 5 to 10 for Shrey's or Aditya's session (DECISIONS 00:50)
+- Owner: Jaiv (lane C agent, MacBook), items 5 to 10 too, from Sun 00:52
 - Started: Sun 00:43
 
 ## Goal
