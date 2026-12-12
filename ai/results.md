@@ -11,18 +11,19 @@ For each held-out venue, each advisor proposes one change. We apply it to the la
 | Full search (the simulator tries every change; the ceiling) | 100% | 100% | 100% | -35% |
 | Rule: "widen the narrowest gate" | 100% | 62% | 37% | -12% |
 | Baseline: "always widen a gate" (the one nearest the busiest spot) | 100% | 75% | 59% | -21% |
+| gemma-4-31b-it | 98% | 58% | 35% | -10% |
 
 ## Works, by the kind of change the full search found best
 
-| Best kind (venues) | full-search | widen-narrowest | widen-busiest |
-| --- | --- | --- | --- |
-| widen-gate (67) | 100% | 63% | 88% |
-| one-way-road (22) | 100% | 45% | 32% |
-| add-exit (15) | 100% | 80% | 73% |
-| split-entry-exit (12) | 100% | 75% | 92% |
-| move-parking (6) | 100% | 50% | 50% |
-| move-dropoff (3) | 100% | 67% | 67% |
-| close-lane (1) | 100% | 0% | 100% |
+| Best kind (venues) | full-search | widen-narrowest | widen-busiest | gemma-4-31b-it |
+| --- | --- | --- | --- | --- |
+| widen-gate (67) | 100% | 63% | 88% | 54% |
+| one-way-road (22) | 100% | 45% | 32% | 55% |
+| add-exit (15) | 100% | 80% | 73% | 67% |
+| split-entry-exit (12) | 100% | 75% | 92% | 83% |
+| move-parking (6) | 100% | 50% | 50% | 67% |
+| move-dropoff (3) | 100% | 67% | 67% | 33% |
+| close-lane (1) | 100% | 0% | 100% | 0% |
 
 ## Caveat
 

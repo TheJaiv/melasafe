@@ -97,10 +97,10 @@ def ask(model, rows):
                 continue
             try:
                 reply = c.responses.create(model=model, input=r["prompt"], max_output_tokens=800, temperature=0, store=False)
-                text = reply.output_text
+                text, cost = reply.output_text, (reply.usage.cost if reply.usage else None)
             except Exception as e:  # one bad call should not stop the run
-                text = f"ERROR {type(e).__name__}"
-            f.write(json.dumps({"id": r["id"], "text": text}, ensure_ascii=False) + "\n")
+                text, cost = f"ERROR {type(e).__name__}", None
+            f.write(json.dumps({"id": r["id"], "text": text, "cost_usd": cost}, ensure_ascii=False) + "\n")
             f.flush()
             if (i + 1) % 10 == 0:
                 print(f"asked {i + 1} of {len(rows)}", flush=True)
