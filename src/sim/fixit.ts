@@ -11,9 +11,10 @@ import { expectedPeople, safeLimit } from './safeLimit'
 
 const FAST = { ...DEFAULT_SIM_OPTIONS, fast: true }
 
-// Two sizes of widening are tried, because a small one can change nothing. On the Pushkar steps
-// (4 m) the crowd that jams against the wall beside the gate stays jammed at 8 m, and only a
-// front of 16 m or more (4 times) lets it in: crush time halves, from 99 to 51 minutes (A13).
+// Two sizes of widening are tried, because a small one can change nothing. (A13 once found that
+// on the Pushkar steps only 16 m helped, cutting crush time from 99 to 51 minutes. That no longer
+// holds: since A20 and A21 the sanctum's 40 a minute is the limit, so on Pushkar no widening
+// passes the Safer rule and only stagger-arrivals does. The two sizes are kept for other venues.)
 const WIDEN_FACTORS = [2, 4]
 const MAX_WIDEN_M = 20 // the biggest opening the 4 times option will make
 const MOVE_DROPOFF_M = 50
@@ -45,7 +46,8 @@ export function candidateFixes(layout: Layout): Fix[] {
     ...dropoffFixes(layout),
     ...parkingFixes(layout),
     ...roadFixes(layout),
-    ...shuttleFixes(layout),
+    // close-road-shuttle is not offered any more (DECISIONS Sat 09:45: its ride is not simulated, so the
+    // gain is unchecked). `shuttleFixes` and `applyFix` stay for old rows and a later task.
   ]
 }
 
@@ -313,7 +315,7 @@ export function applyFix(layout: Layout, fix: Fix): Layout {
  * Close the roads nearest the gate to cars and set people down at a shuttle stop on the next road
  * out. The shuttle ride is not simulated: people are set down at the stop and walk from there (A23).
  */
-function shuttleFixes(layout: Layout): Fix[] {
+export function shuttleFixes(layout: Layout): Fix[] {
   const gate = ofKind(layout, 'gate')[0]
   if (!gate) return []
   const mid = centre(gate)

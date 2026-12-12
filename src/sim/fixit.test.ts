@@ -3,7 +3,7 @@ import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple 
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
-import { applyFix, applyHolding, applyStagger, candidateFixes, findBestFixes, holdingFix, meterFixes, staggerFix } from './fixit'
+import { applyFix, applyHolding, applyStagger, candidateFixes, findBestFixes, holdingFix, meterFixes, shuttleFixes, staggerFix } from './fixit'
 import { arrivalTimes } from './crowd'
 import { buildGrid } from './grid'
 import { expectedPeople } from './safeLimit'
@@ -209,18 +209,20 @@ describe('operational fixes', { timeout: 120_000 }, () => {
     expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
   })
 
-  it('close-road-shuttle closes a road to cars and puts a shuttle stop on an open one', () => {
-    const fix = candidateFixes(pushkarTemple).find((f) => f.kind === 'close-road-shuttle')
+  it('close-road-shuttle is no longer offered, but applyFix still understands it (old rows)', () => {
+    expect(candidateFixes(pushkarTemple).some((f) => f.kind === 'close-road-shuttle')).toBe(false)
+    const fixes = shuttleFixes(pushkarTemple)
+    const fix = fixes[0]!
     expect(fix).toBeDefined()
-    expect(candidateFixes(pushkarTemple).filter((f) => f.kind === 'close-road-shuttle').length).toBeLessThanOrEqual(3)
+    expect(fixes.length).toBeLessThanOrEqual(3)
     const before = structuredClone(pushkarTemple)
-    const after = applyFix(pushkarTemple, fix!)
+    const after = applyFix(pushkarTemple, fix)
     expect(pushkarTemple).toEqual(before)
-    expect(after.roads.segments.some((s) => s.id === fix!.targetId)).toBe(false)
-    const stop = after.elements.find((e) => e.id === `shuttle-${fix!.targetId}`)!
+    expect(after.roads.segments.some((s) => s.id === fix.targetId)).toBe(false)
+    const stop = after.elements.find((e) => e.id === `shuttle-${fix.targetId}`)!
     expect(stop.kind).toBe('dropoff')
     expect(after.roads.segments.some((s) => s.id === stop.roadId)).toBe(true)
-    expect(after.elements.some((e) => e.kind === 'dropoff' && e.roadId === fix!.targetId)).toBe(false)
+    expect(after.elements.some((e) => e.kind === 'dropoff' && e.roadId === fix.targetId)).toBe(false)
     const run = runSimulation(after, { ...kartikPurnimaMorning, walkers: 100, cars: 30, twoWheelers: 10, arrivalEndMin: 20, durationMin: 30 }, { ...DEFAULT_SIM_OPTIONS, fast: true })
     expect(run.metrics.peakDensity).toBeGreaterThanOrEqual(0)
   })
