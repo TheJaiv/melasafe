@@ -15,7 +15,11 @@ The front page has one clear button, "Create My Event", that opens /check. Behin
 - [x] "Create My Event" opens /check
 - [x] the animation stops for people who ask for reduced motion, and the page works at 390 px
 - [x] the links the old front page had still work
-- [ ] `npm run check` passes and the live site shows it
+- [x] `npm run check` passes and the live site shows it
+
+## Result
+
+New front page with "Create My Event" is live (seen Sat 18:40 at melasafe-woad.vercel.app, live at 2318c5f).
 
 ## Handoff
 
