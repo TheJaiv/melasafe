@@ -12,6 +12,18 @@ npm run dev     # http://localhost:5173
 npm run check   # build + tests
 ```
 
+## Future scope
+
+Not built yet. Each would be a new kind of place on the map, with its own effect on the crowd:
+
+- **Resting places and shade:** benches, shaded sheds and water points along long walks, so slow walkers do not stop in the lane.
+- **Accessibility:** step-free routes, ramps, wheelchair and elderly lanes, and a check that the main route does not rely on stairs alone.
+- **Foot stands (footwear stands):** where people leave shoes before the sanctum. Their queues and the walk back to them change the crowd near the gate.
+- **Toilets:** how many, where, and the queues they make.
+- **Lockers and cloakrooms:** bags and phones left before darshan, which also cut what people carry into the crush.
+- **Prasad distribution:** where prasad is handed out or sold. Its queue and the flow of people carrying it away change the crowd near the sanctum and the exit.
+- **Other places:** first-aid posts, drinking water, lost-and-found and shop stalls.
+
 ## For the team: start an agent
 
 Clone, then open Claude Code in the repo folder and paste this, with your lane letter (A, B or C) and your name:

@@ -23,3 +23,5 @@ What it does, who it is for, the tech, how to run it, the live link, and the Ada
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+- Keep the "Future scope" section of README.md (resting places, accessibility, foot stands, toilets, lockers, prasad distribution and other places) when this README is rewritten. Aditya asked for it Sat.
