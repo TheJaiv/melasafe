@@ -1,6 +1,7 @@
 import type { Layout, Scenario } from '../shared/types'
 import type { SafeLimit } from './safeLimit'
 import type { SafeLimitWorkerReply, SafeLimitWorkerRequest } from './safeLimitWorker'
+import { UPDATED_MESSAGE } from './workerError'
 
 /** `safeLimit` off the main thread: it takes several seconds. `onProgress` gets 0 to 1. */
 export function safeLimitInWorker(layout: Layout, scenario: Scenario, onProgress?: (fraction: number) => void): Promise<SafeLimit> {
@@ -19,7 +20,7 @@ export function safeLimitInWorker(layout: Layout, scenario: Scenario, onProgress
         resolve(reply.limit)
       }
     }
-    worker.onerror = (event) => fail(event.message || 'The safe limit could not be worked out.')
+    worker.onerror = () => fail(UPDATED_MESSAGE)
     worker.postMessage({ layout, scenario } satisfies SafeLimitWorkerRequest)
   })
 }

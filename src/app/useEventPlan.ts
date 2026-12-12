@@ -28,6 +28,9 @@ export const BROWSER_CHECKS_MAX_PEOPLE = 20000
 export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResult | null, fix?: Fix) {
   const tooBig = expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE
   const [limit, setLimit] = useState<{ result: SimResult; people: number; range?: { low: number; high: number } } | null>(null)
+  // C16: why the safe-limit check stopped, if it did. Without this the card said "Working it out…" for ever (a tab older than
+  // the last deploy cannot load the worker).
+  const [limitStopped, setLimitStopped] = useState<{ result: SimResult; message: string } | null>(null)
 
   // The run whose safe-limit check is over, either way: "If more come" waits for it, so the verdict is not slowed.
   const [checked, setChecked] = useState<SimResult | null>(null)
@@ -42,7 +45,7 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
     let live = true
     safeLimitInWorker(layout, scenario)
       .then((r) => live && setLimit({ result, people: r.people, range: r.range }))
-      .catch(() => {})
+      .catch((e: unknown) => live && setLimitStopped({ result, message: e instanceof Error ? e.message : String(e) }))
       .finally(() => live && setChecked(result))
     return () => {
       live = false
@@ -103,5 +106,6 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
     return isExitRun(scenario) ? forExitRun(made) : made
   }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix, barricadesFor])
 
-  return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null && !tooBig }
+  const stopped = limitStopped && limitStopped.result === result ? limitStopped.message : null
+  return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null && !tooBig && !stopped, stopped }
 }

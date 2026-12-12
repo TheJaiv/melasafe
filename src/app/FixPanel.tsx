@@ -3,6 +3,7 @@ import { metricChanges, scoreChange, verdict } from './fixCompare'
 import { normalizeScenario } from './scenario'
 import type { FixIt } from './useFixIt'
 import { inputKey, type SimState } from './useSimulation'
+import { Stopped } from './Stopped'
 
 function Progress({ value }: { value: number }) {
   return (
@@ -40,7 +41,7 @@ export function FixPanel({
           Run simulation
         </button>
         {sim.status === 'running' && <Progress value={sim.progress} />}
-        {sim.status === 'error' && <p>The simulation stopped: {sim.message}</p>}
+        {sim.status === 'error' && <Stopped what="The simulation" message={sim.message} />}
       </div>
     )
 
@@ -70,7 +71,7 @@ export function FixPanel({
           <p className="muted small">Trying each change. This takes up to a minute or two on a big venue.</p>
         </>
       )}
-      {search.status === 'error' && <p>Fix it stopped: {search.message}</p>}
+      {search.status === 'error' && <Stopped what="Fix it" message={search.message} />}
       {stale && <p className="muted small">The layout or scenario changed since this search. Search again to update.</p>}
       {search.status === 'done' && search.fixes.length === 0 && (
         <p className="small">None of the changes the simulator can try made this layout safer.</p>
@@ -94,7 +95,7 @@ export function FixPanel({
                     <Progress value={check.progress} />
                   </>
                 )}
-                {open && check.status === 'error' && <p>The check stopped: {check.message}</p>}
+                {open && check.status === 'error' && <Stopped what="The check" message={check.message} />}
                 {open && check.status === 'done' && (
                   <Verdict
                     before={baseline.metrics}

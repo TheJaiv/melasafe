@@ -1,6 +1,7 @@
 // A28b: run the barricade check in a worker, and keep its note only when it tells the reader something.
 import type { Layout, PlanBarricade, Scenario } from '../shared/types'
 import type { BarricadeCheckReply, BarricadeCheckRequest } from './barricadeCheck.worker'
+import { UPDATED_MESSAGE } from '../sim/workerError'
 
 const MINUTES_NOTE = / Checked in the simulator: with these in place the crowd spends (\d+) minutes? at crush risk, against (\d+) minutes? without\./
 const DENSITY_NOTE = / Checked in the simulator: with these in place the busiest spot reaches ([\d.]+) people per m², against ([\d.]+) without\./
@@ -26,7 +27,7 @@ export function checkBarricadesInWorker(layout: Layout, scenario: Scenario, barr
     }
     worker.onerror = () => {
       worker.terminate()
-      reject(new Error('The barricade check failed.'))
+      reject(new Error(UPDATED_MESSAGE))
     }
   })
   worker.postMessage({ layout, scenario, barricades } satisfies BarricadeCheckRequest)

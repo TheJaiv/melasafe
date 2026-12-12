@@ -1,5 +1,7 @@
 // Several workers sharing a list of jobs that do not depend on each other (Fix it, "If more come").
 
+import { UPDATED_MESSAGE } from './workerError'
+
 /** What a pool worker posts back. */
 export type PoolReply<R> =
   | { type: 'progress'; fraction: number }
@@ -65,7 +67,7 @@ export function workerPool<J, R>(create: () => Worker, request: (job: J) => unkn
         else if (reply.type === 'error') reject(new Error(reply.message))
         else resolve(reply.result)
       }
-      worker.onerror = (event) => reject(new Error(event.message || 'The check could not start.'))
+      worker.onerror = () => reject(new Error(UPDATED_MESSAGE))
       worker.postMessage(request(job))
     })
   return { run, cancel }

@@ -1,6 +1,7 @@
 import type { Layout, Scenario, SimOptions, SimResult } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import type { WorkerReply, WorkerRequest } from './worker'
+import { UPDATED_MESSAGE } from './workerError'
 
 /** Runs the simulation off the main thread. `onProgress` gets 0 to 1. */
 export function runInWorker(
@@ -24,7 +25,7 @@ export function runInWorker(
         resolve(reply.result)
       }
     }
-    worker.onerror = (event) => fail(event.message || 'The simulation could not start.')
+    worker.onerror = () => fail(UPDATED_MESSAGE)
     worker.postMessage({ layout, scenario, options } satisfies WorkerRequest)
   })
 }

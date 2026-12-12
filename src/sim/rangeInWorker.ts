@@ -1,5 +1,6 @@
 import type { Layout, RunRange, Scenario } from '../shared/types'
 import type { RangeWorkerReply, RangeWorkerRequest } from './rangeWorker'
+import { UPDATED_MESSAGE } from './workerError'
 
 /** `simulateRange` off the main thread: it takes several seconds. `onProgress` gets 0 to 1. */
 export function simulateRangeInWorker(
@@ -22,7 +23,7 @@ export function simulateRangeInWorker(
         resolve(reply.range)
       }
     }
-    worker.onerror = (event) => fail(event.message || 'The range could not be worked out.')
+    worker.onerror = () => fail(UPDATED_MESSAGE)
     worker.postMessage({ layout, scenario, runs: opts.runs } satisfies RangeWorkerRequest)
   })
 }

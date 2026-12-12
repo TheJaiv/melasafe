@@ -364,6 +364,7 @@ function Main() {
                     plan={event.plan}
                     mock={event.mock}
                     checking={event.checking}
+                    stopped={event.stopped}
                     layout={layout}
                     scenario={scenario}
                     peakAt={base.metrics.peakDensityAt}

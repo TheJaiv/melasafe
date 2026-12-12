@@ -5,6 +5,7 @@ import { HowWeKnow } from './HowWeKnow'
 import { LadderPanel } from './LadderPanel'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
+import { Stopped } from './Stopped'
 
 const centre = (pts: Vec2[]): Vec2 => ({
   x: pts.reduce((a, p) => a + p.x, 0) / pts.length,
@@ -31,6 +32,7 @@ export function EventPlanPanel({
   plan,
   mock,
   checking,
+  stopped,
   layout,
   scenario,
   peakAt,
@@ -42,6 +44,8 @@ export function EventPlanPanel({
   plan: EventPlan
   mock: boolean
   checking: boolean
+  /** Why the safe-limit check stopped, if it did (C16): shown instead of an endless "Working it out…". */
+  stopped?: string | null
   layout: Layout
   scenario: Scenario
   peakAt: Vec2
@@ -90,6 +94,14 @@ export function EventPlanPanel({
                 ) : (
                   <strong>{card.limit}</strong>
                 )}
+              </dd>
+            </>
+          )}
+          {!card.limit && stopped && (
+            <>
+              <dt>Holds safely</dt>
+              <dd>
+                <Stopped what="The check" message={stopped} />
               </dd>
             </>
           )}

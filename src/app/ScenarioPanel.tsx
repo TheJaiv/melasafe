@@ -5,6 +5,7 @@ import { clockValue, DEFAULT_START, isMockMetrics, minutesFromStart, normalizeSc
 import { ScoreCard } from './ScoreCard'
 import { inputKey, type SimState } from './useSimulation'
 import { missingToRun } from './newPlace'
+import { Stopped } from './Stopped'
 
 type NumField = { key: keyof Scenario; label: string; unit?: string }
 
@@ -149,7 +150,7 @@ export function RunPanel({
           <div className="progress-bar" style={{ width: `${Math.max(3, sim.progress * 100)}%` }} />
         </div>
       )}
-      {sim.status === 'error' && <p>The simulation stopped: {sim.message}</p>}
+      {sim.status === 'error' && <Stopped what="The simulation" message={sim.message} />}
       {sim.status === 'done' && <Summary sim={sim} stale={stale} mode={scenario.mode} />}
     </div>
   )
