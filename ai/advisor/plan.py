@@ -10,6 +10,7 @@ from .contracts import LANGUAGES, AdviseRequest, SafetyPlan
 from .event_texts import check_texts
 from .fallback import build_plan
 from .plan_prompt import build_prompt
+from .traffic_texts import check_traffic_texts
 
 # ask(instructions, input, timeout_seconds) -> (text, model label such as "adaption:gemma-4-31b-it")
 Ask = Callable[[str, str, float], Tuple[str, str]]
@@ -54,6 +55,18 @@ def check_request(req) -> AdviseRequest:
         isinstance(plan, dict) and all(isinstance(plan.get(k, []), list) for k in ("parking", "signs", "posts", "timeline"))
     ):
         del req["eventPlan"]  # unusable: answer as if it were not sent
+    traffic = req.get("trafficPlan")
+    if traffic is not None and not (
+        isinstance(traffic, dict)
+        and all(isinstance(traffic.get(k, []), list) for k in ("closedSegments", "oneWay", "noParking", "emergencyRoute", "diversions"))
+        and isinstance((req["layout"].get("roads") or {}).get("segments", []), list)
+    ):
+        del req["trafficPlan"]
+    slots = req.get("slots")
+    if slots is not None and not (
+        isinstance(slots, list) and slots and all(isinstance(s, dict) and isinstance(s.get("fromMin"), (int, float)) for s in slots)
+    ):
+        del req["slots"]
     return req
 
 
@@ -132,6 +145,9 @@ def parse_plan(text: str, req: AdviseRequest, model: str) -> SafetyPlan:
     }
     if req.get("eventPlan"):
         texts, _ = check_texts(data, req, req["language"])
+        plan.update(texts)
+    if req.get("trafficPlan") or req.get("slots"):
+        texts, _ = check_traffic_texts(data, req, req["language"])
         plan.update(texts)
     return plan
 

@@ -2,6 +2,7 @@
 // written on this device when the plan service cannot be reached at all. The server has its own
 // template (model "fallback"); this one (model "local") covers no network or a missing API.
 import { MAX_PER_M2 } from '../sim/crowd'
+import { slotMessage, trafficAdvisory } from './trafficText'
 import {
   DENSITY_AMBER,
   DENSITY_DANGER,
@@ -58,7 +59,19 @@ export function parsePlan(json: unknown): SafetyPlan | null {
     ...(isText(o.residentMessage) ? { residentMessage: o.residentMessage } : {}),
     ...(texts(o.signTexts).length ? { signTexts: texts(o.signTexts) } : {}),
     ...(texts(o.postCards).length ? { postCards: texts(o.postCards) } : {}),
+    // Traffic advisory and slot messages (task C15), shown on the traffic and slots screens.
+    ...(isText(o.trafficAdvisory) ? { trafficAdvisory: o.trafficAdvisory } : {}),
+    ...(slotTexts(o.slotMessages).length ? { slotMessages: slotTexts(o.slotMessages) } : {}),
   }
+}
+
+/** `{ fromMin, text }` rows with both filled in; other rows are dropped. */
+function slotTexts(v: unknown): { fromMin: number; text: string }[] {
+  if (!Array.isArray(v)) return []
+  return v.flatMap((r) => {
+    const row = r as { fromMin?: unknown; text?: unknown } | null
+    return row && isNum(row.fromMin) && isText(row.text) ? [{ fromMin: row.fromMin, text: row.text }] : []
+  })
 }
 
 /** `{ id, text }` rows with both filled in; other rows are dropped. */
@@ -233,6 +246,78 @@ export function eventPlanTexts(
   }
 }
 
+// Hindi wording of the traffic advisory and slot messages (C15). The English ones are lane B's, in trafficText.ts.
+const TRAFFIC_HI = {
+  head: (event: string, t0: string, t1: string) => `यातायात सूचना: ${event}, ${t0} से ${t1} तक।`,
+  marked: (names: string, what: string) => (names ? `${names} (नक्शे पर चिह्नित ${what})` : `नक्शे पर चिह्नित ${what}`),
+  closed: (x: string) => `वाहनों के लिए बंद: ${x}।`,
+  oneWay: (x: string) => `एकतरफ़ा: ${x}।`,
+  diversion: (label: string, x: string) => `${label}: ${x} से जाएँ।`,
+  noParking: (x: string) => `${x} पर पार्किंग न करें।`,
+  remote: (label: string, on: string, n: number) =>
+    `${label} में गाड़ी खड़ी करें${on ? ` (${on} पर)` : ''}, जहाँ मुख्य सड़क इलाके में आती है; वहाँ से कार्यक्रम स्थल तक हर ${n} मिनट में शटल चलेगी।`,
+  ambulance: (x: string) => `एम्बुलेंस का रास्ता हर समय खाली रखें: ${x}।`,
+  foot: 'पैदल आने वाले फ़ुटपाथ पर चलें और स्वयंसेवकों के निर्देश मानें।',
+  slotWhen: (event: string, t0: string, t1: string) => `${event}: कृपया ${t0} से ${t1} के बीच आएँ।`,
+  slotGate: (gate: string) => `${gate} से अंदर आएँ।`,
+  slotLot: (lot: string) => `गाड़ी से आ रहे हैं तो ${lot} में पार्क करें।`,
+  slotWhy: 'अपने समय पर आने से गेट पर किसी को देर तक इंतज़ार नहीं करना पड़ेगा।',
+}
+
+/** Road names for segment ids, each once, in order, joined with "और"; '' if none has a name. */
+function namedHi(layout: Layout, ids: string[]): string {
+  const names = [...new Set(ids.map((id) => layout.roads.segments.find((s) => s.id === id)?.name).filter((x): x is string => !!x))]
+  if (names.length <= 1) return names[0] ?? ''
+  return `${names.slice(0, -1).join(', ')} और ${names[names.length - 1]}`
+}
+
+/** Traffic advisory and slot messages from the request alone (task C15): lane B's English, or Hindi. */
+export function trafficTexts(req: AdviseRequest, language: 'en' | 'hi'): Pick<SafetyPlan, 'trafficAdvisory' | 'slotMessages'> {
+  const { layout, scenario } = req
+  const out: Pick<SafetyPlan, 'trafficAdvisory' | 'slotMessages'> = {}
+  const plan = req.trafficPlan
+  if (plan) {
+    if (language === 'en') out.trafficAdvisory = trafficAdvisory(plan, layout, scenario)
+    else {
+      const t = TRAFFIC_HI
+      const marked = (ids: string[], what: string) => t.marked(namedHi(layout, ids), what)
+      const lines = [t.head(scenario.name, clockAt(scenario.startClock, Math.max(0, scenario.arrivalStartMin - 30)), clockAt(scenario.startClock, scenario.durationMin))]
+      if (plan.closedSegments.length) lines.push(t.closed(marked(plan.closedSegments, 'हिस्से')))
+      for (const w of plan.oneWay.slice(0, 3)) lines.push(t.oneWay(marked([w.segmentId], 'दिशा')))
+      for (const d of plan.diversions) lines.push(t.diversion(d.label, marked(d.via, 'रास्ता')))
+      if (plan.noParking.length) lines.push(t.noParking(marked(plan.noParking, 'हिस्से')))
+      const rp = plan.remoteParking
+      if (rp) {
+        const at = layout.roads.segments.filter((s) => s.from === rp.nodeId || s.to === rp.nodeId).map((s) => s.id)
+        lines.push(t.remote(rp.label, namedHi(layout, at), rp.shuttleEveryMin))
+      }
+      if (plan.emergencyRoute.length) lines.push(t.ambulance(marked(plan.emergencyRoute, 'रास्ता')))
+      lines.push(t.foot)
+      let text = lines.join(' ')
+      if (text.length > 900) text = text.slice(0, 899).replace(/\s+\S*$/, '') + '…'
+      out.trafficAdvisory = text
+    }
+  }
+  if (req.slots?.length) {
+    out.slotMessages = req.slots.map((slot) => {
+      if (language === 'en') return { fromMin: slot.fromMin, text: slotMessage(slot, layout, scenario) }
+      const label = (id: string | undefined, fallback: string) => layout.elements.find((e) => e.id === id)?.label || fallback
+      const t = TRAFFIC_HI
+      const text = [
+        t.slotWhen(scenario.name, clockAt(scenario.startClock, slot.fromMin), clockAt(scenario.startClock, slot.toMin)),
+        t.slotGate(label(slot.gateId, 'गेट')),
+        slot.lotId ? t.slotLot(label(slot.lotId, 'पार्किंग')) : '',
+        t.slotWhy,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, 300)
+      return { fromMin: slot.fromMin, text }
+    })
+  }
+  return out
+}
+
 /** Template plan from the numbers alone, in English or Hindi (other languages get English). */
 export function localPlan(req: AdviseRequest): SafetyPlan {
   const language = req.language === 'hi' ? 'hi' : 'en'
@@ -266,5 +351,6 @@ export function localPlan(req: AdviseRequest): SafetyPlan {
     announcements: [...t.ann],
     model: 'local',
     ...eventPlanTexts(req, language),
+    ...trafficTexts(req, language),
   }
 }

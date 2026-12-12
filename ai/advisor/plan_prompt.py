@@ -169,5 +169,9 @@ def build_prompt(req: AdviseRequest) -> Tuple[str, str]:
         from .event_texts import EXTRA_KEYS, plan_section
 
         parts += ["", "EVENT PLAN (from the simulator)", plan_section(req), "", EXTRA_KEYS]
+    if req.get("trafficPlan") or req.get("slots"):
+        from .traffic_texts import extra_keys, traffic_section
+
+        parts += ["", "TRAFFIC PLAN AND ARRIVAL SLOTS", traffic_section(req), "", extra_keys(req)]
     parts += ["", f"Write the safety plan in {language}."]
     return instructions, "\n".join(parts)

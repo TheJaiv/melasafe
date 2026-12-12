@@ -24,7 +24,7 @@ from advisor.plan import RequestError, check_request, make_plan  # noqa: E402
 
 MODEL = os.environ.get("ADVISOR_MODEL", "gemma-4-31b-it")
 TIMEOUT_S = 20
-TIMEOUT_WITH_EVENT_PLAN_S = 35  # the four event plan texts make the answer about twice as long
+TIMEOUT_WITH_EVENT_PLAN_S = 35  # the event plan (C11) or traffic texts (C15) make the answer about twice as long
 MAX_BODY_BYTES = 2_000_000
 MAX_OUTPUT_TOKENS = 1500
 
@@ -76,7 +76,7 @@ class handler(BaseHTTPRequestHandler):
         if not LIMITER.allow(client_ip(self.headers, self.client_address[0] if self.client_address else "")):
             return self._template(req, "template (limit reached)")
 
-        if req.get("eventPlan"):
+        if req.get("eventPlan") or req.get("trafficPlan") or req.get("slots"):
             plan, note = make_plan(req, lambda i, t, s: ask_adaption(i, t, s, 3 * MAX_OUTPUT_TOKENS), TIMEOUT_WITH_EVENT_PLAN_S)
         else:
             plan, note = make_plan(req, ask_adaption, TIMEOUT_S)

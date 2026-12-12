@@ -100,6 +100,9 @@ class AdviseRequest(TypedDict):
     after: NotRequired[Metrics]
     fix: NotRequired[Fix]
     language: Language
+    eventPlan: NotRequired[dict]  # EventPlan (task C11)
+    trafficPlan: NotRequired[dict]  # TrafficPlan (task C15)
+    slots: NotRequired[List[dict]]  # ArrivalSlot[] (task C15)
 
 
 class VolunteerSpot(TypedDict):
@@ -114,6 +117,8 @@ class SafetyPlan(TypedDict):
     volunteerSpots: List[VolunteerSpot]
     announcements: List[str]
     model: str
+    trafficAdvisory: NotRequired[str]  # task C15
+    slotMessages: NotRequired[List[dict]]  # [{fromMin, text}], task C15
 
 
 def num(v) -> str:

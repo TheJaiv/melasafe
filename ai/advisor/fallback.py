@@ -135,4 +135,8 @@ def build_plan(req: AdviseRequest) -> SafetyPlan:
         from .event_texts import template_texts
 
         plan.update(template_texts(req, language))
+    if req.get("trafficPlan") or req.get("slots"):
+        from .traffic_texts import template_traffic_texts
+
+        plan.update(template_traffic_texts(req, language))
     return plan

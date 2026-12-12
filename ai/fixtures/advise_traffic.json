@@ -1,0 +1,430 @@
+{
+ "_note": "Made-up venue for the C15 tests: named roads plus two unnamed lanes, a traffic plan and four arrival slots.",
+ "layout": {
+  "name": "Lakeside temple (made-up)",
+  "walkArea": {
+   "min": {
+    "x": -150,
+    "y": -150
+   },
+   "max": {
+    "x": 150,
+    "y": 150
+   }
+  },
+  "elements": [
+   {
+    "id": "gate-main",
+    "kind": "gate",
+    "points": [
+     {
+      "x": -20,
+      "y": 40
+     },
+     {
+      "x": -12,
+      "y": 40
+     }
+    ],
+    "width": 8,
+    "role": "entry",
+    "label": "Main gate"
+   },
+   {
+    "id": "gate-exit",
+    "kind": "gate",
+    "points": [
+     {
+      "x": 20,
+      "y": 40
+     },
+     {
+      "x": 26,
+      "y": 40
+     }
+    ],
+    "width": 6,
+    "role": "exit",
+    "label": "Exit gate"
+   },
+   {
+    "id": "target-temple",
+    "kind": "target",
+    "points": [
+     {
+      "x": -10,
+      "y": 60
+     },
+     {
+      "x": 10,
+      "y": 60
+     },
+     {
+      "x": 10,
+      "y": 80
+     },
+     {
+      "x": -10,
+      "y": 80
+     }
+    ],
+    "label": "Temple"
+   },
+   {
+    "id": "lot-1",
+    "kind": "parking",
+    "points": [
+     {
+      "x": -140,
+      "y": -40
+     },
+     {
+      "x": -100,
+      "y": -40
+     },
+     {
+      "x": -100,
+      "y": -10
+     },
+     {
+      "x": -140,
+      "y": -10
+     }
+    ],
+    "capacity": 150,
+    "label": "Mela ground parking"
+   },
+   {
+    "id": "lot-2",
+    "kind": "parking",
+    "points": [
+     {
+      "x": 60,
+      "y": -90
+     },
+     {
+      "x": 100,
+      "y": -90
+     },
+     {
+      "x": 100,
+      "y": -70
+     },
+     {
+      "x": 60,
+      "y": -70
+     }
+    ],
+    "capacity": 60,
+    "label": "School parking"
+   },
+   {
+    "id": "dropoff-1",
+    "kind": "dropoff",
+    "points": [
+     {
+      "x": -100,
+      "y": 0
+     }
+    ],
+    "roadId": "s2",
+    "label": "Drop-off"
+   }
+  ],
+  "roads": {
+   "nodes": [
+    {
+     "id": "n1",
+     "p": {
+      "x": -600,
+      "y": 0
+     },
+     "edge": true
+    },
+    {
+     "id": "n2",
+     "p": {
+      "x": -300,
+      "y": 0
+     }
+    },
+    {
+     "id": "n3",
+     "p": {
+      "x": -100,
+      "y": 0
+     }
+    },
+    {
+     "id": "n4",
+     "p": {
+      "x": 0,
+      "y": 80
+     }
+    },
+    {
+     "id": "n5",
+     "p": {
+      "x": 80,
+      "y": 120
+     }
+    },
+    {
+     "id": "n6",
+     "p": {
+      "x": 0,
+      "y": -60
+     }
+    },
+    {
+     "id": "n7",
+     "p": {
+      "x": 120,
+      "y": -60
+     }
+    }
+   ],
+   "segments": [
+    {
+     "id": "s1",
+     "from": "n1",
+     "to": "n2",
+     "points": [
+      {
+       "x": -600,
+       "y": 0
+      },
+      {
+       "x": -300,
+       "y": 0
+      }
+     ],
+     "lanes": 2,
+     "oneway": false,
+     "kind": "primary",
+     "name": "Ajmer Road"
+    },
+    {
+     "id": "s2",
+     "from": "n2",
+     "to": "n3",
+     "points": [
+      {
+       "x": -300,
+       "y": 0
+      },
+      {
+       "x": -100,
+       "y": 0
+      }
+     ],
+     "lanes": 2,
+     "oneway": false,
+     "kind": "primary",
+     "name": "Ajmer Road"
+    },
+    {
+     "id": "s3",
+     "from": "n3",
+     "to": "n4",
+     "points": [
+      {
+       "x": -100,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": 80
+      }
+     ],
+     "lanes": 2,
+     "oneway": false,
+     "kind": "tertiary",
+     "name": "Brahma Temple Road"
+    },
+    {
+     "id": "s4",
+     "from": "n4",
+     "to": "n5",
+     "points": [
+      {
+       "x": 0,
+       "y": 80
+      },
+      {
+       "x": 80,
+       "y": 120
+      }
+     ],
+     "lanes": 1,
+     "oneway": false,
+     "kind": "residential",
+     "name": "Badi Basti"
+    },
+    {
+     "id": "s5",
+     "from": "n5",
+     "to": "n7",
+     "points": [
+      {
+       "x": 80,
+       "y": 120
+      },
+      {
+       "x": 120,
+       "y": -60
+      }
+     ],
+     "lanes": 1,
+     "oneway": false,
+     "kind": "service"
+    },
+    {
+     "id": "s6",
+     "from": "n3",
+     "to": "n6",
+     "points": [
+      {
+       "x": -100,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": -60
+      }
+     ],
+     "lanes": 2,
+     "oneway": false,
+     "kind": "secondary",
+     "name": "Gau Ghat Marg"
+    },
+    {
+     "id": "s7",
+     "from": "n6",
+     "to": "n7",
+     "points": [
+      {
+       "x": 0,
+       "y": -60
+      },
+      {
+       "x": 120,
+       "y": -60
+      }
+     ],
+     "lanes": 1,
+     "oneway": false,
+     "kind": "residential"
+    }
+   ]
+  }
+ },
+ "scenario": {
+  "name": "Kartik Purnima",
+  "mode": "rush",
+  "walkers": 3000,
+  "cars": 200,
+  "twoWheelers": 300,
+  "peoplePerCar": 4,
+  "arrivalStartMin": 30,
+  "arrivalEndMin": 150,
+  "durationMin": 240,
+  "seed": 1,
+  "dropoffShare": 0.6,
+  "startClock": "05:00"
+ },
+ "before": {
+  "peakDensity": 5.6,
+  "peakDensityAt": {
+   "x": -16,
+   "y": 42
+  },
+  "peakDensityAtSec": 3600,
+  "minutesAboveDanger": 22,
+  "maxJamLengthM": 640,
+  "avgCarDelayMin": 14.5,
+  "timeToClearMin": 180
+ },
+ "language": "en",
+ "trafficPlan": {
+  "closedSegments": [
+   "s3",
+   "s5"
+  ],
+  "oneWay": [
+   {
+    "segmentId": "s4",
+    "fromNodeId": "n4"
+   }
+  ],
+  "noParking": [
+   "s2"
+  ],
+  "emergencyRoute": [
+   "s1",
+   "s2",
+   "s6"
+  ],
+  "diversions": [
+   {
+    "label": "Traffic from Ajmer to the ghats",
+    "via": [
+     "s1",
+     "s2",
+     "s6",
+     "s7"
+    ]
+   }
+  ],
+  "remoteParking": {
+   "nodeId": "n1",
+   "label": "Remote parking",
+   "shuttleStop": {
+    "x": -100,
+    "y": 0
+   },
+   "shuttleEveryMin": 10
+  },
+  "before": {
+   "maxJamLengthM": 640,
+   "avgCarDelayMin": 14.5,
+   "throughDelayMin": 9.2,
+   "ambulanceMin": 12
+  },
+  "after": {
+   "maxJamLengthM": 180,
+   "avgCarDelayMin": 6.1,
+   "throughDelayMin": 4.4,
+   "ambulanceMin": 4
+  }
+ },
+ "slots": [
+  {
+   "fromMin": 30,
+   "toMin": 60,
+   "gateId": "gate-main",
+   "lotId": "lot-1",
+   "people": 1100
+  },
+  {
+   "fromMin": 60,
+   "toMin": 90,
+   "gateId": "gate-main",
+   "lotId": "lot-2",
+   "people": 1100
+  },
+  {
+   "fromMin": 90,
+   "toMin": 120,
+   "gateId": "gate-main",
+   "lotId": "lot-1",
+   "people": 1100
+  },
+  {
+   "fromMin": 120,
+   "toMin": 150,
+   "gateId": "gate-main",
+   "people": 1100
+  }
+ ]
+}
