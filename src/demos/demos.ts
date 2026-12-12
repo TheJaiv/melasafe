@@ -104,7 +104,7 @@ export const DEMOS: Demo[] = [
       `through each, a stadium that takes 35,000, and ${chinnaswamyBacktest.crowd.toLocaleString('en-IN')} people arriving from 14:00 to 17:00 (all assumptions). Over 3 runs the model puts crush density at ` +
       `${chinnaswamyBacktest.setups.slowChecks.gates.length} of the ${chinnaswamyBacktest.mappedGates} gates, too many for a gate match to mean anything. It packs Link Road (4 died) from side to side, ` +
       'but not Queen\'s Road (7 died), which we assume is more than twice as wide. A big run: it takes one to three minutes on your device, and the plan ' +
-      "screen's extra checks are skipped at this size. Results and limits on /validation.",
+      "screen's extra checks are skipped at this size. Results and limits are on /validation, with runs at the 2 to 3 lakh people who came.",
     kind: 'real',
     scenario: chinnaswamyDay,
     load: async () => (await import('./chinnaswamy.layout.json')).default as unknown as Layout,

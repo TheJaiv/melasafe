@@ -3,7 +3,7 @@
 - Lane: B (Shrey's or Aditya's session), Sunday, done by 12:00. From the fifth review (DECISIONS 00:50).
 - Depends on: nothing
 - Files: src/app/annexureText.ts, src/app/Annexure.tsx, src/app/PrintPack.tsx, src/app/simple/ (the /check answer and steps), src/app/printMap.ts, src/app/editor or playback components, src/status/StatusPage.tsx, src/app/Shell.tsx, docs/deck.md (slide 6), tests
-- Owner: Jaiv (lane C agent, MacBook)
+- Owner: free again: items 1 to 4 done by Jaiv (lane C agent); items 5 to 10 for Shrey's or Aditya's session (DECISIONS 00:50)
 - Started: Sun 00:43
 
 ## Goal
@@ -30,5 +30,9 @@ The reviewer: "The quick check prints approvals it has not earned." Trust is the
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+- **Sun 00:46, items 1 to 4 done (lane C agent).** `PrintPack` has a `quick` prop, the quick check's headline: /check sets it for a place of one's own, never for the example. With it the annexure recommends nothing, empty lists say "Not worked out in the quick check.", the one-page plan uses the screen's headline, and the police letter leaves the recommendation out. "No tested change" prints only when a change was tested; otherwise "No change was tested. Approve up to ...". /check says under the safe number what it assumes. Crush squares on /check are red, walked ones paler. docs/deck.md slide 6 and the video script are changed; **the .pptx still has the old line on slide 6.**
+- **Next: item 5.** Lane C is doing B40 (the crowd on the /check answer) at the same time and needs the pale, thin free-flowing roads of item 5: B40 will do that one part in `src/app/PlaybackLayer.tsx`, so leave it. The rest of item 5 (zoom to the venue, the timeline under the map on a phone, clock time) and items 6 to 10 are open. B40 changes `src/app/simple/Answer.tsx`: pull before editing it.
+- One loophole left on purpose: "Open in Full planner" carries the quick drawing over, and there the annexure can approve again, because the Full planner asks for walls and parking.
 
 ## Result

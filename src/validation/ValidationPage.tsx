@@ -5,8 +5,8 @@ import { chinnaswamyBacktest as cb } from '../shared/backtestChinnaswamy'
 import { scale, validationCharts, type Chart, type ValidationData } from './chart'
 import './validation.css'
 
-/** Chinnaswamy at the reported crowd with three gates open. */
-const big = (people: number) => cb.reportedCrowd.find((r) => r.people === people && r.setup === 'threeOpen')!
+/** Chinnaswamy at the reported crowd. */
+const big = (people: number, setup: 'threeOpen' | 'slowChecks' = 'threeOpen') => cb.reportedCrowd.find((r) => r.people === people && r.setup === setup)!
 const lakh = (people: number) => String(people / 100_000)
 
 const W = 560
@@ -127,14 +127,6 @@ export function ValidationPage() {
             spread.
           </li>
           <li>
-            <strong>At the reported crowd, 2 to 3 lakh:</strong> the stadium is full between {big(300000).fullAt} and {big(200000).fullAt} with only
-            Gates 2, 7 and 18 open, and {lakh(big(200000).outside)} to {lakh(big(300000).outside)} lakh people are left on the streets. Some 10 m stretch
-            of Link Road is blocked for {big(200000).link.blockedMin[0]} to {big(300000).link.blockedMin[1]} minutes and of Queen&apos;s Road for{' '}
-            {big(200000).queens.blockedMin[0]} to {big(300000).queens.blockedMin[1]}, and at the worst moment both are blocked from end to end between their gates
-            ({cb.roadM.link} m and {cb.roadM.queens} m). With ticket checks at every gate instead, only one 10 m stretch of Link Road ever is. Every gate reaches crush density in all of these runs, so they show what such a crowd does to streets this size;
-            they do not test the model.
-          </li>
-          <li>
             <strong>What changed:</strong> our first run sent everyone to the nearest gate and had 30% coming from the Vidhana Soudha side. It
             flagged {cb.before.flagged.length} gates and missed 6 and 18. We changed the inputs because most people came by the two metro
             stations (the team&apos;s local knowledge) and crowds do move between gates. Gate 6 is now flagged only because nearly every gate is.
@@ -146,6 +138,39 @@ export function ValidationPage() {
             alt="The same map with every gate open at full speed: smaller, lighter black areas, darkest at Gates 7 to 9 and Gate 21."
           />
         </figure>
+        <h3>At the crowd that came: 2 and 3 lakh people</h3>
+        <p>
+          Reports put 2 to 3 lakh people around the stadium. We ran both, with the stadium taking 35,000 and shutting its gates when full.
+          Each setup is 3 runs.
+        </p>
+        <figure className="backtest-map">
+          <img
+            loading="lazy"
+            src="/backtests/chinnaswamy-three-open-3-lakh.svg"
+            alt="The same map with 3 lakh people and only Gates 2, 7 and 18 open: Queen's Road and Link Road are black from end to end between their gates, and so are the roads at their north and south ends."
+          />
+        </figure>
+        <ul>
+          <li>
+            <strong>Only Gates 2, 7 and 18 open:</strong> the stadium is full by {big(300000).fullAt} to {big(200000).fullAt}, with{' '}
+            {lakh(big(200000).outside)} to {lakh(big(300000).outside)} lakh people still outside. At the worst moment Link Road is blocked from end to end
+            between its gates ({cb.roadM.link} m), and so is Queen&apos;s Road ({cb.roadM.queens} m). Some 10 m stretch of Link Road is blocked for{' '}
+            {big(200000).link.blockedMin[0]} to {big(300000).link.blockedMin[1]} minutes, and of Queen&apos;s Road for {big(200000).queens.blockedMin[0]} to{' '}
+            {big(300000).queens.blockedMin[1]}.
+          </li>
+          <li>
+            <strong>Ticket checks at every gate:</strong> the stadium is full by {big(300000, 'slowChecks').fullAt} to {big(200000, 'slowChecks').fullAt}.
+            Queen&apos;s Road is blocked from end to end at the worst. On Link Road only one {big(300000, 'slowChecks').link.longestM} m stretch ever is, for{' '}
+            {big(200000, 'slowChecks').link.blockedMin[0]} to {big(300000, 'slowChecks').link.blockedMin[1]} minutes, and it keeps most people out of the rest
+            of that road.
+          </li>
+          <li>
+            <strong>This is not a test of the model.</strong> With that many people outside a full stadium every gate reaches crush density, so it does not
+            pick out the gates where people died. It shows what such a crowd does to streets this size. The shares by which people arrive are
+            the team&apos;s local knowledge, which three gates opened is our choice, the model&apos;s density stops at 8 people/m², and nobody in it gives
+            up and leaves.
+          </li>
+        </ul>
         <p className="muted small">
           Limits: in the model people head for the nearest gate by walking distance and move to a less crowded one if that is quicker. On the
           day people also broke gates open (Gates 1, 2 and 21, in a government report) and were turned away. We took the arrival peak from the

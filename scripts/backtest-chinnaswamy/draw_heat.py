@@ -58,14 +58,20 @@ out.append('<text x="%.0f" y="%.0f" font-size="13" fill="#777" text-anchor="midd
 # Heat.
 cell = heat["cell"]
 mn = heat["min"]
+strips = []  # squares side by side with the same shade are drawn as one strip: a packed street is thousands of squares
 for i, m in heat["squares"]:
     r, c = divmod(i, heat["w"])
     x, y = mn["x"] + c * cell, mn["y"] + r * cell
     if not (X0 <= x < X1 and Y0 <= y < Y1):
         continue
-    a = min(1.0, 0.2 + 0.8 * m / 60)
-    X, Y = px(x, y + cell)
-    out.append(f'<rect x="{X:.1f}" y="{Y:.1f}" width="{cell * S:.1f}" height="{cell * S:.1f}" fill="#111" fill-opacity="{a:.2f}"/>')
+    a = round(min(1.0, 0.2 + 0.8 * m / 60), 2)
+    if strips and strips[-1][:2] == [r, a] and strips[-1][3] == c - 1:
+        strips[-1][3] = c
+    else:
+        strips.append([r, a, c, c])
+for r, a, c0, c1 in strips:
+    X, Y = px(mn["x"] + c0 * cell, mn["y"] + (r + 1) * cell)
+    out.append(f'<rect x="{X:.1f}" y="{Y:.1f}" width="{(c1 - c0 + 1) * cell * S:.1f}" height="{cell * S:.1f}" fill="#111" fill-opacity="{a:.2f}"/>')
 # Gates and reported deaths: labels sit inside the grounds, clear of the queues on the roads.
 DEATHS = {"G1": 1, "G6": 2, "G7": 4}
 for e in layout["elements"]:
