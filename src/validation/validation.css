@@ -20,3 +20,5 @@
 .key-ref-square::before { background: #999; }
 .key-guide::before { border-top: 2px dashed #888; height: 0; width: 16px; vertical-align: 3px; }
 .validation-refs { padding-left: 18px; display: grid; gap: 6px; }
+.backtest-map { margin: 14px 0; }
+.backtest-map img { width: 100%; max-width: 700px; height: auto; display: block; border: 1px solid #e6e6e0; }

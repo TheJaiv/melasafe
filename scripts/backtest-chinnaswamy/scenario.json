@@ -1,0 +1,253 @@
+{
+  "coordinates": {
+    "origin_lat": 12.9788,
+    "origin_lon": 77.5996,
+    "units": "metres",
+    "x": "east",
+    "y": "north"
+  },
+  "gates": [
+    {
+      "id": "G1",
+      "road": "Queen's Road",
+      "x_m": -39.3,
+      "y_m": -194.8,
+      "death_group": "1",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G2",
+      "road": "Queen's Road",
+      "x_m": -50.3,
+      "y_m": -170.3,
+      "death_group": "2",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G3",
+      "road": "Queen's Road",
+      "x_m": -58.8,
+      "y_m": -151.4,
+      "death_group": "3",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G4",
+      "road": "Queen's Road",
+      "x_m": -67.8,
+      "y_m": -131.4,
+      "death_group": "4",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G5",
+      "road": "Queen's Road",
+      "x_m": -75.7,
+      "y_m": -113.5,
+      "death_group": "5",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G6",
+      "road": "Queen's Road",
+      "x_m": -81.2,
+      "y_m": -101.3,
+      "death_group": "6",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G7",
+      "road": "Queen's Road",
+      "x_m": -101.8,
+      "y_m": -55.7,
+      "death_group": "7",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G8",
+      "road": "Queen's Road",
+      "x_m": -108.7,
+      "y_m": -40.1,
+      "death_group": "8",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G9",
+      "road": "Queen's Road",
+      "x_m": -115.2,
+      "y_m": -25.6,
+      "death_group": "9",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G17",
+      "road": "Link Road",
+      "x_m": 128.3,
+      "y_m": 77.9,
+      "death_group": "17-21",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G18",
+      "road": "Link Road",
+      "x_m": 112.7,
+      "y_m": 12.2,
+      "death_group": "17-21",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G19",
+      "road": "Link Road",
+      "x_m": 98.0,
+      "y_m": -50.1,
+      "death_group": "17-21",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G20",
+      "road": "Link Road",
+      "x_m": 93.2,
+      "y_m": -70.1,
+      "death_group": "17-21",
+      "width_m_ASSUMED": 3.0
+    },
+    {
+      "id": "G21",
+      "road": "Link Road",
+      "x_m": 79.7,
+      "y_m": -139.1,
+      "death_group": "17-21",
+      "width_m_ASSUMED": 3.0
+    }
+  ],
+  "arrivals": [
+    {
+      "name": "Cubbon Park metro",
+      "x_m": -227.8,
+      "y_m": 244.9,
+      "share_percent_ASSUMED": 35
+    },
+    {
+      "name": "Vidhana Soudha side (via Cubbon Park)",
+      "x_m": -303.7,
+      "y_m": 22.3,
+      "share_percent_ASSUMED": 30
+    },
+    {
+      "name": "MG Road metro side",
+      "x_m": 282.0,
+      "y_m": -267.2,
+      "share_percent_ASSUMED": 20
+    },
+    {
+      "name": "Queen's Circle / south",
+      "x_m": -65.1,
+      "y_m": -256.0,
+      "share_percent_ASSUMED": 10
+    },
+    {
+      "name": "Cubbon Road east",
+      "x_m": 292.9,
+      "y_m": 55.7,
+      "share_percent_ASSUMED": 5
+    }
+  ],
+  "reported": {
+    "deaths_by_gate": {
+      "G1": 1,
+      "G6": 2,
+      "G7": 4,
+      "G17-G21 combined": 4
+    },
+    "crush_reported_at_gates": [
+      "2",
+      "2A",
+      "6",
+      "7",
+      "15",
+      "17",
+      "18",
+      "21"
+    ],
+    "entry_gates_total": 21,
+    "gates_opened": "reports say only three; which three was not found",
+    "security_personnel_at_gates": 79,
+    "stadium_capacity": "32,000 to 35,000",
+    "crowd_around_stadium": "about 2 to 3 lakh",
+    "crowd_within_1km_police_figure": 50000
+  },
+  "road_width_m_ASSUMED": {
+    "Queen's Road": 18,
+    "Link Road": 8,
+    "Cubbon Road": 20,
+    "Mahatma Gandhi Road": 22
+  },
+  "walking_speed_mps": {
+    "mean": 1.34,
+    "sd": 0.26
+  },
+  "density_thresholds_per_m2": {
+    "caution": 4,
+    "danger": 5
+  },
+  "baseline_ASSUMED": {
+    "start": "14:00",
+    "end": "17:30",
+    "agents_reaching_gate_frontage": 40000,
+    "arrival_curve": "rises from 14:00, peaks 15:00-16:00, then falls",
+    "gates_open": [
+      "G2",
+      "G7",
+      "G18"
+    ],
+    "gate_schedule": "open 15:00, closed 15:05, reopened 15:30",
+    "gate_throughput_persons_per_m_per_s": 1.0
+  },
+  "experiments": [
+    {
+      "name": "gate_width",
+      "values_m": [
+        2,
+        3,
+        4,
+        6
+      ]
+    },
+    {
+      "name": "gates_open",
+      "values": [
+        "3 gates",
+        "all except G21"
+      ]
+    },
+    {
+      "name": "open_time",
+      "values": [
+        "13:00",
+        "15:00"
+      ]
+    },
+    {
+      "name": "crowd_size",
+      "values": [
+        20000,
+        40000,
+        60000
+      ]
+    },
+    {
+      "name": "queue_lanes_with_holding_areas",
+      "values": [
+        false,
+        true
+      ]
+    },
+    {
+      "name": "announce_full_and_divert",
+      "values": [
+        false,
+        true
+      ]
+    }
+  ]
+}

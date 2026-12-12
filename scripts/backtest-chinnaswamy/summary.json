@@ -1,0 +1,512 @@
+{
+ "all-open": [
+  {
+   "gate": "G1",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    43.5,
+    74
+   ],
+   "from": "15:20",
+   "reportedDeaths": 1,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G2",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G3",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G4",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G5",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G6",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 2,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G7",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 4,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G8",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G9",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    40.5,
+    59
+   ],
+   "from": "15:17",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G17",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G18",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G19",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G20",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G21",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  }
+ ],
+ "slow-checks": [
+  {
+   "gate": "G1",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    200.5,
+    202
+   ],
+   "from": "14:09",
+   "reportedDeaths": 1,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G2",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    109,
+    123
+   ],
+   "from": "15:28",
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G3",
+   "crushRuns": 2,
+   "runs": 3,
+   "minutes": [
+    0,
+    94.5
+   ],
+   "from": "15:44",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G4",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G5",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G6",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 2,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G7",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    21.5,
+    111.5
+   ],
+   "from": "15:33",
+   "reportedDeaths": 4,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G8",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    121.5,
+    131
+   ],
+   "from": "15:20",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G9",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    191,
+    203.5
+   ],
+   "from": "14:07",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G17",
+   "crushRuns": 2,
+   "runs": 3,
+   "minutes": [
+    0,
+    44
+   ],
+   "from": "15:18",
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G18",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G19",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G20",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G21",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    133.5,
+    134
+   ],
+   "from": "15:17",
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  }
+ ],
+ "three-open": [
+  {
+   "gate": "G1",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    60.5,
+    124
+   ],
+   "from": "15:23",
+   "reportedDeaths": 1,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G2",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    80,
+    133
+   ],
+   "from": "15:18",
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G3",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    36.5,
+    107.5
+   ],
+   "from": "15:29",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G4",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G5",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G6",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 2,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G7",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    41,
+    70
+   ],
+   "from": "15:17",
+   "reportedDeaths": 4,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G8",
+   "crushRuns": 3,
+   "runs": 3,
+   "minutes": [
+    29.5,
+    64
+   ],
+   "from": "15:20",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G9",
+   "crushRuns": 1,
+   "runs": 3,
+   "minutes": [
+    0,
+    25.5
+   ],
+   "from": "15:40",
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G17",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G18",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": true
+  },
+  {
+   "gate": "G19",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": null,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G20",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": false
+  },
+  {
+   "gate": "G21",
+   "crushRuns": 0,
+   "runs": 3,
+   "minutes": [
+    0,
+    0
+   ],
+   "from": null,
+   "reportedDeaths": 0,
+   "reportedCrush": true
+  }
+ ]
+}
