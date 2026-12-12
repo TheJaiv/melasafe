@@ -6,8 +6,9 @@ import { expectedPeople, scaleScenario } from '../../sim/safeLimit'
 
 const count = (v: number) => v.toLocaleString('en-IN')
 
-/** `limit`: the safe number for this layout and arrival time, or null while it is not known. */
-export function ownIdeas(layout: Layout, scenario: Scenario, limit: number | null): FixResult[] {
+/** `limit`: the safe number for this layout and arrival time, or null while it is not known. `theirQueue`: the queue rate
+ * was typed by the person; the example's is our assumption, and nobody should be told to change that. */
+export function ownIdeas(layout: Layout, scenario: Scenario, limit: number | null, theirQueue = true): FixResult[] {
   const idea = (kind: FixKind, targetId: string, description: string, changed: Layout, event?: Scenario): FixResult => ({
     fix: { kind, targetId, params: {}, description },
     layout: changed,
@@ -19,7 +20,7 @@ export function ownIdeas(layout: Layout, scenario: Scenario, limit: number | nul
   const ideas: FixResult[] = []
 
   const target = layout.elements.find((e) => e.kind === 'target' && e.throughputPerMin)
-  if (target?.throughputPerMin) {
+  if (theirQueue && target?.throughputPerMin) {
     const now = target.throughputPerMin
     const need = Math.ceil(peakPerMin(scenario) / 10) * 10
     if (need > now) {

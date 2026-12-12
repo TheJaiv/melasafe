@@ -18,6 +18,10 @@ describe('ideas for a quick check that is not safe', () => {
     expect(faster.scenario).toBeUndefined()
   })
 
+  it('does not ask to raise a queue rate the person did not give (the example states our assumption)', () => {
+    expect(ownIdeas(withQueue(drawn, 40), scenario, null, false)).toEqual([])
+  })
+
   it('offers a cap at the safe number, rounded down, once it is known', () => {
     const [cap] = ownIdeas(drawn, scenario, 2049)
     expect(expectedPeople(cap.scenario!)).toBe(2000)

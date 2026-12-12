@@ -152,10 +152,12 @@ export function expertWouldReplace(saved: Layout | null, next: Layout): boolean 
 }
 
 /** The answer as a WhatsApp message: the verdict, the limit, what to do, and what was not counted. */
-export function answerMessage(place: string, head: string, card: VerdictCard, actions: string[], skipped: string[]): string {
+export function answerMessage(place: string, head: string, card: VerdictCard, actions: string[], skipped: string[], changes: string[] = []): string {
   return [
     `Crowd check for ${place}`,
     `${head}, ${card.crowd}.`,
+    // A forwarded message must not lose the condition the verdict rests on.
+    ...(changes.length ? [`Only if you do this: ${changes.join('; ')}.`] : []),
     ...(card.limit && card.limit !== 'checking' ? [`Holds safely: ${card.limit}.`] : []),
     ...(card.risk ? [`${card.risk.label}: ${card.risk.text}.`] : []),
     ...(actions.length ? ['', 'What to do:', ...actions.map((a, i) => `${i + 1}. ${a}`)] : []),

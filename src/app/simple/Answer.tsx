@@ -163,6 +163,7 @@ export function Answer({
               before={result.metrics}
               limit={event.checking ? null : (plan.safeLimitRange?.low ?? plan.safeLimit)}
               busy={event.checking}
+              example={example}
               onUse={onUse}
             />
 
@@ -197,7 +198,7 @@ export function Answer({
                 <h2>Share the answer</h2>
                 <a
                   className="btn btn-main simple-big"
-                  href={whatsappUrl(answerMessage(layout.name, head, card, actions, skipped))}
+                  href={whatsappUrl(answerMessage(layout.name, head, card, actions, skipped, changes))}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

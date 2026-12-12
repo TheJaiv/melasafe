@@ -166,6 +166,15 @@ describe('taking a change from Make it safer', () => {
   })
 })
 
+describe('the WhatsApp message', () => {
+  it('keeps the condition the verdict rests on beside it', () => {
+    const card = { crowd: 'for 2,000 people', limit: null, risk: null, parking: null, cause: null }
+    const text = answerMessage('Ramlila', 'Tight', card as never, [], [], ['Cap it'])
+    expect(text).toContain('Tight, for 2,000 people.\nOnly if you do this: Cap it.')
+    expect(answerMessage('Ramlila', 'Tight', card as never, [], [])).not.toContain('Only if')
+  })
+})
+
 describe('the printed note', () => {
   it('says the plan holds only with the changes taken', () => {
     expect(printNote([], ['Cap it'])).toBe('Only if you do this: Cap it.')

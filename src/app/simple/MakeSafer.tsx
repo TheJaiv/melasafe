@@ -20,6 +20,7 @@ export function MakeSafer({
   before,
   limit,
   busy,
+  example,
   onUse,
 }: {
   layout: Layout
@@ -27,6 +28,7 @@ export function MakeSafer({
   before: Metrics
   limit: number | null
   busy: boolean
+  example: boolean
   onUse: (f: FixResult) => void
 }) {
   const fixit = useFixIt()
@@ -37,7 +39,7 @@ export function MakeSafer({
 
   const onFoot = scenario.cars + scenario.twoWheelers === 0
   // Ideas first, so their place in the list does not move when the search finishes.
-  const ideas = ownIdeas(layout, scenario, limit)
+  const ideas = ownIdeas(layout, scenario, limit, !example)
   const found = search.status === 'done' ? search.fixes : []
   const options = [...ideas, ...found]
   return (
@@ -89,7 +91,7 @@ export function MakeSafer({
       )}
       {busy && <p className="muted small">More options open once the check of how many it holds is done.</p>}
       {search.status === 'idle' && (
-        <button type="button" className="btn simple-big" disabled={busy} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
+        <button type="button" className="btn btn-main simple-big" disabled={busy} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
           Search for more fixes
         </button>
       )}
