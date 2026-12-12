@@ -47,6 +47,29 @@ export function EventPlanLayer({ plan, layout, risk }: { plan: EventPlan; layout
     for (const b of plan.barricades) if (b.points.length) markers.push(pin(centre(b.points), 'pin-barricade', b.id, `${b.id}: ${b.reason}`))
     for (const v of plan.posts) markers.push(pin(v.p, 'pin-post', `${v.id}<small>×${v.people}</small>`, `${v.id}: ${v.duty}`))
 
+    // Where pins pile up (often at the crush spot), keep the more important one and hide the rest until the map is
+    // zoomed in far enough to separate them. Order: the crush label, volunteers, barricades, parking, banners.
+    const rank = ['pin-post', 'pin-barricade', 'pin-parking', 'pin-sign']
+    const order = [...markers].sort(
+      (m, n) => rank.findIndex((c) => m.getElement().classList.contains(c)) - rank.findIndex((c) => n.getElement().classList.contains(c)),
+    )
+    const declutter = () => {
+      const kept: DOMRect[] = []
+      const risk = map.getContainer().querySelector('.risk-pin')
+      // The ring and its "Crush risk" label (drawn outside the ring's box) both stay on top.
+      if (risk) kept.push(risk.getBoundingClientRect(), ...[...risk.children].map((c) => c.getBoundingClientRect()))
+      for (const m of order) {
+        const el = m.getElement()
+        el.classList.remove('pin-hidden')
+        const r = el.getBoundingClientRect()
+        const hit = kept.some((k) => r.left < k.right - 2 && r.right > k.left + 2 && r.top < k.bottom - 2 && r.bottom > k.top + 2)
+        if (hit) el.classList.add('pin-hidden')
+        else kept.push(r)
+      }
+    }
+    const frame = requestAnimationFrame(declutter)
+    map.on('idle', declutter)
+
     // Barricades as thick dashed lines.
     const data = {
       type: 'FeatureCollection',
@@ -67,6 +90,8 @@ export function EventPlanLayer({ plan, layout, risk }: { plan: EventPlan; layout
       })
     }
     return () => {
+      cancelAnimationFrame(frame)
+      map.off('idle', declutter)
       markers.forEach((m) => m.remove())
       ;(map.getSource(BARRICADE_SRC) as unknown as SetData | undefined)?.setData({ type: 'FeatureCollection', features: [] })
     }

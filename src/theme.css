@@ -1,0 +1,181 @@
+/* MelaSafe look (ui-polish branch). Style: framed sheet. The side panel sits on one tinted frame, the map is a white
+   sheet inset from the window edge, and there is one accent colour (deep teal) for the main action, the current step
+   and links. The density bands and traffic colours stay the only loud colours. Loaded last, so it wins at equal weight. */
+
+:root {
+  --ground: #f3f6f6;
+  --surface: #ffffff;
+  --raised: #eef2f2;
+  --active: #e3e9e9;
+  --border: #dfe5e5;
+  --rule: #e9eeee;
+  --control: #c6cfcf;
+  --text: #131416;
+  --muted: #586062;
+  --accent: #1b6c80;
+  --accent-hover: #155a6b;
+  --accent-tint: #e4f0f2;
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-sheet: 16px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--ground);
+}
+body { -webkit-font-smoothing: antialiased; }
+.muted { color: var(--muted); }
+a { text-underline-offset: 2px; }
+.small, .demo-kind { font-variant-numeric: tabular-nums; }
+
+/* Mark and name */
+.mark { color: var(--accent); flex: none; }
+.side-head h1 { font-size: 20px; letter-spacing: -0.01em; }
+.side-head h1 a, .home-name { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Shell: the tinted frame holds the panel; the map is the sheet. */
+.app { background: var(--ground); }
+.app .side { background: transparent; border-right: 0; }
+.app .steps { border-bottom: 0; padding: 4px 12px 8px; }
+.app .step { border-radius: var(--radius-control); color: var(--muted); transition: background-color 0.15s, color 0.15s; }
+.app .step:hover { background: var(--raised); color: var(--text); }
+.app .step-current, .app .step-current:hover { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
+.app .step-num {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%;
+  background: var(--active); color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.app .step-current .step-num { background: var(--accent); color: #fff; }
+.app .map-area {
+  margin: 8px 8px 8px 0; border: 1px solid var(--border); border-radius: var(--radius-sheet); overflow: hidden; background: #e9eeee;
+}
+.app .step-nav { background: var(--ground); border-top: 1px solid var(--border); }
+.app .side-foot { border-top: 1px solid var(--border); color: var(--muted); }
+.app .side-foot a { color: var(--accent); }
+@media (max-width: 720px) {
+  .app .map-area { margin: 0; border: 0; border-radius: 0; }
+  .app .side { border-top: 0; }
+}
+
+/* Controls */
+.tool, .btn, .place-search button, .place-results button {
+  border-radius: var(--radius-control); border-color: var(--control); background: var(--surface);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.12s var(--ease);
+}
+.tool:hover, .btn:hover, .place-search button:hover, .place-results button:hover { background: var(--raised); border-color: #b3bdbd; }
+.tool:active:not(:disabled), .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.tool-on, .tool-on:hover { background: var(--text); border-color: var(--text); color: #fff; }
+.btn-main { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+.btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-main:disabled { background: #8aa9b1; border-color: #8aa9b1; }
+.field input, .place-search input, .print-pack-ui .pp-date input {
+  border-color: var(--control); border-radius: var(--radius-control); transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field input:focus, .place-search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.btn:focus-visible, .tool:focus-visible, .step:focus-visible, .plan-item:focus-visible, .link-button:focus-visible,
+a:focus-visible, summary:focus-visible, .side :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.progress { background: var(--active); }
+.progress-bar { background: var(--accent); }
+.timeline input[type='range'], .plan-overlay .field input[type='range'] { accent-color: var(--accent); }
+
+/* Plan views: Plan, See the crowd, Make it safer as underline tabs. */
+.app .view-tabs { gap: 0; margin: 0 0 14px; border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
+.app .view-tabs .tool {
+  position: relative; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 0; background: none; color: var(--muted);
+}
+.app .view-tabs .tool:hover { color: var(--text); background: none; }
+.app .view-tabs .tool-on { color: var(--text); font-weight: 600; }
+.app .view-tabs .tool::after {
+  content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--accent);
+  transform: scaleX(0); transition: transform 0.25s var(--ease);
+}
+.app .view-tabs .tool-on::after { transform: scaleX(1); }
+
+/* Cards and panels */
+.verdict-card { background: var(--surface); border-color: var(--border); border-radius: var(--radius-card); padding: 14px 16px; }
+.verdict-word { font-size: 26px; letter-spacing: -0.01em; }
+.verdict-card dt { color: var(--muted); }
+.editor-box, .fix-item, .plan-warn { border-color: var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.fix-open { border-color: var(--accent); }
+.plan-item { border-radius: var(--radius-control); transition: background-color 0.15s; }
+.plan-item:hover { background: var(--raised); border-color: var(--border); }
+.plan-group { border-top-color: var(--border); }
+.plan-group summary { list-style: none; display: flex; align-items: baseline; gap: 4px; }
+.plan-group summary::-webkit-details-marker { display: none; }
+.plan-group summary::before {
+  content: ''; flex: none; width: 7px; height: 7px; margin: 0 8px 2px 2px; align-self: center;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg);
+  transition: transform 0.2s var(--ease);
+}
+.plan-group[open] > summary::before { transform: rotate(45deg); }
+.ladder th, .ladder td { border-bottom-color: var(--rule); }
+.map-key, .timeline, .map-note, .compare-label { border-color: var(--border); border-radius: var(--radius-card); }
+.compare { background: var(--border); }
+.link-button, .pp-textlink { color: var(--accent); }
+
+/* Motion. Only transform and opacity; nothing stays hidden if an animation does not run. */
+@keyframes ms-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes ms-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.9); opacity: 0; } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app .panel > * { animation: ms-rise 0.42s var(--ease) backwards; }
+  .app .panel > :nth-child(2) { animation-delay: 40ms; }
+  .app .panel > :nth-child(3) { animation-delay: 80ms; }
+  .app .panel > :nth-child(4) { animation-delay: 120ms; }
+  .app .panel > :nth-child(5) { animation-delay: 160ms; }
+  .app .panel > :nth-child(n + 6) { animation-delay: 200ms; }
+  .verdict-card { animation: ms-rise 0.5s var(--ease) backwards; }
+  .plan-group[open] > :not(summary) { animation: ms-rise 0.3s var(--ease) backwards; }
+  .fix-item { animation: ms-rise 0.35s var(--ease) backwards; }
+  .map-key, .timeline { animation: ms-fade 0.4s ease backwards; }
+  /* The crush spot breathes: one ring that widens and fades, so the eye finds it first. */
+  .risk-pin::after {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid #7a0010;
+    animation: ms-ring 1.8s var(--ease) infinite;
+  }
+  .plan-pin { animation: ms-fade 0.35s ease backwards; }
+}
+
+/* Front page */
+html .home .home-name { font-size: 18px; }
+html .home-head h1 { letter-spacing: -0.02em; }
+html .home-for, .home-note, .home-gets dd { color: var(--muted); }
+html .home-section, .home-foot { border-top-color: var(--border); }
+html .home-pair img { border-color: var(--border); border-radius: var(--radius-card); }
+html .home a:not(.btn) { color: var(--accent); }
+html .home-foot nav a { color: var(--accent); }
+html .home-actions .btn-main { color: #fff; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  html .home-head > * { animation: ms-rise 0.6s var(--ease) backwards; }
+  html .home-head > :nth-child(2) { animation-delay: 70ms; }
+  html .home-head > :nth-child(3) { animation-delay: 140ms; }
+  html .home-head > :nth-child(4) { animation-delay: 210ms; }
+  html .home-top .home-section { animation: ms-rise 0.7s var(--ease) 0.25s backwards; }
+  html .home-pair img { transition: transform 0.4s var(--ease); }
+  html .home-pair figure:hover img { transform: scale(1.015); }
+  @supports (animation-timeline: view()) {
+    .home > .home-section, .home-foot { animation: ms-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  }
+}
+
+/* Demos */
+html .demos h1 { display: flex; align-items: center; gap: 10px; }
+html .demo-card { border-color: var(--border); border-radius: var(--radius-card); transition: border-color 0.2s, transform 0.25s var(--ease); }
+html .demo-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+html .demo-source summary { color: var(--accent); }
+html .demos > p a { color: var(--accent); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  html .demo-card { animation: ms-rise 0.5s var(--ease) backwards; }
+  html .demo-card:nth-child(2) { animation-delay: 60ms; }
+  html .demo-card:nth-child(3) { animation-delay: 120ms; }
+  html .demo-card:nth-child(4) { animation-delay: 180ms; }
+}
+
+/* Wide screens: the capped page sits with equal margins (text stays left-aligned inside it). */
+@media (min-width: 1100px) {
+  html .home, html .demos { margin-left: auto; margin-right: auto; }
+  html .home-top { align-items: center; }
+  html .home-gets { max-width: none; grid-template-columns: repeat(4, 1fr); }
+}
+
+/* An odd one out at the end of the print grid takes the full row instead of leaving half a row empty. */
+.print-pack-ui .pp-grid > .btn:last-child:nth-child(even):not(:nth-child(2)) { grid-column: 1 / -1; }

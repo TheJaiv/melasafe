@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { FirstRunHint } from './FirstRunHint'
+import { Mark } from './Mark'
 import { STEPS, Steps, StepNav, type StepId } from './Steps'
 
 /** Page layout: steps and step panel on the left, large map area on the right (stacked on phones). */
@@ -21,13 +22,14 @@ export function Shell({
         <header className="side-head">
           <h1>
             <a href="/" className="home-link">
+              <Mark />
               MelaSafe
             </a>
           </h1>
           <p className="muted">Check the crowd before you sign the permission.</p>
         </header>
         <Steps current={step} onChange={onStep} />
-        <section className="panel">
+        <section className="panel" key={step}>
           <h2>{info.label}</h2>
           <p className="muted">{info.hint}</p>
           <FirstRunHint step={step} />

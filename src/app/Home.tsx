@@ -1,5 +1,6 @@
 import { EXAMPLE_HREF, PLAN_HREF } from './flow'
 import { densityBand } from './scenario'
+import { Mark } from './Mark'
 import { STEPS } from './Steps'
 import './home.css'
 
@@ -41,7 +42,10 @@ export function Home() {
     <main className="home">
       <div className="home-top">
         <header className="home-head">
-          <p className="home-name">MelaSafe</p>
+          <p className="home-name">
+            <Mark />
+            MelaSafe
+          </p>
           <h1>Check the crowd before you sign the permission.</h1>
           <p className="home-for">
             MelaSafe simulates your event on a map and says how many people the place can safely hold. For the officer who approves a mela, temple

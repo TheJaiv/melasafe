@@ -307,7 +307,7 @@ function Main() {
         )
         return (
           <>
-            <div className="row" role="group" aria-label="Your plan">
+            <div className="row view-tabs" role="group" aria-label="Your plan">
               {PLAN_VIEWS.map((v) => (
                 <button
                   type="button"
