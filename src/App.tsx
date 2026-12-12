@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
+import { DrawingWarnings } from './app/DrawingWarnings'
 import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
@@ -284,6 +285,7 @@ function Main() {
               {tileRoadsLine(tileRoads.state) && <p className="muted small">{tileRoadsLine(tileRoads.state)}</p>}
               <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
               <h3 className="plan-section">Draw the place</h3>
+              <DrawingWarnings layout={layout} />
               <EditorPanel editor={editor} />
               <PlanOverlayPanel overlay={planImage} editor={editor} />
               <SketchUpload shapeCount={layout.elements.length} onLoad={(elements) => editor.replaceLayout({ ...layout, elements })} />
@@ -320,6 +322,7 @@ function Main() {
                 </button>
               ))}
             </div>
+            <DrawingWarnings layout={layout} />
             {view === 'crowd' && runPanel}
             {view === 'safer' && (
               <FixPanel
