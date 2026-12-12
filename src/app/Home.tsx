@@ -31,7 +31,7 @@ const KEY: [number, string][] = [
   [7, '7 or more'],
 ]
 
-const QUESTIONS = ['Where is your event?', 'Where do people go, and where do they come from?', 'How many people, and over how long?']
+const QUESTIONS = ['Where is your event?', 'Where do people go?', 'Where do they come from?', 'How many people, and over how long?']
 
 function Feature({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
@@ -68,14 +68,14 @@ export function Home() {
               See an example plan
             </a>
           </div>
-          <p className="home-note small">A few questions, no sign-up. Scroll to see what you get.</p>
+          <p className="home-note small">Four questions, no sign-up. Scroll to see what you get.</p>
           <p className="home-note small muted">The moving dots are a drawing. Your own event is simulated on its real map.</p>
         </header>
         <CrowdScene />
       </div>
 
       <Reveal className="home-section">
-        <h2>A few questions</h2>
+        <h2>Four questions</h2>
         <ol className="home-steps">
           {QUESTIONS.map((q) => (
             <li key={q}>{q}</li>
@@ -126,6 +126,18 @@ export function Home() {
           <li>Have 12 volunteers in place before 5:49 AM.</li>
           <li>66 cars will not fit: ask guests to share cars or come by auto, or find more parking.</li>
         </ol>
+      </Feature>
+
+      <Feature title="Parking and site plan" text="Where cars park and how many will not fit, and where banners, barricades and volunteers go, from what time.">
+        <p>
+          <strong>Parking ground:</strong> 66 cars find no space.
+        </p>
+        <p>
+          <strong>Banners:</strong> S1 to S4, to lead cars to it.
+        </p>
+        <p>
+          <strong>Volunteers:</strong> 12 people at 4 posts, 5:49 AM to 7:30 AM.
+        </p>
       </Feature>
 
       <Feature title="Banners to print" text="One page for each banner, with where to put it up.">
