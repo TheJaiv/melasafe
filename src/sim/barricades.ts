@@ -1,0 +1,282 @@
+import { DENSITY_AMBER, type Fix, type Layout, type LayoutElement, type PlanBarricade, type PlanPost, type PlanSign, type SimResult, type Vec2 } from '../shared/types'
+import { centroid, dist, exitRoute, gatesAlong, lengthOf, locate, parkingLabel, pointAt, usedLots, walkOrigins, walkRoute } from './signs'
+
+// Where barricades go and why, and where volunteers or guards stand and what
+// each one does. Barricades follow the crowd's trouble spots (A16 supplies the
+// walking routes); posts cover every gate, lot entrance and road crossing.
+
+const CELL_M = 2 // hotspot grid
+const HOTSPOT_SEC = 120 // time at or above DENSITY_AMBER for a cell to count
+const CLUSTER_M = 10
+const MAX_BARRICADES = 10
+const SPLIT_NEAR_M = 15
+const SPLIT_HALF_M = 10
+const QUEUE_NEAR_M = 20
+const QUEUE_LEN_M = 15
+const QUEUE_GAP_M = 1.2
+const BUSY_ROAD = 0.3 // peak share of road capacity
+const CROSSING_GAP_M = 4
+const CROSSING_LEN_M = 10
+const MERGE_CROSSING_M = 15
+const MERGE_POST_M = 10
+const HOTSPOT_POSTS = 2
+const COVERED_M = 15
+
+export interface Hotspot {
+  p: Vec2
+  /** Seconds the busiest cell of the cluster spent at amber or worse. */
+  sec: number
+}
+
+const sub = (a: Vec2, b: Vec2): Vec2 => ({ x: a.x - b.x, y: a.y - b.y })
+const unit = (v: Vec2): Vec2 => {
+  const n = Math.hypot(v.x, v.y)
+  return n === 0 ? { x: 0, y: 0 } : { x: v.x / n, y: v.y / n }
+}
+const add = (a: Vec2, v: Vec2, k: number): Vec2 => ({ x: round(a.x + v.x * k), y: round(a.y + v.y * k) })
+const round = (n: number) => Math.round(n * 100) / 100
+const mid = (pts: Vec2[]): Vec2 => pointAt(pts, lengthOf(pts) / 2)
+
+/** Areas that stayed at amber density or worse for 2 minutes or more, clusters within 10 m merged, busiest first. */
+export function findHotspots(result: SimResult): Hotspot[] {
+  const dwell = new Map<string, number>()
+  const { frames } = result
+  frames.forEach((f, i) => {
+    const dt = i + 1 < frames.length ? frames[i + 1].tSec - f.tSec : i > 0 ? f.tSec - frames[i - 1].tSec : 0
+    const hit = new Set<string>()
+    for (let k = 0; k < f.peopleDensity.length; k++) {
+      if (f.peopleDensity[k] >= DENSITY_AMBER) hit.add(`${Math.floor(f.people[2 * k] / CELL_M)},${Math.floor(f.people[2 * k + 1] / CELL_M)}`)
+    }
+    for (const key of hit) dwell.set(key, (dwell.get(key) ?? 0) + dt)
+  })
+  const cells = [...dwell]
+    .filter(([, sec]) => sec >= HOTSPOT_SEC)
+    .map(([key, sec]) => {
+      const [cx, cy] = key.split(',').map(Number)
+      return { p: { x: (cx + 0.5) * CELL_M, y: (cy + 0.5) * CELL_M }, sec }
+    })
+    .sort((a, b) => b.sec - a.sec || a.p.x - b.p.x || a.p.y - b.p.y)
+
+  const taken = new Set<number>()
+  const out: Hotspot[] = []
+  cells.forEach((seed, i) => {
+    if (taken.has(i)) return
+    const members = cells.flatMap((c, j) => (!taken.has(j) && dist(c.p, seed.p) <= CLUSTER_M ? [{ c, j }] : []))
+    let wx = 0
+    let wy = 0
+    let w = 0
+    for (const { c, j } of members) {
+      taken.add(j)
+      wx += c.p.x * c.sec
+      wy += c.p.y * c.sec
+      w += c.sec
+    }
+    out.push({ p: { x: round(wx / w), y: round(wy / w) }, sec: seed.sec })
+  })
+  return out
+}
+
+// ---------------------------------------------------------------- crossings
+
+interface Crossing {
+  p: Vec2
+  /** Unit direction of the road at the crossing. */
+  along: Vec2
+  halfWidth: number
+  load: number
+}
+
+/** Where `a`-`b` crosses `c`-`d`, if it does. */
+function intersect(a: Vec2, b: Vec2, c: Vec2, d: Vec2): Vec2 | null {
+  const r = sub(b, a)
+  const s = sub(d, c)
+  const den = r.x * s.y - r.y * s.x
+  if (den === 0) return null
+  const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den
+  const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { x: a.x + r.x * t, y: a.y + r.y * t } : null
+}
+
+function peakRoadLoad(result: SimResult): Map<string, number> {
+  const peak = new Map<string, number>()
+  for (const f of result.frames) for (const [id, v] of Object.entries(f.roadLoad)) if (v > (peak.get(id) ?? 0)) peak.set(id, v)
+  return peak
+}
+
+/** Busy roads that walking routes cross, busiest first, crossings within 15 m merged. */
+function findCrossings(layout: Layout, result: SimResult): Crossing[] {
+  const peak = peakRoadLoad(result)
+  const busy = layout.roads.segments.filter((s) => (peak.get(s.id) ?? 0) > BUSY_ROAD && s.points.length > 1)
+  if (busy.length === 0) return []
+  const found: Crossing[] = []
+  const routes = walkOrigins(layout, result).map((from) => walkRoute(layout, from))
+  for (const route of routes) {
+    for (let i = 1; i < route.length; i++) {
+      for (const seg of busy) {
+        for (let j = 1; j < seg.points.length; j++) {
+          const p = intersect(route[i - 1], route[i], seg.points[j - 1], seg.points[j])
+          if (!p) continue
+          found.push({ p, along: unit(sub(seg.points[j], seg.points[j - 1])), halfWidth: Math.max(seg.lanes, 1) * 1.75 + 0.5, load: peak.get(seg.id) ?? 0 })
+        }
+      }
+    }
+  }
+  found.sort((a, b) => b.load - a.load || a.p.x - b.p.x || a.p.y - b.p.y)
+  const kept: Crossing[] = []
+  for (const c of found) if (kept.every((k) => dist(k.p, c.p) > MERGE_CROSSING_M)) kept.push(c)
+  return kept
+}
+
+/** Four pieces: a line along each kerb on both sides of a 4 m gap. */
+function crossingPieces(c: Crossing): Vec2[][] {
+  const across = { x: -c.along.y, y: c.along.x }
+  const out: Vec2[][] = []
+  for (const kerb of [1, -1]) {
+    const base = add(c.p, across, kerb * c.halfWidth)
+    for (const side of [-1, 1]) out.push([add(base, c.along, side * CROSSING_GAP_M / 2), add(base, c.along, side * (CROSSING_GAP_M / 2 + CROSSING_LEN_M))])
+  }
+  return out
+}
+
+// ---------------------------------------------------------------- barricades
+
+const gatesOf = (layout: Layout): LayoutElement[] => layout.elements.filter((e) => e.kind === 'gate' && e.points.length >= 2)
+
+/** Distance from `p` to a polygon, 0 when inside. */
+function distToPolygon(p: Vec2, poly: Vec2[]): number {
+  let inside = false
+  let best = Infinity
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]
+    const b = poly[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+    const ab = sub(b, a)
+    const len2 = ab.x * ab.x + ab.y * ab.y
+    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / len2))
+    best = Math.min(best, dist(p, { x: a.x + ab.x * t, y: a.y + ab.y * t }))
+  }
+  return inside ? 0 : best
+}
+
+export function planBarricades(layout: Layout, result: SimResult, fix?: Fix): PlanBarricade[] {
+  const list: Omit<PlanBarricade, 'id'>[] = []
+
+  if (fix?.kind === 'add-barrier') {
+    const n = (k: string) => Number(fix.params[k])
+    const pts = [{ x: n('ax'), y: n('ay') }, { x: n('bx'), y: n('by') }]
+    if (pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) list.push({ points: pts, kind: 'block', reason: fix.description })
+  }
+
+  const hotspots = findHotspots(result)
+
+  for (const gate of gatesOf(layout)) {
+    if ((gate.role ?? 'both') !== 'both') continue
+    const m = mid(gate.points)
+    if (!hotspots.some((h) => dist(h.p, m) <= SPLIT_NEAR_M)) continue
+    const d = unit(sub(gate.points[gate.points.length - 1], gate.points[0]))
+    const across = { x: -d.y, y: d.x }
+    list.push({ points: [add(m, across, -SPLIT_HALF_M), add(m, across, SPLIT_HALF_M)], kind: 'split', reason: 'Keeps people coming in apart from people leaving' })
+  }
+
+  const queued: Vec2[] = []
+  for (const h of hotspots) {
+    const target = layout.elements
+      .filter((e) => e.kind === 'target' && e.points.length >= 3)
+      .map((e) => ({ e, d: distToPolygon(h.p, e.points) }))
+      .filter((x) => x.d <= QUEUE_NEAR_M)
+      .sort((a, b) => a.d - b.d)[0]
+    if (!target) continue
+    const route = walkRoute(layout, h.p)
+    if (route.length < 2) continue
+    const end = route[route.length - 1]
+    if (queued.some((q) => dist(q, end) <= QUEUE_LEN_M)) continue
+    queued.push(end)
+    const start = pointAt(route, Math.max(0, lengthOf(route) - QUEUE_LEN_M))
+    const d = unit(sub(end, start))
+    if (d.x === 0 && d.y === 0) continue
+    const across = { x: -d.y, y: d.x }
+    for (const side of [-1, 1]) {
+      list.push({
+        points: [add(start, across, (side * QUEUE_GAP_M) / 2), add(end, across, (side * QUEUE_GAP_M) / 2)],
+        kind: 'queue',
+        reason: 'Queue line so people wait in single file instead of pushing at the front',
+      })
+    }
+  }
+
+  for (const c of findCrossings(layout, result)) {
+    const pieces = crossingPieces(c)
+    if (list.length + pieces.length > MAX_BARRICADES) break
+    for (const points of pieces) list.push({ points, kind: 'crossing', reason: 'Brings people to one crossing point where a volunteer stops cars' })
+  }
+
+  return list.slice(0, MAX_BARRICADES).map((b, i) => ({ id: `B${i + 1}`, ...b }))
+}
+
+// ---------------------------------------------------------------- posts
+
+interface RawPost {
+  p: Vec2
+  people: number
+  duty: string
+}
+
+/** Entrance of a lot: the point of the nearest road closest to the lot. */
+function lotEntrance(layout: Layout, lot: LayoutElement): Vec2 {
+  const c = centroid(lot.points)
+  const at = locate(layout.roads, c)
+  return at ? pointAt(at.segment.points, at.at) : c
+}
+
+export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[], barricades: PlanBarricade[]): PlanPost[] {
+  const raw: RawPost[] = []
+
+  // Gates that any route uses: the way in, and the way out from the target.
+  const used = new Set<string>()
+  for (const from of walkOrigins(layout, result)) for (const id of gatesAlong(layout, walkRoute(layout, from))) used.add(id)
+  for (const t of layout.elements.filter((e) => e.kind === 'target' && e.points.length > 0)) {
+    for (const id of gatesAlong(layout, exitRoute(layout, centroid(t.points)))) used.add(id)
+  }
+  for (const gate of gatesOf(layout)) {
+    if (used.has(gate.id)) raw.push({ p: mid(gate.points), people: 2, duty: 'Keep the gate clear; stop entry if people stand still inside' })
+  }
+
+  // Lot entrances.
+  const lots = usedLots(layout, result).map((l) => l.e)
+  for (const lot of lots) {
+    const next = lots.filter((o) => o.id !== lot.id).sort((a, b) => dist(centroid(a.points), centroid(lot.points)) - dist(centroid(b.points), centroid(lot.points)))[0]
+    raw.push({
+      p: lotEntrance(layout, lot),
+      people: 1,
+      duty: `Direct cars; when full, close it and ${next ? `send cars to ${parkingLabel(layout, next)}` : 'turn cars away politely'}`,
+    })
+  }
+
+  // Road crossings that have barricades.
+  const crossingBarricades = barricades.filter((b) => b.kind === 'crossing')
+  for (const c of findCrossings(layout, result)) {
+    if (crossingBarricades.some((b) => b.points.some((p) => dist(p, c.p) <= CROSSING_GAP_M / 2 + CROSSING_LEN_M + c.halfWidth + 1))) {
+      raw.push({ p: c.p, people: 2, duty: 'Stop cars while people cross' })
+    }
+  }
+
+  // The worst hotspots that nobody stands near yet.
+  let extra = 0
+  for (const h of findHotspots(result)) {
+    if (extra >= HOTSPOT_POSTS) break
+    if (raw.some((r) => dist(r.p, h.p) <= COVERED_M)) continue
+    raw.push({ p: h.p, people: 2, duty: 'Keep people moving; if it gets packed, tell the gate to pause entry' })
+    extra++
+  }
+
+  // Merge posts within 10 m and add up their people.
+  const merged: RawPost[] = []
+  for (const r of raw) {
+    const near = merged.find((m) => dist(m.p, r.p) <= MERGE_POST_M)
+    if (near) {
+      near.people += r.people
+      if (!near.duty.includes(r.duty)) near.duty = `${near.duty}. ${r.duty}`
+    } else merged.push({ ...r, p: { x: round(r.p.x), y: round(r.p.y) } })
+  }
+  return merged.map((m, i) => ({ id: `V${i + 1}`, ...m }))
+}
