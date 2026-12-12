@@ -32,7 +32,7 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 
 [/validation, "Back-test 2", the Chinnaswamy map, 8 seconds. Cut this block if the video runs over 3:00.]
 
-**Narration:** "We also rebuilt the 2025 Chinnaswamy Stadium crush. There the model flags almost every gate: the whole frontage was at risk, but it cannot say which gate, and we say so."
+**Narration:** "We also rebuilt the 2025 Chinnaswamy Stadium crush. There the model flags almost every gate: it puts the whole frontage at risk, but it cannot say which gate, and we say so."
 
 ## 0:55 to 1:55: Pushkar, as a permission check
 
