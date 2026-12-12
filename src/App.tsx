@@ -28,7 +28,7 @@ import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
 import { fetchTileRoads, withRoads } from './app/tileRoads'
-import { verdict as fixVerdict } from './app/fixCompare'
+import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
 import { useTrafficPlan } from './app/useTrafficPlan'
@@ -40,6 +40,7 @@ import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
 import { findDemo } from './demos/demos'
+import { BacktestBox } from './app/BacktestBox'
 import { expectedPeople } from './sim'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
@@ -141,7 +142,10 @@ function Main() {
   const staggerScenario = checkedFix?.fix.kind === 'stagger-arrivals' ? checkedFix.scenario : undefined
   // Slots cover the stagger fix's window when one is checked, otherwise the event's own arrival window.
   const slotScenario = staggerScenario ?? scenario
-  const slots: ArrivalSlot[] = !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
+  // A back-test demo (C16) rebuilds a past disaster: no guests to invite, so no slots, guest message or WhatsApp share.
+  const backtestDemo = typeof roadsFrom === 'object' && findDemo(roadsFrom.demo)?.backtest ? roadsFrom.demo : null
+  const slots: ArrivalSlot[] =
+    !backtestDemo && !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false, note?: string, roads: RoadsFrom = 'tiles') {
     fixit.reset()
@@ -359,6 +363,7 @@ function Main() {
             {view === 'plan' && !base && runPanel}
             {view === 'plan' && base && (
               <>
+                {backtestDemo && <BacktestBox demoId={backtestDemo} />}
                 {event.plan && base && (
                   <EventPlanPanel
                     plan={event.plan}
@@ -381,6 +386,7 @@ function Main() {
                 {event.plan && base && (
                   <PrintPack
                     key={linkDate}
+                    backtest={!!backtestDemo}
                     roadsFrom={roadsFrom}
                     initialDate={linkDate}
                     onOpenPlan={openPlan}
@@ -391,9 +397,9 @@ function Main() {
                             tested: {
                               description: checkedFix.fix.description,
                               after: tested.after,
-                              safer:
-                                fixVerdict(base.metrics, tested.after, undefined, checkedFix.scenario ? checkedFix.scenario.arrivalEndMin - scenario.arrivalEndMin : 0)
-                                  .kind === 'safer',
+                              safer: passesSaferRule(
+                                fixVerdict(base.metrics, tested.after, undefined, checkedFix.scenario ? checkedFix.scenario.arrivalEndMin - scenario.arrivalEndMin : 0),
+                              ),
                             },
                           }
                         : {}),

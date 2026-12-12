@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Metrics } from '../shared/types'
-import { metricChanges, scoreChange, verdict } from './fixCompare'
+import { metricChanges, passesSaferRule, scoreChange, verdict } from './fixCompare'
 
 const base: Metrics = {
   peakDensity: 6,
@@ -13,12 +13,25 @@ const base: Metrics = {
 }
 
 describe('verdict', () => {
-  it('is safer when peak crowding falls by 10% or more and clearing is not much slower', () => {
-    expect(verdict(base, { ...base, peakDensity: 5.4 }).kind).toBe('safer')
+  it('passes the rule when peak crowding falls by 10% or more and clearing is not much slower', () => {
+    expect(verdict(base, { ...base, peakDensity: 5.4, minutesAboveDanger: 0 }).kind).toBe('safer')
+    expect(verdict(base, { ...base, peakDensity: 5.4 }).kind).toBe('better')
   })
 
-  it('is safer when time at crush risk falls by 10% or more', () => {
-    expect(verdict(base, { ...base, minutesAboveDanger: 17 }).kind).toBe('safer')
+  it('passes the rule when time at crush risk falls by 10% or more', () => {
+    expect(verdict(base, { ...base, minutesAboveDanger: 0.5 }).kind).toBe('safer')
+    expect(verdict(base, { ...base, minutesAboveDanger: 17 }).kind).toBe('better')
+  })
+
+  it('says "Better, still not safe", never "Safer", while a minute or more at crush risk remains (C16)', () => {
+    // Like Pushkar's holding pen: the score falls a lot, but 40 minutes at crush risk and a packed peak remain.
+    const v = verdict({ ...base, minutesAboveDanger: 99, peakDensity: 8 }, { ...base, minutesAboveDanger: 40, peakDensity: 8 })
+    expect(v.kind).toBe('better')
+    expect(v.text).toMatch(/^Better, still not safe/)
+    expect(v.text).toContain('40 min at crush risk remain')
+    expect(v.text).not.toMatch(/^Safer/)
+    expect(passesSaferRule(v)).toBe(true)
+    expect(passesSaferRule(verdict(base, base))).toBe(false)
   })
 
   it('is only a small gain when the score falls but neither number falls by 10%', () => {
@@ -47,7 +60,7 @@ describe('verdict', () => {
   it('takes its thresholds from the rule', () => {
     const after = { ...base, peakDensity: 5.7 } // 5% lower
     expect(verdict(base, after).kind).toBe('small')
-    expect(verdict(base, after, { minDrop: 0.05, maxClearRise: 0.1 }).kind).toBe('safer')
+    expect(verdict(base, after, { minDrop: 0.05, maxClearRise: 0.1 }).kind).toBe('better')
   })
 
   it('names the crush spot when peak crowding is stuck at the most that fits', () => {

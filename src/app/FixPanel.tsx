@@ -52,8 +52,9 @@ export function FixPanel({
   return (
     <div className="fix">
       <p className="small">
-        The simulator tries each change it knows (wider gates, an extra exit, barriers, moving the drop-off or parking, one-way roads) with
-        a quick run, and lists the best three. Pick one to check it with a full run and watch it next to yours.
+        The simulator tries each change it knows with a quick run: changes to the place (wider gates, an extra exit, barriers, moving the
+        drop-off or parking, one-way roads) and to how people come (staggered arrivals, metered entry at a gate, a holding area that lets
+        people in in batches). It lists the best three. Pick one to check it with a full run and watch it next to yours.
       </p>
       <div className="row">
         <button type="button" className="btn btn-main" disabled={searching} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
@@ -133,7 +134,7 @@ function Verdict({
   const v = verdict(before, after, undefined, extraClearMin)
   return (
     <div className="fix-check">
-      <p className={`verdict verdict-${v.kind}`}>{v.text}</p>
+      <p className={`verdict verdict-${v.kind === 'better' ? 'small' : v.kind}`}>{v.text}</p>
       <ul className="changes">
         {metricChanges(before, after).map((c) => (
           <li key={c.label}>

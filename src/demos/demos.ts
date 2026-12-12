@@ -17,6 +17,8 @@ export interface Demo {
   kind: 'real' | 'example' | 'generated'
   /** Why the street map is hidden, for venues shown as a plan (B23). */
   planNote?: string
+  /** A rebuilt past disaster (C16): no guest message, no arrival slots, no WhatsApp share; a "Reported vs model" box instead. */
+  backtest?: true
   scenario: Scenario
   load: () => Promise<Layout>
 }
@@ -46,6 +48,7 @@ function generated(
 export const DEMOS: Demo[] = [
   {
     id: 'backtest-elphinstone',
+    backtest: true,
     title: 'Back-test: Elphinstone Road footbridge, Mumbai, 29 Sep 2017',
     source:
       'Approximate reconstruction from public reports: a 5 m by 32 m bridge deck with two 2.1 m exit stairs, four trains unloading at once ' +
@@ -60,6 +63,7 @@ export const DEMOS: Demo[] = [
   },
   {
     id: 'backtest-elphinstone-wider',
+    backtest: true,
     title: 'Back-test, the same day with wider exit stairs',
     source:
       `With ${elphinstoneResults.withPrecautions.precaution}: crush risk for ${elphinstoneResults.withPrecautions.minutesAtCrushRisk.join(' to ')} min ` +
@@ -72,6 +76,7 @@ export const DEMOS: Demo[] = [
   },
   {
     id: 'backtest-elphinstone-held',
+    backtest: true,
     title: 'Back-test, the same day with wider stairs and people held on the platforms',
     source:
       `Both precautions: the exit stairs doubled to 4.2 m, and passengers held on the platforms and let up ${elphinstoneResults.heldWider.batch} at a time ` +
@@ -87,6 +92,7 @@ export const DEMOS: Demo[] = [
   },
   {
     id: 'backtest-chinnaswamy',
+    backtest: true,
     title: 'Back-test: Chinnaswamy Stadium, Bengaluru, 4 June 2025',
     source:
       'Approximate reconstruction on the OpenStreetMap streets of 1 June 2025: 14 gates placed from a gate map (3 m wide), ticket checks letting 30 people a minute ' +

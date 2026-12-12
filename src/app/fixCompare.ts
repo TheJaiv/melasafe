@@ -11,7 +11,15 @@ const MAX_PER_M2 = 8 // the simulation never packs more than this into a square 
 export type SaferRule = { minDrop: number; maxClearRise: number }
 export const SAFER_RULE: SaferRule = { minDrop: 0.1, maxClearRise: 0.1 }
 
-export type Verdict = { kind: 'safer' | 'small' | 'worse'; text: string }
+/** `better`: the fix passes the safer rule but the full run still has a minute or more at crush risk, the line at which the plan
+ * says "Not safe" (C16: "Safer" on a fix that still left 40 minutes of crush risk misled). */
+export type Verdict = { kind: 'safer' | 'better' | 'small' | 'worse'; text: string }
+
+/** The fix passes the safer rule, whether or not crush risk is gone (for the annexure's recommendation). */
+export const passesSaferRule = (v: Verdict) => v.kind === 'safer' || v.kind === 'better'
+
+/** Minutes at crush risk from which a run is "Not safe" (the plan's verdict, src/sim/eventPlan.ts). */
+const NOT_SAFE_MIN = 1
 
 const fell = (before: number, after: number, by: number) => before > 0 && after <= before * (1 - by) + 1e-9
 
@@ -30,10 +38,15 @@ export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER
       text: `Some gain, but people take more than ${Math.round(rule.maxClearRise * 100)}% longer to clear, so it is not marked safer.`,
     }
   if (fell(before.peakDensity, after.peakDensity, rule.minDrop) || fell(before.minutesAboveDanger, after.minutesAboveDanger, rule.minDrop))
-    return {
-      kind: 'safer',
-      text: `Safer: checked with a full run, crowding or time at crush risk falls by ${pct}% or more.`,
-    }
+    return after.minutesAboveDanger >= NOT_SAFE_MIN
+      ? {
+          kind: 'better',
+          text: `Better, still not safe: checked with a full run, crowding or time at crush risk falls by ${pct}% or more, but ${Math.round(after.minutesAboveDanger)} min at crush risk remain.`,
+        }
+      : {
+          kind: 'safer',
+          text: `Safer: checked with a full run, crowding or time at crush risk falls by ${pct}% or more.`,
+        }
   const stuck = after.peakDensity >= MAX_PER_M2 - 0.05
   return {
     kind: 'small',

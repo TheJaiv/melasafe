@@ -76,6 +76,7 @@ export function PrintPack({
   initialDate = '',
   onOpenPlan,
   annexureExtra,
+  backtest = false,
 }: {
   plan: EventPlan
   mock: boolean
@@ -102,6 +103,8 @@ export function PrintPack({
   onOpenPlan?: (p: PlanPayload) => void
   /** The fix checked in full and the ambulance run, for the annexure's recommendation (D06). */
   annexureExtra?: AnnexureExtra
+  /** A back-test demo (C16): a past disaster has no guests to invite, so no guest message and no WhatsApp share. */
+  backtest?: boolean
 }) {
   const [date, setDate] = useState(initialDate)
   const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
@@ -204,7 +207,7 @@ export function PrintPack({
       )}
 
       {/* Everyone-leaves runs and back-tests have no guests to invite (B23). */}
-      {!isExitRun(scenario) && (
+      {!isExitRun(scenario) && !backtest && (
         <>
       <h3 className="plan-section">Message for guests</h3>
       <p className="editor-box small pp-message">{message}</p>

@@ -21,16 +21,18 @@ From the fourth review:
 
 ## Done when
 
-- [ ] an old tab after a deploy shows the reload message (test by renaming a worker file in a local build)
-- [ ] back-test cards show the box and no guest message
-- [ ] the label is right on Pushkar's pen fix
-- [ ] `npm run check` passes
+- [x] an old tab after a deploy shows the reload message (test by renaming a worker file in a local build)
+- [x] back-test cards show the box and no guest message
+- [x] the label is right on Pushkar's pen fix
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 - 16:20 Part 1 done and pushed (1921d9a): vercel.json leaves /assets/ out of the rewrite; every worker wrapper rejects with `UPDATED_MESSAGE` (`src/sim/workerError.ts`) on the Worker's error event; `useEventPlan` returns `stopped` instead of swallowing the safe-limit error; `src/app/Stopped.tsx` shows the message with a Reload button (plan card, run panel, Fix it). Checked in a local build with the safe-limit and run worker files renamed (a small server that 404s missing /assets/ like Vercel).
-- Next: part 2 (back-test flag on demos: no guest message, no slots, no WhatsApp share; "Reported vs model" box), then part 3 ("Better, still not safe").
+- 16:30 Parts 2 and 3 done. Checked on the dev server: Elphinstone and Chinnaswamy show the box with no guest message, WhatsApp or slots; Pushkar's pen fix reads "Better, still not safe … but 40 min at crush risk remain". `npm run check`: 510 tests pass.
 
 ## Result
+
+A stale tab says "MelaSafe was updated. Reload the page." with a Reload button (checked with renamed worker files in a local build); back-test cards show a three-line "Reported vs model" box and no guest message, WhatsApp share or slots; a fix that still leaves a minute or more at crush risk is "Better, still not safe" (Pushkar's pen: 40 min remain).
