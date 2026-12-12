@@ -5,6 +5,10 @@
 Built at Rack It Up 2026 (11 to 13 Dec).
 **Live site: https://melasafe-woad.vercel.app** (no login). Build status: [/status](https://melasafe-woad.vercel.app/status). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
 
+![The same temple ground filling from 05:00 to 07:30: with 6,700 people a dark red crush forms at the sanctum, with 1,600 it does not](docs/pushkar-crowds.gif)
+
+*Pushkar's Brahma Temple in the simulator: 6,700 people (an estimate) on the left, 1,600 (within the safe limit) on the right, same layout and same morning. Green is under 3 people per m², amber 3 to 5, red 5 to 7, dark red 7 or more.*
+
 ![The plan for the Pushkar Mela demo: 6,700 people claimed, the layout holds about 1,600 to 1,700, crush risk near the sanctum](docs/screenshot-pushkar.jpg)
 
 ## Who it is for, and why
