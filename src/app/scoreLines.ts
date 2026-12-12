@@ -1,8 +1,7 @@
 // Score card wording (pure, tested): each number with one plain line a committee member understands.
 import { DENSITY_DANGER, type Metrics, type ScenarioMode } from '../shared/types'
 import { peakText } from './numbersText'
-import { formatClock } from './playback'
-import { densityBand, type Band } from './scenario'
+import { clockAt, densityBand, type Band } from './scenario'
 
 export const CAR_GAP_M = 6 // one queued car takes about 6 m of road
 
@@ -15,14 +14,14 @@ const BAND_MEANING: Record<Band['key'], string> = {
   darkred: 'Very dangerous: people are pressed together.',
 }
 
-export function scoreLines(m: Metrics, mode: ScenarioMode): ScoreLine[] {
+export function scoreLines(m: Metrics, mode: ScenarioMode, startClock?: string): ScoreLine[] {
   const band = densityBand(m.peakDensity)
   const cars = Math.round(m.maxJamLengthM / CAR_GAP_M)
   return [
     {
       label: 'Peak crowding',
       value: `${peakText(m.peakDensity)} people/m²`,
-      meaning: `${BAND_MEANING[band.key]} Worst at ${formatClock(m.peakDensityAtSec)} into the run.`,
+      meaning: `${BAND_MEANING[band.key]} Worst at ${clockAt(startClock, m.peakDensityAtSec / 60)}.`,
       band,
     },
     {

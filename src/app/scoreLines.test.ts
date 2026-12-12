@@ -28,10 +28,10 @@ describe('scoreLines', () => {
     expect(scoreLines({ ...m, peakDensity: 8 }, 'rush')[0].value).toBe('8 or more (model limit) people/m²')
   })
 
-  it('gives the peak its band colour and says when it happened', () => {
-    const peak = scoreLines(m, 'rush')[0]
+  it('gives the peak its band colour and says at what time of day it happened (B39)', () => {
+    const peak = scoreLines(m, 'rush', '05:00')[0] // 2,400 s in
     expect(peak.band?.key).toBe('red')
-    expect(peak.meaning).toMatch(/40:00/)
+    expect(peak.meaning).toMatch(/Worst at 5:40 AM\.$/)
   })
 
   it('says plainly when nothing reached crush risk', () => {

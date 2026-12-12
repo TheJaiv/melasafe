@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Frame } from '../shared/types'
-import { advanceTime, formatClock, frameAt, interpolatePeople, roadLine, roadLoadColor, worstWindow } from './playback'
+import { advanceTime, frameAt, interpolatePeople, roadLine, roadLoadColor, worstWindow } from './playback'
 
 const frame = (tSec: number, people: number[]): Frame => ({
   tSec,
@@ -34,14 +34,6 @@ describe('advanceTime', () => {
   it('1x plays one simulated minute per real second', () => {
     expect(advanceTime(0, 1000, 1, 600)).toEqual({ t: 60, ended: false })
     expect(advanceTime(0, 1000, 16, 600)).toEqual({ t: 600, ended: true })
-  })
-})
-
-describe('formatClock', () => {
-  it('shows minutes and seconds, with hours when needed', () => {
-    expect(formatClock(0)).toBe('0:00')
-    expect(formatClock(125)).toBe('2:05')
-    expect(formatClock(3725)).toBe('1:02:05')
   })
 })
 

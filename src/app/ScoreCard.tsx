@@ -4,11 +4,11 @@ import { crushArithmetic } from './numbersText'
 import { BAND_LEGEND, CAR_GAP_M, scoreLines } from './scoreLines'
 
 /** The run's numbers, each with one plain line, plus the colour legend. */
-export function ScoreCard({ metrics, mode, range }: { metrics: Metrics; mode: ScenarioMode; range?: RunRange }) {
+export function ScoreCard({ metrics, mode, startClock, range }: { metrics: Metrics; mode: ScenarioMode; startClock?: string; range?: RunRange }) {
   return (
     <div className="score-card">
       <dl>
-        {scoreLines(metrics, mode).map((l) => (
+        {scoreLines(metrics, mode, startClock).map((l) => (
           <div className="score-line" key={l.label}>
             <dt>{l.label}</dt>
             <dd>

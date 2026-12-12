@@ -166,12 +166,17 @@ export function RunPanel({
         </div>
       )}
       {sim.status === 'error' && <Stopped what="The simulation" message={sim.message} />}
-      {sim.status === 'done' && <Summary sim={sim} stale={stale} mode={scenario.mode} />}
+      {sim.status === 'done' && <Summary sim={sim} stale={stale} mode={scenario.mode} startClock={scenario.startClock} />}
     </div>
   )
 }
 
-function Summary({ sim, stale, mode }: { sim: Extract<SimState, { status: 'done' }>; stale: boolean; mode: ScenarioMode }) {
+function Summary({ sim, stale, mode, startClock }: {
+  sim: Extract<SimState, { status: 'done' }>
+  stale: boolean
+  mode: ScenarioMode
+  startClock?: string
+}) {
   const m = sim.result.metrics
   return (
     <div className="editor-box">
@@ -181,7 +186,7 @@ function Summary({ sim, stale, mode }: { sim: Extract<SimState, { status: 'done'
         </p>
       )}
       {stale && <p className="muted small">The layout or scenario changed since this run. Run again to update.</p>}
-      <ScoreCard metrics={m} mode={mode} />
+      <ScoreCard metrics={m} mode={mode} startClock={startClock} />
     </div>
   )
 }
