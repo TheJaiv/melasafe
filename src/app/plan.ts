@@ -1,6 +1,7 @@
 // Safety plan helpers (pure, tested): the /api/advise request, checking its reply, and a template plan
 // written on this device when the plan service cannot be reached at all. The server has its own
 // template (model "fallback"); this one (model "local") covers no network or a missing API.
+import { MAX_PER_M2 } from '../sim/crowd'
 import {
   DENSITY_AMBER,
   DENSITY_DANGER,
@@ -79,6 +80,7 @@ const one = (v: number) => String(Math.round(v * 10) / 10)
 
 const TEXT = {
   en: {
+    atCap: '8 or more (the model\'s limit)',
     peak: (pd: string, min: string) => `Crowding peaks at ${pd} people/m² at spot 1 on the map, ${min} min after the start.`,
     danger: (m: string) => ` Some area stays at crush risk (${DENSITY_DANGER} people/m² or more) for ${m} min.`,
     jam: (m: string, d: string) => ` Cars queue for up to ${m} m and lose ${d} min on average.`,
@@ -96,6 +98,7 @@ const TEXT = {
     ],
   },
   hi: {
+    atCap: '8 या ज़्यादा (मॉडल की सीमा)',
     peak: (pd: string, min: string) => `सबसे ज़्यादा भीड़ नक्शे पर जगह 1 पर ${pd} लोग/m² तक पहुँचती है, शुरुआत के ${min} मिनट बाद।`,
     danger: (m: string) => ` किसी जगह पर ${m} मिनट तक दबने का खतरा (${DENSITY_DANGER} लोग/m² या अधिक) रहता है।`,
     jam: (m: string, d: string) => ` गाड़ियों की कतार ${m} मीटर तक लगती है और औसतन ${d} मिनट की देरी होती है।`,
@@ -238,7 +241,7 @@ export function localPlan(req: AdviseRequest): SafetyPlan {
   const gates = req.layout.elements.filter((e) => e.kind === 'gate' && e.points.length > 0)
   const dropoffs = req.layout.elements.filter((e) => e.kind === 'dropoff')
 
-  let summary = t.peak(one(m.peakDensity), String(Math.round(m.peakDensityAtSec / 60)))
+  let summary = t.peak(m.peakDensity >= MAX_PER_M2 - 0.05 ? t.atCap : one(m.peakDensity), String(Math.round(m.peakDensityAtSec / 60)))
   if (m.minutesAboveDanger > 0) summary += t.danger(String(Math.round(m.minutesAboveDanger)))
   if (m.maxJamLengthM > 0) summary += t.jam(Math.round(m.maxJamLengthM).toLocaleString('en-IN'), one(m.avgCarDelayMin))
 

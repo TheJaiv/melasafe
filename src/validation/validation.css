@@ -1,0 +1,22 @@
+/* /validation (B19). Black for our model, grey for published data; no colour. */
+.validation { max-width: 760px; }
+.validation h1 { font-size: 26px; line-height: 1.25; margin: 0 0 10px; }
+.chart { margin: 12px 0; }
+.chart svg { width: 100%; max-width: 560px; height: auto; display: block; }
+.chart-grid { stroke: #e6e6e0; }
+.chart-axis { stroke: #1a1a1a; }
+.chart-tick, .chart-label { font-size: 12px; fill: #555; }
+.chart-guide { stroke: #888; stroke-dasharray: 6 4; }
+.series path { fill: none; stroke-width: 2; }
+.series-ours path { stroke: #1a1a1a; }
+.series-ours circle { fill: #1a1a1a; }
+.series-ref-circle path { stroke: #999; stroke-dasharray: 3 3; }
+.series-ref-circle circle { fill: #fff; stroke: #777; stroke-width: 2; }
+.series-ref-square rect { fill: #999; }
+.chart-key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: #444; }
+.key::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.key-ours::before { background: #1a1a1a; border-radius: 50%; }
+.key-ref-circle::before { border: 2px solid #777; border-radius: 50%; width: 8px; height: 8px; }
+.key-ref-square::before { background: #999; }
+.key-guide::before { border-top: 2px dashed #888; height: 0; width: 16px; vertical-align: 3px; }
+.validation-refs { padding-left: 18px; display: grid; gap: 6px; }

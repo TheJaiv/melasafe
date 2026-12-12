@@ -2,6 +2,7 @@
 // simulation verifies: a fix is only called safer when the full run of it passes this rule.
 import type { Metrics } from '../shared/types'
 import { score } from '../sim/score'
+import { peakText } from './numbersText'
 
 const MAX_PER_M2 = 8 // the simulation never packs more than this into a square metre
 
@@ -59,7 +60,7 @@ const ROWS: Row[] = [
   {
     label: 'Peak crowding',
     value: (m) => m.peakDensity,
-    format: (v) => v.toFixed(1),
+    format: peakText,
     unit: 'people/m²',
     same: 0.05,
   },

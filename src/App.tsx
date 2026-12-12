@@ -31,6 +31,7 @@ import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
 import type { Language, Layout, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
+import { ValidationPage } from './validation/ValidationPage'
 
 type PlanView = 'plan' | 'crowd' | 'safer'
 const PLAN_VIEWS: { id: PlanView; label: string }[] = [
@@ -56,6 +57,7 @@ export default function App() {
   const page = route(location.pathname, location.search)
   if (page === 'status') return <StatusPage />
   if (page === 'demos') return <DemosPage />
+  if (page === 'validation') return <ValidationPage />
   if (page === 'home') return <Home />
   return <Main />
 }
@@ -245,6 +247,8 @@ function Main() {
                     layout={layout}
                     scenario={scenario}
                     peakAt={base.metrics.peakDensityAt}
+                    metrics={base.metrics}
+                    onEditAssumptions={() => setStep('event')}
                     onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
                     onSeeCrowd={() => setView('crowd')}
                   />

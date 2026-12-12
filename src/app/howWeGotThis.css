@@ -1,0 +1,7 @@
+/* "How we got this" (B19): a quiet fold-out under a headline number. */
+.how { margin: 4px 0 10px; font-size: 13px; }
+.how > summary { cursor: pointer; color: #444; text-decoration: underline; width: fit-content; }
+.how[open] > summary { margin-bottom: 4px; }
+.how-lines { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 3px; }
+.how-head { margin: 6px 0 2px; font-weight: 600; }
+.how .link-button { font-size: 13px; }

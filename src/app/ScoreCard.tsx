@@ -1,8 +1,10 @@
-import type { Metrics, ScenarioMode } from '../shared/types'
-import { BAND_LEGEND, scoreLines } from './scoreLines'
+import type { Metrics, RunRange, ScenarioMode } from '../shared/types'
+import { HowWeKnow } from './HowWeKnow'
+import { crushArithmetic } from './numbersText'
+import { BAND_LEGEND, CAR_GAP_M, scoreLines } from './scoreLines'
 
 /** The run's numbers, each with one plain line, plus the colour legend. */
-export function ScoreCard({ metrics, mode }: { metrics: Metrics; mode: ScenarioMode }) {
+export function ScoreCard({ metrics, mode, range }: { metrics: Metrics; mode: ScenarioMode; range?: RunRange }) {
   return (
     <div className="score-card">
       <dl>
@@ -26,6 +28,15 @@ export function ScoreCard({ metrics, mode }: { metrics: Metrics; mode: ScenarioM
           </li>
         ))}
       </ul>
+      <HowWeKnow
+        lines={[
+          crushArithmetic(metrics),
+          'People are moved on a 1 m grid every half second; they slow down as a square metre fills and stop at 8 people per m², the most the model holds.',
+          `Car queue: stopped cars in one line, about ${CAR_GAP_M} m of road per car. Car delay: average extra minutes per vehicle against driving the same roads empty at 25 km/h, waiting to get on the road included.`,
+          `Time to clear: minutes until the last person ${mode === 'exit-all' ? 'has left' : 'has reached where they were going'}.`,
+        ]}
+        range={range}
+      />
     </div>
   )
 }

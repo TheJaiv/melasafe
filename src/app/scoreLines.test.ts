@@ -24,6 +24,10 @@ describe('scoreLines', () => {
     ])
   })
 
+  it('never shows 8.0 at the model ceiling (B19)', () => {
+    expect(scoreLines({ ...m, peakDensity: 8 }, 'rush')[0].value).toBe('8 or more (model limit) people/m²')
+  })
+
   it('gives the peak its band colour and says when it happened', () => {
     const peak = scoreLines(m, 'rush')[0]
     expect(peak.band?.key).toBe('red')

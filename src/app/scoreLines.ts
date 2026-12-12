@@ -1,9 +1,10 @@
 // Score card wording (pure, tested): each number with one plain line a committee member understands.
 import { DENSITY_DANGER, type Metrics, type ScenarioMode } from '../shared/types'
+import { peakText } from './numbersText'
 import { formatClock } from './playback'
 import { densityBand, type Band } from './scenario'
 
-const CAR_GAP_M = 6 // one queued car takes about 6 m of road
+export const CAR_GAP_M = 6 // one queued car takes about 6 m of road
 
 export type ScoreLine = { label: string; value: string; meaning: string; band?: Band }
 
@@ -20,7 +21,7 @@ export function scoreLines(m: Metrics, mode: ScenarioMode): ScoreLine[] {
   return [
     {
       label: 'Peak crowding',
-      value: `${m.peakDensity.toFixed(1)} people/m²`,
+      value: `${peakText(m.peakDensity)} people/m²`,
       meaning: `${BAND_MEANING[band.key]} Worst at ${formatClock(m.peakDensityAtSec)} into the run.`,
       band,
     },

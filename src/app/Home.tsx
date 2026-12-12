@@ -53,7 +53,7 @@ export function Home() {
 
       <footer className="home-foot">
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
-        <a href="/demos">Demos</a> · <a href="/status">Build status</a>
+        <a href="/demos">Demos</a> · <a href="/validation">Validation</a> · <a href="/status">Build status</a>
       </footer>
     </main>
   )

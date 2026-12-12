@@ -1,5 +1,7 @@
-import type { EventPlan, Layout, Scenario, Vec2 } from '../shared/types'
+import type { EventPlan, Layout, Metrics, Scenario, Vec2 } from '../shared/types'
 import { nearestLabel, verdictLine } from './eventPlanView'
+import { HowWeKnow } from './HowWeKnow'
+import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from './numbersText'
 import { clockAt } from './scenario'
 
 const centre = (pts: Vec2[]): Vec2 => ({
@@ -17,8 +19,10 @@ export function EventPlanPanel({
   layout,
   scenario,
   peakAt,
+  metrics,
   onFocus,
   onSeeCrowd,
+  onEditAssumptions,
 }: {
   plan: EventPlan
   mock: boolean
@@ -26,9 +30,13 @@ export function EventPlanPanel({
   layout: Layout
   scenario: Scenario
   peakAt: Vec2
+  /** The run's numbers, for "How we got this" (B19). */
+  metrics: Metrics
   onFocus: (p: Vec2) => void
   onSeeCrowd: () => void
+  onEditAssumptions: () => void
 }) {
+  const assumed = assumptions(layout, scenario)
   const at = (min: number) => clockAt(scenario.startClock, min)
   const item = (key: string, p: Vec2 | undefined, label: string, body: string) => (
     <li key={key}>
@@ -49,6 +57,20 @@ export function EventPlanPanel({
       <p className={`plan-verdict verdict-${plan.verdict === 'safe' ? 'safer' : plan.verdict === 'tight' ? 'small' : 'worse'}`}>
         {verdictLine(plan, scenario, nearestLabel(layout, peakAt), checking)}
       </p>
+      <HowWeKnow
+        lines={[
+          `People: ${peopleArithmetic(scenario)}.`,
+          ...[arrivalArithmetic(scenario)].filter((l): l is string => l !== null),
+          ...gateArithmetic(layout),
+          ...queueArithmetic(layout, scenario),
+          ...areaArithmetic(layout),
+          crushArithmetic(metrics),
+          ...(plan.safeLimit !== null ? [`Holds about ${plan.safeLimit.toLocaleString('en-IN')}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds.`] : []),
+        ]}
+        range={plan.range}
+        assumptions={assumed}
+        onEditAssumptions={onEditAssumptions}
+      />
       <button type="button" className="btn" onClick={onSeeCrowd}>
         See the crowd
       </button>
@@ -74,6 +96,17 @@ export function EventPlanPanel({
         <p className="small plan-warn">
           {n(plan.overflowCars)} cars will not fit: ask guests to share cars or come by auto, or find more parking nearby.
         </p>
+      )}
+      {plan.parking.length > 0 && (
+        <HowWeKnow
+          lines={[
+            ...parkingArithmetic(scenario, layout),
+            `In this run ${n(plan.overflowCars)} ${plan.overflowCars === 1 ? 'vehicle' : 'vehicles'} found every space taken; each lot fills nearest first, from the road the car comes in on.`,
+          ]}
+          showRange={false}
+          assumptions={assumed.filter((a) => a.label !== 'Arrival window' && !a.label.endsWith('let in'))}
+          onEditAssumptions={onEditAssumptions}
+        />
       )}
 
       <h3>Banners</h3>
