@@ -25,3 +25,5 @@ Asked for by the team (passed on by Aditya): the last screen of /check should sh
 ## Result
 
 The last screen of /check shows where the crowd packs, with no extra click.
+
+Update 17:35: the building gap noted above is closed (commit ecc152b). `Answer.tsx` runs a drawn place through `withBuildings`, and `CrowdMap.tsx` draws the buildings.
