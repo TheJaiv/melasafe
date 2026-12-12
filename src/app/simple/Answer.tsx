@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FixResult, Layout, Scenario, Vec2 } from '../../shared/types'
 import { DrawingWarnings } from '../DrawingWarnings'
 import { loadLayout } from '../editor/editorModel'
-import { EventPlanLayer } from '../EventPlanLayer'
 import { crushWindow, nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { MapGrab, PrintPack } from '../PrintPack'
@@ -13,6 +12,7 @@ import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
 import { inputKey, useSimulation } from '../useSimulation'
 import { CrowdMap } from './CrowdMap'
+import { CrowdKey, CrowdPlayer } from './CrowdPlayer'
 import { MakeSafer } from './MakeSafer'
 import { PlaceMap } from './PlaceMap'
 import { answerMessage, expertWouldReplace, headline, isRough, limitAssumes, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
@@ -42,6 +42,7 @@ export function Answer({
 }) {
   const sim = useSimulation()
   const [note, setNote] = useState('')
+  const [controls, setControls] = useState<HTMLElement | null>(null)
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
   // The place people go has its walls and entrances there too (B37); the example keeps its drawn layout.
@@ -94,8 +95,8 @@ export function Answer({
   const tone = plan?.verdict === 'unsafe' ? 'worse' : plan?.verdict === 'tight' || rough ? 'small' : 'safer'
 
   return (
-    <>
-      <div className="simple-body">
+    <div className="answer-col">
+      <div className="simple-body answer-top">
         {example && (
           <p className="simple-hint">
             Example: {layout.name}, {scenario.name}. The full demo, with its walls, gate, parking and cars; the crowd is an estimate.
@@ -161,7 +162,14 @@ export function Answer({
               </p>
             ))}
             <DrawingWarnings layout={layout} />
+          </>
+        )}
+      </div>
 
+      {/* On a phone the map sits here, right under the verdict (B40): simple.css orders it. */}
+      <div className="simple-body answer-rest">
+        {card && plan && result && (
+          <>
             <h2>What to do</h2>
             <ol className="simple-actions">
               {actions.map((a) => (
@@ -252,20 +260,27 @@ export function Answer({
           <a href="/validation">How accurate is it?</a>
         </nav>
       </div>
-      <PlaceMap layout={layout}>
-        <MapGrab />
-        {plan && result && (
-          <EventPlanLayer
-            plan={plan}
-            layout={layout}
-            risk={
-              crushWindow(plan.timeline)
-                ? { p: result.metrics.peakDensityAt, label: crushWindow(plan.timeline)?.crush ? 'Crush risk' : 'Crowded' }
-                : undefined
-            }
-          />
-        )}
-      </PlaceMap>
-    </>
+      <div className="answer-map">
+        <PlaceMap layout={layout}>
+          <MapGrab />
+          {plan && result && (
+            <CrowdPlayer
+              plan={plan}
+              layout={layout}
+              scenario={scenario}
+              result={result}
+              risk={
+                crushWindow(plan.timeline)
+                  ? { p: result.metrics.peakDensityAt, label: crushWindow(plan.timeline)?.crush ? 'Crush risk' : 'Crowded' }
+                  : undefined
+              }
+              controls={controls}
+            />
+          )}
+        </PlaceMap>
+        <div ref={setControls} />
+        {plan && result && result.frames.length > 0 && <CrowdKey />}
+      </div>
+    </div>
   )
 }

@@ -45,6 +45,27 @@
 .simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 .simple-answer .simple-map { height: 45vh; }
 
+/* The answer (B40). On a phone: the verdict, the crowd moving on the map, then the rest. */
+.answer-col { display: flex; flex-direction: column; gap: 12px; }
+.answer-top { order: 1; }
+.answer-map { order: 2; display: flex; flex-direction: column; gap: 6px; }
+.answer-rest { order: 3; }
+.crowd-player { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.crowd-player-views { display: flex; gap: 4px; margin-right: auto; }
+.simple .crowd-player .btn, .crowd-player .tool { min-height: 40px; padding: 4px 10px; font-size: 14px; }
+.crowd-player .clock { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 4.6em; text-align: center; }
+.crowd-player-key { margin: 0; }
+/* On a phone: what to show on one row, Pause, the time and the speeds on the next. */
+@media (max-width: 480px) {
+  .crowd-player-views { flex: 1 1 100%; margin-right: 0; }
+  .crowd-player-views .tool { flex: 1; }
+  .crowd-player > .btn { flex: 1; }
+}
+.crowd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+.crowd-dot-free { background: #2e8540; }
+.crowd-dot-busy { background: #e8a400; }
+.crowd-dot-danger { background: #d0021b; }
+
 @media (min-width: 900px) {
   .simple-has-map {
     max-width: none; display: grid; grid-template-columns: 420px 1fr; grid-template-rows: auto 1fr;
@@ -52,7 +73,12 @@
   }
   .simple-has-map > .simple-head { grid-column: 1; grid-row: 1; }
   .simple-has-map > .simple-body { grid-column: 1; grid-row: 2; overflow-y: auto; min-height: 0; padding-right: 4px; }
-  .simple-has-map > .simple-map, .simple-answer.simple-has-map > .simple-map { grid-column: 2; grid-row: 1 / 3; height: auto; }
+  .simple-has-map > .simple-map { grid-column: 2; grid-row: 1 / 3; height: auto; }
+  /* The answer: verdict and the rest scroll together in the left column, the map fills the right one. */
+  .simple-answer.simple-has-map { position: relative; overflow: hidden; }
+  .simple-has-map > .answer-col { grid-column: 1; grid-row: 2; overflow-y: auto; min-height: 0; padding-right: 4px; }
+  .simple-has-map .answer-map { position: absolute; left: 456px; right: 16px; top: 16px; bottom: 16px; }
+  .simple-answer .answer-map .simple-map { flex: 1; height: auto; min-height: 0; }
 }
 
 /* The printed plan and annexure say what the quick check left out (Answer.tsx sets the text while it is open). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Frame } from '../shared/types'
-import { advanceTime, formatClock, frameAt, interpolatePeople, roadLoadColor } from './playback'
+import { advanceTime, formatClock, frameAt, interpolatePeople, roadLine, roadLoadColor, worstWindow } from './playback'
 
 const frame = (tSec: number, people: number[]): Frame => ({
   tSec,
@@ -42,6 +42,22 @@ describe('formatClock', () => {
     expect(formatClock(0)).toBe('0:00')
     expect(formatClock(125)).toBe('2:05')
     expect(formatClock(3725)).toBe('1:02:05')
+  })
+})
+
+describe('looping round the worst moment (B40)', () => {
+  it('starts 5 minutes before it, ends 10 after, and stays inside the run', () => {
+    expect(worstWindow(1800, 7200)).toEqual({ from: 1500, to: 2400 })
+    expect(worstWindow(60, 7200)).toEqual({ from: 0, to: 660 })
+    expect(worstWindow(7100, 7200)).toEqual({ from: 6800, to: 7200 })
+    expect(worstWindow(0, 7200)).toEqual({ from: 0, to: 600 })
+  })
+})
+
+describe('roadLine', () => {
+  it('a free road is thinner and paler than a busy or jammed one', () => {
+    expect(roadLine(0.2).width).toBeLessThan(roadLine(0.6).width)
+    expect(roadLine(0.2).alpha).toBeLessThan(roadLine(1).alpha)
   })
 })
 

@@ -2,21 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import { toLatLng } from '../shared/geo'
 import type { Layout, SimResult, Vec2 } from '../shared/types'
 import { useMap } from './MapView'
-import { advanceTime, frameAt, interpolatePeople, roadLoadColor } from './playback'
+import { advanceTime, frameAt, interpolatePeople, roadLine, roadLoadColor } from './playback'
 import { densityBand } from './scenario'
 import { Timeline } from './Timeline'
 
 const PERSON_M = 0.45 // drawn size of a person in metres (kept between 1.2 and 4 px)
 
-/** Playback clock: time in sim seconds, play/pause and speed. Starts again whenever `restartOn` changes. */
-export function usePlaybackClock(endSec: number, restartOn: unknown) {
-  const [t, setT] = useState(0)
+/** Playback clock: time in sim seconds, play/pause and speed. Starts again whenever `restartOn` changes. With `loopFrom` it
+ * plays from there to `endSec` again and again (B40), and stands still at first for people who ask for less motion. */
+export function usePlaybackClock(endSec: number, restartOn: unknown, { loopFrom, startSpeed = 4 }: { loopFrom?: number; startSpeed?: number } = {}) {
+  const start = loopFrom ?? 0
+  const [t, setT] = useState(start)
   const [playing, setPlaying] = useState(true)
-  const [speed, setSpeed] = useState<number>(4)
+  const [speed, setSpeed] = useState<number>(startSpeed)
 
   useEffect(() => {
-    setT(0)
-    setPlaying(true)
+    setT(start)
+    setPlaying(loopFrom === undefined || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [restartOn])
 
   useEffect(() => {
@@ -27,13 +29,14 @@ export function usePlaybackClock(endSec: number, restartOn: unknown) {
       last = now
       setT((prev) => {
         const r = advanceTime(prev, dt, speed, endSec)
+        if (r.ended && loopFrom !== undefined) return loopFrom
         if (r.ended) setPlaying(false)
         return r.t
       })
       raf = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(raf)
-  }, [playing, speed, endSec])
+  }, [playing, speed, endSec, loopFrom])
 
   const timeline = (
     <Timeline
@@ -53,7 +56,7 @@ export function usePlaybackClock(endSec: number, restartOn: unknown) {
       }}
     />
   )
-  return { t, timeline }
+  return { t, timeline, playing, setPlaying, speed, setSpeed }
 }
 
 export const endOf = (result: SimResult) => (result.frames.length ? result.frames[result.frames.length - 1].tSec : 0)
@@ -69,8 +72,8 @@ export function Playback({ result, layout }: { result: SimResult; layout: Layout
   )
 }
 
-/** Draws one run at time `t` on a canvas over the map from useMap(). */
-export function PlaybackCanvas({ result, layout, t }: { result: SimResult; layout: Layout; t: number }) {
+/** Draws one run at time `t` on a canvas over the map from useMap(). `roads` false: an event with nobody in a car has none to show. */
+export function PlaybackCanvas({ result, layout, t, roads = true }: { result: SimResult; layout: Layout; t: number; roads?: boolean }) {
   const map = useMap()
   const canvas = useRef<HTMLCanvasElement>(null)
   const frames = result.frames
@@ -114,11 +117,12 @@ export function PlaybackCanvas({ result, layout, t }: { result: SimResult; layou
     // Roads by load.
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
-    ctx.lineWidth = 5
-    ctx.globalAlpha = 0.85
-    for (const seg of layout.roads.segments) {
+    for (const seg of roads ? layout.roads.segments : []) {
       const load = f.roadLoad[seg.id]
       if (load === undefined || seg.points.length < 2) continue
+      const line = roadLine(load)
+      ctx.lineWidth = line.width
+      ctx.globalAlpha = line.alpha
       ctx.strokeStyle = roadLoadColor(load)
       ctx.beginPath()
       seg.points.forEach((p, i) => (i ? ctx.lineTo(sx(p.x, p.y), sy(p.x, p.y)) : ctx.moveTo(sx(p.x, p.y), sy(p.x, p.y))))

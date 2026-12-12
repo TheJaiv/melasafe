@@ -33,6 +33,12 @@ export function advanceTime(t: number, realMs: number, speed: number, endSec: nu
   return next >= endSec ? { t: endSec, ended: true } : { t: next, ended: false }
 }
 
+/** The part of a run worth looping (B40): from 5 minutes before the worst moment to 10 after it, kept inside the run. */
+export function worstWindow(worstSec: number, endSec: number): { from: number; to: number } {
+  const from = Math.max(0, Math.min(worstSec, endSec) - 5 * 60)
+  return { from, to: Math.min(endSec, Math.max(from + 60, worstSec + 10 * 60)) }
+}
+
 export function formatClock(sec: number): string {
   const s = Math.max(0, Math.floor(sec))
   const h = Math.floor(s / 3600)
@@ -40,6 +46,9 @@ export function formatClock(sec: number): string {
   const ss = String(s % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
+
+/** How a road is drawn under the crowd: a free one thin and pale, so the people and the jams are what stands out (B39, B40). */
+export const roadLine = (load: number) => (load < 0.5 ? { width: 2, alpha: 0.3 } : { width: 5, alpha: 0.85 })
 
 export function roadLoadColor(load: number): string {
   if (load < 0.5) return '#2e8540'
