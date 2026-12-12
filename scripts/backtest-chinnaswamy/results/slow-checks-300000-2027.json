@@ -1,0 +1,160 @@
+{
+ "setup": "slow-checks",
+ "people": 300000,
+ "seed": 2027,
+ "engine": "4605639",
+ "runSec": 268,
+ "minutesAtCrushAnywhere": 206.9,
+ "full": {
+  "at": "15:53",
+  "outside": 265000
+ },
+ "noRoomOnTheMap": 0,
+ "warnings": [
+  "Inside the stadium grounds was full (35,000 people) at 3:53 PM. 2,65,000 people were still outside at the end."
+ ],
+ "cameInBy": {
+  "G1": 2937,
+  "G2": 2601,
+  "G3": 2465,
+  "G4": 2506,
+  "G5": 2490,
+  "G6": 2646,
+  "G7": 2829,
+  "G8": 2714,
+  "G9": 2698,
+  "G17": 3077,
+  "G18": 1045,
+  "G19": 419,
+  "G20": 2705,
+  "G21": 3036
+ },
+ "gates": [
+  {
+   "id": "G1",
+   "minutesAtCrush": 208,
+   "from": "14:03",
+   "mostPeopleAtCrush": 6864,
+   "peak": 8
+  },
+  {
+   "id": "G2",
+   "minutesAtCrush": 200,
+   "from": "14:10",
+   "mostPeopleAtCrush": 4484,
+   "peak": 8
+  },
+  {
+   "id": "G3",
+   "minutesAtCrush": 197,
+   "from": "14:14",
+   "mostPeopleAtCrush": 4013,
+   "peak": 8
+  },
+  {
+   "id": "G4",
+   "minutesAtCrush": 195,
+   "from": "14:16",
+   "mostPeopleAtCrush": 4063,
+   "peak": 8
+  },
+  {
+   "id": "G5",
+   "minutesAtCrush": 195,
+   "from": "14:16",
+   "mostPeopleAtCrush": 3470,
+   "peak": 8
+  },
+  {
+   "id": "G6",
+   "minutesAtCrush": 198,
+   "from": "14:13",
+   "mostPeopleAtCrush": 5475,
+   "peak": 8
+  },
+  {
+   "id": "G7",
+   "minutesAtCrush": 204,
+   "from": "14:07",
+   "mostPeopleAtCrush": 5294,
+   "peak": 8
+  },
+  {
+   "id": "G8",
+   "minutesAtCrush": 206,
+   "from": "14:05",
+   "mostPeopleAtCrush": 3228,
+   "peak": 8
+  },
+  {
+   "id": "G9",
+   "minutesAtCrush": 206,
+   "from": "14:05",
+   "mostPeopleAtCrush": 5783,
+   "peak": 8
+  },
+  {
+   "id": "G17",
+   "minutesAtCrush": 204,
+   "from": "14:06",
+   "mostPeopleAtCrush": 2997,
+   "peak": 8
+  },
+  {
+   "id": "G18",
+   "minutesAtCrush": 97,
+   "from": "14:51",
+   "mostPeopleAtCrush": 78,
+   "peak": 8
+  },
+  {
+   "id": "G19",
+   "minutesAtCrush": 94,
+   "from": "14:23",
+   "mostPeopleAtCrush": 165,
+   "peak": 8
+  },
+  {
+   "id": "G20",
+   "minutesAtCrush": 137,
+   "from": "14:12",
+   "mostPeopleAtCrush": 157,
+   "peak": 8
+  },
+  {
+   "id": "G21",
+   "minutesAtCrush": 206,
+   "from": "14:05",
+   "mostPeopleAtCrush": 1712,
+   "peak": 8
+  }
+ ],
+ "roads": [
+  {
+   "road": "Queen's Road",
+   "metres": 190,
+   "areaM2": 5597,
+   "minutesAtCrush": 208,
+   "minutesBlocked": 153,
+   "blockedFrom": "14:56",
+   "longestBlockedM": 190,
+   "densestStretchPerM2": 7.9,
+   "mostPeople": 42893,
+   "mostAt": "17:29",
+   "atEnd": 42861
+  },
+  {
+   "road": "Link Road",
+   "metres": 230,
+   "areaM2": 1523,
+   "minutesAtCrush": 206,
+   "minutesBlocked": 203,
+   "blockedFrom": "14:08",
+   "longestBlockedM": 10,
+   "densestStretchPerM2": 6.9,
+   "mostPeople": 1159,
+   "mostAt": "17:21",
+   "atEnd": 1155
+  }
+ ]
+}
