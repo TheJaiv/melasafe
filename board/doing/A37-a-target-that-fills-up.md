@@ -3,8 +3,8 @@
 - Lane: A (simulation), right after A36. An exception to the freeze (DECISIONS 17:15).
 - Depends on: nothing
 - Files: src/shared/types.ts (doc of the existing `capacity` field), src/sim/grid.ts, src/sim/crowd.ts, tests
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, running lane A too)
+- Started: Sat 21:17
 
 ## Goal
 
