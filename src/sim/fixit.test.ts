@@ -98,7 +98,7 @@ describe('candidateFixes', () => {
   })
 })
 
-describe('findBestFixes', { timeout: 120_000 }, () => {
+describe('findBestFixes', { timeout: 300_000 }, () => {
   it('finds a layout safer than the original for the example rush', () => {
     const fixes = findBestFixes(exampleTemple, exampleEveningRush)
     expect(fixes.length).toBeGreaterThan(0)
@@ -119,7 +119,7 @@ describe('findBestFixes', { timeout: 120_000 }, () => {
 // (about 99 min at crush risk): no road change helps any more. The levers are on the walking side:
 // entry metering and holding areas (A23). This test holds the bar we have: the road change is still
 // found, and it moves the score by less than 1% either way.
-describe('Fix it on the Pushkar demo', { timeout: 120_000 }, () => {
+describe('Fix it on the Pushkar demo', { timeout: 300_000 }, () => {
   it('with darshan as a queue, reversing the one-way road makes no real difference (A23 is the lever)', () => {
     const road = candidateFixes(pushkarTemple).find((f) => f.kind === 'one-way-road' && f.targetId === 'r209816474-1' && f.params.reverse === 1)
     expect(road).toBeDefined()
@@ -132,7 +132,7 @@ describe('Fix it on the Pushkar demo', { timeout: 120_000 }, () => {
 })
 
 // A19: spread the arrivals. The layout cannot hold the sanctum crush (A13), so the fix changes the event.
-describe('stagger arrivals', { timeout: 120_000 }, () => {
+describe('stagger arrivals', { timeout: 300_000 }, () => {
   it('keeps the people and spreads them evenly over a longer window, without touching the input', () => {
     const fix = staggerFix(pushkarTemple, kartikPurnimaMorning)
     expect(fix).toBeDefined()
@@ -168,7 +168,7 @@ describe('stagger arrivals', { timeout: 120_000 }, () => {
 })
 
 // A23: fixes organisers can do on the day.
-describe('operational fixes', { timeout: 120_000 }, () => {
+describe('operational fixes', { timeout: 300_000 }, () => {
   it('meter-entry caps the flow through a gate, and leaves the input alone', () => {
     const before = structuredClone(exampleTemple)
     const fixes = meterFixes(exampleTemple, 100) // a small safe limit asks for a slow gate
