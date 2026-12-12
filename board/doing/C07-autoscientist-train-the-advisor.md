@@ -1,10 +1,10 @@
 # C07 AutoScientist: train the advisor
 
 - Lane: C (AI, Adaption, status)
-- Depends on: C06
+- Depends on: C07a (the simulator pairs; DECISIONS 00:10 trains on pairs, so C06's adapted rows are not needed for this run)
 - Files: ai/train.py
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Sat 12 Dec 09:30 IST
 
 ## Goal
 
