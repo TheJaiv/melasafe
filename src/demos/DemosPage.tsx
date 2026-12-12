@@ -62,10 +62,10 @@ export function DemosPage() {
       </section>
       {backtests.length > 0 && (
         <section>
-          <h2>Back-test: a real crush, rebuilt</h2>
+          <h2>Back-tests: real crushes, rebuilt</h2>
           <p className="demos-lead">
-            The Elphinstone Road footbridge in Mumbai, 29 September 2017, rebuilt from public reports: as it was, then with the changes the inquiry
-            recommended.
+            Real crushes rebuilt from public reports, to see whether the model finds the spot where it happened: the Elphinstone Road footbridge in
+            Mumbai (2017), as it was and with the changes the inquiry recommended, and Chinnaswamy Stadium in Bengaluru (2025).
           </p>
           <ul className="demo-list">
             {backtests.map((d) => (
