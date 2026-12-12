@@ -21,7 +21,7 @@ Someone who is sent the link should know in five seconds what this is and see a 
 
 ## Done when
 
-- [ ] from `/`, "See an example plan" shows a real (not mock) plan in one click
+- [x] from `/`, "See an example plan" shows a real (not mock) plan in one click (Sat 12 Dec: one click, Pushkar plan in 18 s, safe limit 12 s later, no mock label)
 - [x] the three steps work end to end on the society demo, at 375 px too
 - [x] `npm run check` passes
 
@@ -38,3 +38,5 @@ Someone who is sent the link should know in five seconds what this is and see a 
 - Not done: no visual restyle (DECISIONS 00:10). The plan step's "See the crowd" appears twice (the view buttons and the button under the verdict); both go to the same place.
 
 ## Result
+
+Front page at `/`, the tool at `/plan` in three steps; the example opens the real Pushkar plan in one click.

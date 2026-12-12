@@ -25,7 +25,7 @@ Show the traffic plan the way police advisories look, with the ambulance time as
 ## Done when
 
 - [ ] the Traffic view and its print button are hidden behind one flag, and nothing says "Mock traffic plan" (A26 cut 09:45)
-- [ ] slots appear for a stagger fix and each message copies
+- [x] slots appear for a stagger fix and each message copies (Sat 12 Dec: Pushkar, Make it safer finds "Let people in over 4 hours, in steady waves"; Check and compare shows 8 slots 5:00 to 9:00 AM of about 838 people; a real click on Copy message put the slot text on the clipboard and said "Copied.")
 - [x] `npm run check` passes (40 files, 350 tests, Sat 12 Dec)
 
 ## Handoff

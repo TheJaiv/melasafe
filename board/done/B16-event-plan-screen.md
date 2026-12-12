@@ -22,7 +22,7 @@ After Run, the first thing on screen is the answer, not the animation: is it saf
 
 ## Done when
 
-- [ ] on the Pushkar demo and the society demo (C13), the screen shows the verdict, the safe limit and all five lists with their markers
+- [x] on the Pushkar demo and the society demo (C13), the screen shows the verdict, the safe limit and all five lists with their markers (Sat 12 Dec, headless Edge: real plan, no mock label; Pushkar "Not safe for 6,700 people. This layout holds about 1,733 at once." with 29 map markers; society "Tight for 920 people. This layout holds about 3,436 at once. 82 cars find no parking." with 34)
 - [x] `clockAt` test passes; the screen works at 375 px
 - [x] `npm run check` passes
 
@@ -39,3 +39,5 @@ After Run, the first thing on screen is the answer, not the animation: is it saf
   - Next: when A14 and A18 are in done, open both demos, check the safe limit shows, tick box 1, move to done.
 
 ## Result
+
+The event plan screen shows lane A's real plan (A14 safe limit, A18 plan) on both demos; a tight verdict now names its reason when it is the parking.
