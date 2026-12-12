@@ -167,7 +167,7 @@ export function PrintPack({
         <button type="button" className="btn" disabled={plan.signs.length === 0} onClick={() => print('banners')}>
           Print banners
         </button>
-        <button type="button" className="btn" disabled={plan.posts.length === 0} onClick={() => print('cards')}>
+        <button type="button" className="btn" disabled={plan.posts.length === 0 || checking} onClick={() => print('cards')}>
           Volunteer cards
         </button>
         <button type="button" className="btn" disabled={!metrics || checking} onClick={() => print('annexure')}>
@@ -257,6 +257,16 @@ export function PrintPack({
                         <p>
                           <strong>Time:</strong> {c.window}
                         </p>
+                      )}
+                      {c.stop && (
+                        <div className="pp-card-stop" lang={safety?.language}>
+                          <p>{c.stop.rule}</p>
+                          {c.stop.lines.map((line) => (
+                            <p className="pp-tally" key={line}>
+                              {line} <span />
+                            </p>
+                          ))}
+                        </div>
                       )}
                     </div>
                   ))}

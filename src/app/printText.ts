@@ -106,7 +106,23 @@ export interface VolunteerCard {
   /** "the main gate" */
   place: string
   duty: string
+  /** Gate cards only (A30): the rule, then one line per check time with room to write the count. */
+  stop?: { rule: string; lines: string[] }
   window: string
+}
+
+/** The stop-entry rule (A30) in the card's language, with a gap to write the count in. */
+function stopRule(checks: NonNullable<EventPlan['posts'][number]['stopEntry']>, language: string | undefined): VolunteerCard['stop'] {
+  const hi = language === 'hi'
+  return {
+    rule: hi
+      ? 'प्रवेश रोकें: अंदर जाने वालों को गिनें। दिए समय तक इस संख्या से ज़्यादा लोग अंदर जा चुके हों, तो 5 मिनट के लिए द्वार बंद करें और मुख्य चौकी को सूचना दें।'
+      : 'Stop entry: count people going in. If more than this have gone in by the time shown, close for 5 minutes and send word to the main post.',
+    lines: checks.map((c) => {
+      const n = c.people.toLocaleString('en-IN')
+      return hi ? `${c.byClock} तक: ${n}। गिनती:` : `By ${c.byClock}: ${n}. Counted:`
+    }),
+  }
 }
 
 /** One card per post: id, place, duty (the written duty card by id, else the plan's) and the time window. */
@@ -118,6 +134,7 @@ export function volunteerCards(plan: EventPlan, layout: Layout, scenario: Scenar
     people: v.people,
     place: nearestLabel(layout, v.p),
     duty: cards.get(v.id) || v.duty,
+    ...(v.stopEntry?.length && { stop: stopRule(v.stopEntry, safety?.language) }),
     window,
   }))
 }

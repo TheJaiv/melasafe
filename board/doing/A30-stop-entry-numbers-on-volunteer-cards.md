@@ -25,4 +25,6 @@ Give each gate volunteer a printed rule they can follow on the day without a con
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+Sat 12:50: `src/sim/stopEntry.ts`, `planPosts` and the card wording are in and tested. Next: no numbers for back-tests (only `exit-all` is skipped now), and fix the per-gate share: walkers whose route crosses no entry gate (Shanti Vihar's towers and parking) are still counted at the side gate.
+
 ## Result

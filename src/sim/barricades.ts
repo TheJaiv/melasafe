@@ -2,6 +2,7 @@ import { DEFAULT_SIM_OPTIONS, DENSITY_AMBER, type Fix, type Layout, type LayoutE
 import { runSimulation } from './engine'
 import { crowdGates, gateWidth, peakCarsPerMin, peakPerMin } from './flow'
 import { score } from './score'
+import { stopEntryChecks } from './stopEntry'
 import { centroid, dist, exitRoute, gatesAlong, lengthOf, locate, parkingLabel, pointAt, usedLots, walkOrigins, walkRoute } from './signs'
 
 // Where barricades go and why, and where volunteers or guards stand and what
@@ -230,10 +231,17 @@ export function planBarricades(layout: Layout, result: SimResult, fix?: Fix, opt
 
 // ---------------------------------------------------------------- posts
 
+/** Two gates watched from one post: their counts add up, check time by check time. */
+function addChecks(a: PlanPost['stopEntry'], b: NonNullable<PlanPost['stopEntry']>): PlanPost['stopEntry'] {
+  if (!a) return b
+  return a.map((check) => ({ ...check, people: check.people + (b.find((other) => other.byClock === check.byClock)?.people ?? 0) }))
+}
+
 interface RawPost {
   p: Vec2
   people: number
   duty: string
+  stopEntry?: PlanPost['stopEntry']
 }
 
 /** Entrance of a lot: the point of the nearest road closest to the lot. */
@@ -245,7 +253,7 @@ function lotEntrance(layout: Layout, lot: LayoutElement): Vec2 {
 
 /** Volunteers or guards. With a `scenario` each gate, lot and hotspot is sized by the people (or cars) a minute at the
  * busiest 5 minutes, and says which rule of thumb it used; without one they are 2, 1 and 2. */
-export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[], barricades: PlanBarricade[], scenario?: Scenario): PlanPost[] {
+export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[], barricades: PlanBarricade[], scenario?: Scenario, safePeople?: number): PlanPost[] {
   const raw: RawPost[] = []
   const peak = scenario ? peakPerMin(scenario) : 0
   const carsPeak = scenario ? peakCarsPerMin(scenario) : 0
@@ -253,17 +261,29 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
 
   // Gates that any route uses: the way in, and the way out from the target.
   const used = new Set<string>()
-  for (const from of walkOrigins(layout, result)) for (const id of gatesAlong(layout, walkRoute(layout, from))) used.add(id)
+  const wayIn = new Set<string>()
+  for (const from of walkOrigins(layout, result)) {
+    for (const id of gatesAlong(layout, walkRoute(layout, from))) {
+      used.add(id)
+      wayIn.add(id)
+    }
+  }
   for (const t of layout.elements.filter((e) => e.kind === 'target' && e.points.length > 0)) {
     for (const id of gatesAlong(layout, exitRoute(layout, centroid(t.points)))) used.add(id)
   }
   const usedGates = (scenario ? crowdGates(layout, scenario) : gatesOf(layout)).filter((g) => used.has(g.id))
   const usedWidth = usedGates.reduce((sum, g) => sum + gateWidth(g), 0)
+  // The count to stop entry at is only for gates people come in by, split between those by width.
+  const entries = usedGates.filter((g) => wayIn.has(g.id))
+  const entryWidth = entries.reduce((sum, g) => sum + gateWidth(g), 0)
   for (const gate of gatesOf(layout)) {
     if (!used.has(gate.id)) continue
+    const share = entries.includes(gate) && entryWidth > 0 ? gateWidth(gate) / entryWidth : 0
+    const stopEntry = scenario && safePeople ? stopEntryChecks(scenario, safePeople, share) : []
     const flow = scenario && usedWidth > 0 && usedGates.includes(gate) ? (peak * gateWidth(gate)) / usedWidth : undefined
     raw.push({
       p: mid(gate.points),
+      ...(stopEntry.length > 0 && { stopEntry }),
       people: flow === undefined ? 2 : team(flow / PEOPLE_PER_GATE_VOLUNTEER, 8),
       duty:
         'Keep the gate clear; stop entry if people stand still inside' +
@@ -314,6 +334,7 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
     const near = merged.find((m) => dist(m.p, r.p) <= MERGE_POST_M)
     if (near) {
       near.people += r.people
+      if (r.stopEntry) near.stopEntry = addChecks(near.stopEntry, r.stopEntry)
       if (!near.duty.includes(r.duty)) near.duty = `${near.duty}. ${r.duty}`
     } else merged.push({ ...r, p: { x: round(r.p.x), y: round(r.p.y) } })
   }

@@ -38,7 +38,9 @@ export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimRe
   const signs = planSigns(layout, result, { people: expectedPeople(scenario) })
   const planned = planBarricades(layout, result, opts.fix, { peakPerMin: peakPerMin(scenario) })
   const barricades = opts.verifyBarricades ? verifyBarricades(layout, scenario, planned) : planned
-  const posts = planPosts(layout, result, signs, barricades, scenario)
+  // The stop-entry numbers count from the low end of the safe range, the careful one (A30).
+  const safePeople = opts.safeLimitRange?.low ?? opts.safeLimit ?? undefined
+  const posts = planPosts(layout, result, signs, barricades, scenario, safePeople)
 
   return {
     verdict,

@@ -68,6 +68,9 @@
   .pp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-top: 3mm; }
   .pp-card { border: 1pt solid #000; padding: 2.5mm 3mm; break-inside: avoid; font-size: 10pt; }
   .pp-card p { margin: 0 0 1mm; }
+  .pp-card-stop { border-top: 0.5pt solid #000; margin-top: 2mm; padding-top: 1.5mm; }
+  .pp-tally { display: flex; gap: 2mm; line-height: 1.9; }
+  .pp-tally span { flex: 1; border-bottom: 0.5pt solid #000; }
   .pp-card-id { font-size: 18pt; font-weight: 800; line-height: 1.1; }
   .pp-card-id span { font-size: 11pt; font-weight: 600; margin-left: 2mm; }
 }
