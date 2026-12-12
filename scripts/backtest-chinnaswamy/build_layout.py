@@ -1,19 +1,21 @@
 """Build a MelaSafe Layout of the Chinnaswamy Stadium frontage from the user's OSM extract.
 
 Inputs: chinnaswamy_sim.geojson (OpenStreetMap as of 1 June 2025, with estimated gates) and scenario.json, next to this script.
-Output: layout.json and meta.json next to this script.
+Output: layout.json and meta.json next to this script, and with --demo the demo card's layout (src/demos/chinnaswamy.layout.json:
+the same shapes, with ids the app does not draw, and the ticket checks of the slow-checks setup on every gate).
 
 Method (following SIMULATION_BRIEF.md):
   - walkable = roads buffered to their (ASSUMED) widths plus footpaths, minus buildings,
     minus the stadium grounds; medians and barriers stay walls;
   - the stadium grounds (KSCA sports centre + Mahatma Gandhi Park, which holds Gates 1-3)
     are walled, with 3 m gates (ASSUMED) at the brief's estimated positions;
-  - inside the grounds is the target; arrival points are spawns, repeated in proportion
-    to their ASSUMED shares.
+  - inside the grounds is the target, which holds 35,000 people (A37): then its gates shut;
+  - arrival points are spawns with their ASSUMED shares (A35).
 """
 import json
 import math
 import pathlib
+import sys
 
 import numpy as np
 
@@ -21,6 +23,8 @@ HERE = pathlib.Path(__file__).parent
 SRC = HERE
 gj = json.load(open(SRC / "chinnaswamy_sim.geojson"))
 sc = json.load(open(SRC / "scenario.json"))
+
+CAPACITY = 35000  # the top of the reported 32,000 to 35,000
 
 LAT, LON = sc["coordinates"]["origin_lat"], sc["coordinates"]["origin_lon"]
 K = 111320.0
@@ -167,7 +171,7 @@ for i, pts in enumerate(walls):
 for i, (c0, r0, c1, r1) in enumerate(rects(inner)):
     x0, y0 = X0 + c0, Y0 + r0
     x1, y1 = X0 + c1 + 1, Y0 + r1 + 1
-    elements.append({"id": f"inside-{i}", "kind": "target", "label": "Inside the stadium grounds", "points": [
+    elements.append({"id": f"inside-{i}", "kind": "target", "label": "Inside the stadium grounds", "capacity": CAPACITY, "points": [
         {"x": x0, "y": y0}, {"x": x1, "y": y0}, {"x": x1, "y": y1}, {"x": x0, "y": y1}]})
 
 # Gates: on the band, nearest to the brief's estimated position, next to a walkable cell.
@@ -196,18 +200,16 @@ for g in sc["gates"]:
     gates_meta.append({"id": g["id"], "road": g["road"], "x": round(float(px), 1), "y": round(float(py), 1),
                        "moved_m": round(float(d[j]), 1)})
 
-# Spawns: each arrival point snapped to the nearest walkable cell, repeated by share (35/30/20/10/5 -> 7/6/4/2/1).
+# Spawns: each arrival point snapped to the nearest walkable cell, with its share of the people.
 wr, wc = np.nonzero(walk)
 wx, wy = X0 + wc + 0.5, Y0 + wr + 0.5
 spawns_meta = []
 for a in sc["arrivals"]:
     d = np.hypot(wx - a["x_m"], wy - a["y_m"])
     j = int(np.argmin(d))
-    reps = round(a["share_percent_ASSUMED"] / 5)
-    for k in range(reps):
-        elements.append({"id": f"arrive-{a['name'][:12]}-{k}", "kind": "spawn", "label": a["name"],
-                         "points": [{"x": float(wx[j]), "y": float(wy[j])}]})
-    spawns_meta.append({"name": a["name"], "x": float(wx[j]), "y": float(wy[j]), "moved_m": round(float(d[j]), 1), "spawns": reps})
+    elements.append({"id": f"arrive-{a['name'][:12]}-0", "kind": "spawn", "label": a["name"], "share": a["share_percent_ASSUMED"],
+                     "points": [{"x": float(wx[j]), "y": float(wy[j])}]})
+    spawns_meta.append({"name": a["name"], "x": float(wx[j]), "y": float(wy[j]), "moved_m": round(float(d[j]), 1), "share": a["share_percent_ASSUMED"]})
 
 layout = {
     "version": 1,
@@ -225,3 +227,14 @@ for g in gates_meta:
     print(g)
 for s in spawns_meta:
     print(s)
+
+if "--demo" in sys.argv:
+    MASK = {"block-": "mask-block-", "grounds-wall-": "mask-wall-", "inside-": "mask-inside-"}
+    demo_elements = []
+    for e in elements:
+        head = next((h for h in MASK if e["id"].startswith(h)), None)
+        new_id = MASK[head] + e["id"][len(head):] if head else e["id"].replace(" ", "-")
+        demo_elements.append({**e, "id": new_id,
+                              **({"throughputPerMin": 30} if e["kind"] == "gate" else {})})
+    demo = {**layout, "name": "Chinnaswamy Stadium frontage, 4 June 2025 (approximate reconstruction)", "elements": demo_elements}
+    json.dump(demo, open(HERE / "../../src/demos/chinnaswamy.layout.json", "w"), separators=(",", ":"))

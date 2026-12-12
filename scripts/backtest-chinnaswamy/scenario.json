@@ -125,31 +125,36 @@
       "name": "Cubbon Park metro",
       "x_m": -227.8,
       "y_m": 244.9,
-      "share_percent_ASSUMED": 35
+      "share_percent_ASSUMED": 45,
+      "share_percent_before": 35
     },
     {
       "name": "Vidhana Soudha side (via Cubbon Park)",
       "x_m": -303.7,
       "y_m": 22.3,
-      "share_percent_ASSUMED": 30
+      "share_percent_ASSUMED": 5,
+      "share_percent_before": 30
     },
     {
       "name": "MG Road metro side",
       "x_m": 282.0,
       "y_m": -267.2,
-      "share_percent_ASSUMED": 20
+      "share_percent_ASSUMED": 40,
+      "share_percent_before": 20
     },
     {
       "name": "Queen's Circle / south",
       "x_m": -65.1,
       "y_m": -256.0,
-      "share_percent_ASSUMED": 10
+      "share_percent_ASSUMED": 5,
+      "share_percent_before": 10
     },
     {
       "name": "Cubbon Road east",
       "x_m": 292.9,
       "y_m": 55.7,
-      "share_percent_ASSUMED": 5
+      "share_percent_ASSUMED": 5,
+      "share_percent_before": 5
     }
   ],
   "reported": {
@@ -249,5 +254,6 @@
         true
       ]
     }
-  ]
+  ],
+  "arrival_shares_note": "C18: most people came by the two metro stations (Jaiv's local knowledge, ASSUMED). Namma Metro carried a record 9.66 lakh people that day, but no station counts were found. share_percent_before: the first run's shares."
 }
