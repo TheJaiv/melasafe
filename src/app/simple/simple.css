@@ -30,6 +30,14 @@
 /* /check stays still: no rise-in on the answer card. */
 .simple .verdict-card { animation: none; }
 
+.crowd-map { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.crowd-map svg { display: block; width: 100%; height: auto; background: var(--surface, #fff); border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); }
+.crowd-label { fill: #1a1a1a; paint-order: stroke; stroke: #fff; stroke-width: 0.25em; stroke-linejoin: round; }
+.crowd-key { display: inline-block; width: 10px; height: 10px; vertical-align: baseline; }
+.crowd-key-danger { background: #111; }
+.crowd-key-busy { background: #e8a400; opacity: 0.45; }
+.crowd-key-walked { background: #8a8a82; opacity: 0.25; }
+
 .simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); overflow: hidden; background: #e9eeee; }
 .simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
 .simple-answer .simple-map { height: 60vh; }

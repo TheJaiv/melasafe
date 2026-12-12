@@ -10,6 +10,7 @@ import { whatsappUrl } from '../printText'
 import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
 import { inputKey, useSimulation } from '../useSimulation'
+import { CrowdMap } from './CrowdMap'
 import { PlaceMap } from './PlaceMap'
 import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
 
@@ -121,6 +122,9 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
               </p>
             ))}
             <DrawingWarnings layout={layout} />
+
+            <h2>Where the crowd packs</h2>
+            <CrowdMap layout={layout} result={result} />
 
             <h2>What to do</h2>
             <ol className="simple-actions">
