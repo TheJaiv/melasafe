@@ -2,7 +2,7 @@
 // management plan ("Managing Crowds at Events and Venues of Mass Gathering", Appendix 3.2, the
 // "Event application" list, sections 1 to 9). Pure, tested. Headings MelaSafe cannot fill print
 // empty with "To be filled by the organiser"; nothing is invented for them.
-import type { EventPlan, Language, Layout, Metrics, Scenario } from '../shared/types'
+import type { EventPlan, Language, Layout, Metrics, RoadNetwork, Scenario, SimResult } from '../shared/types'
 import { afterPeople, limitText } from './eventPlanView'
 import { assumptions, GATE_FLOW_PER_M_PER_MIN, SOURCES } from './numbersText'
 import { planLists } from './printText'
@@ -22,6 +22,19 @@ export interface AnnexureSection {
   items: AnnexureItem[]
   /** The outline's other items under this heading, which MelaSafe leaves to the organiser. */
   rest?: string
+}
+
+/** What D06 adds: the fix checked in full in Make it safer, and the base run's ambulance (A25). */
+export interface AnnexureExtra {
+  /** Only a change MelaSafe checked with a full run; `safer` is the Safer rule's verdict (fixCompare.ts). */
+  tested?: { description: string; after: Metrics; safer: boolean }
+  ambulance?: SimResult['ambulance']
+}
+
+/** The name of a road at an ambulance's starting node, or "" when it has none. */
+export function roadAt(roads: RoadNetwork, nodeId: string): string {
+  const s = roads.segments.find((x) => (x.from === nodeId || x.to === nodeId) && x.name)
+  return s?.name ?? ''
 }
 
 export interface AnnexureText {
@@ -82,7 +95,7 @@ const WORDS = {
     rest2: '2.1 to 2.5 transport hubs, stay, kiosks, places of interest, meeting points; 2.8 to 2.12 watch towers, CCTV, police deployment and posts, lost and found; 2.14 to 2.16 health facilities, shops, food; 2.19 to 2.22 assembly points, first aid, fire and ambulance, emergency operations centre',
     rest1: '1.2 history, 1.5 admission, 1.7 to 1.8 management structure and control room, 1.9 special arrangements, 1.10 temporary structures, 1.11 contact details',
     rest4: '4.1 safety policy, 4.6 to 4.7 home guards, civil defence and security agencies, 4.9 fire precautions, 4.10 to 4.12 structures, electrical, environment, 4.14 medical cover, 4.15 to 4.19 site traffic, emergency power, fireworks, gas cylinders, fire drills, 4.20 to 4.21 communication plan and command chain, 4.22 to 4.24 security screening',
-    rest5: '5.1 to 5.5 control room, public information, awareness, utilities, first aid; 5.7 access for ambulances; 5.8 to 5.20 hazards, special needs, transport, lost and found, contractors, chain of command, incident reporting, training',
+    rest5: '5.1 to 5.5 control room, public information, awareness, utilities, first aid; 5.8 to 5.20 hazards, special needs, transport, lost and found, contractors, chain of command, incident reporting, training',
     gate: (label: string, w: number, role: string) => `${label}: ${w} m wide${role}, about ${n(w * GATE_FLOW_PER_M_PER_MIN)} people a minute at the Green Guide rate`,
     wayOut: ', way out only',
     wayIn: ', way in only',
@@ -101,6 +114,22 @@ const WORDS = {
     peak: (v: string) => `Peak density: ${v} people per m².`,
     sameTime: 'in the same time',
     leaving: 'leaving at once',
+    recTitle: 'Recommendation from MelaSafe’s runs (the officer decides)',
+    recWithConditions: (limit: string, claimed: string) => `Approve up to ${limit} as planned, or ${claimed} with these conditions:`,
+    recFix: (d: string, b: number, a: number) => `${d} (checked with a full run: ${n(b)} min at crush risk before, ${n(a)} after).`,
+    recLowers: (limit: string, d: string, b: number, a: number) =>
+      `Approve up to ${limit}. A tested change, ${d.charAt(0).toLowerCase() + d.slice(1)}, cuts time at crush risk from ${n(b)} to ${n(a)} min in a full run, but does not remove it.`,
+    recNone: (limit: string, claimed: string) => `No tested change makes ${claimed} safe. Approve up to ${limit}.`,
+    recSafe: (claimed: string) => `Approve ${claimed} as planned, with these conditions:`,
+    recParking: (cap: number) => `Parking: no more than ${n(cap)} cars in the marked lots (2.13); the rest share cars, come by auto, or park away and walk.`,
+    recPosts: (people: number, posts: number) => `Volunteers: ${n(people)} people at the ${n(posts)} posts in 4.5, in place before the busiest time.`,
+    people: (v: number) => `${n(v)} people`,
+    ambulanceTitle: 'Access for ambulances',
+    ambulance: (from: string, at: string, min: number, free: number | null) =>
+      `An ambulance from ${from} to the venue at the busiest moment (${at}): about ${n(min)} min${free !== null ? `; on a free road, ${n(free)} min` : ''}.`,
+    ambulanceStuck: (from: string, at: string, free: number | null) =>
+      `An ambulance from ${from} did not reach the venue at the busiest moment (${at}) in the run${free !== null ? `; on a free road it takes ${n(free)} min` : ''}. Keep a route clear.`,
+    nearestRoad: 'the nearest main road',
   },
   hi: {
     title: 'भीड़ प्रबंधन संलग्नक',
@@ -143,7 +172,7 @@ const WORDS = {
     rest2: '2.1 से 2.5 परिवहन, ठहरने की जगह, सूचना केंद्र, दर्शनीय स्थल, मिलन स्थल; 2.8 से 2.12 निगरानी टावर, CCTV, पुलिस तैनाती और चौकी, खोया-पाया; 2.14 से 2.16 स्वास्थ्य, दुकानें, भोजन; 2.19 से 2.22 एकत्र होने के स्थान, प्राथमिक चिकित्सा, अग्निशमन और एम्बुलेंस, आपात संचालन केंद्र',
     rest1: '1.2 इतिहास, 1.5 प्रवेश व्यवस्था, 1.7 से 1.8 प्रबंधन ढाँचा और नियंत्रण कक्ष, 1.9 विशेष व्यवस्था, 1.10 अस्थायी ढाँचे, 1.11 संपर्क विवरण',
     rest4: '4.1 सुरक्षा नीति, 4.6 से 4.7 होम गार्ड, नागरिक सुरक्षा और सुरक्षा एजेंसियाँ, 4.9 अग्नि सुरक्षा, 4.10 से 4.12 ढाँचे, बिजली, पर्यावरण, 4.14 चिकित्सा, 4.15 से 4.19 स्थल यातायात, आपात बिजली, आतिशबाज़ी, गैस सिलेंडर, अग्नि अभ्यास, 4.20 से 4.21 संचार योजना और कमान, 4.22 से 4.24 सुरक्षा जाँच',
-    rest5: '5.1 से 5.5 नियंत्रण कक्ष, जन सूचना, जागरूकता, सुविधाएँ, प्राथमिक चिकित्सा; 5.7 एम्बुलेंस का रास्ता; 5.8 से 5.20 खतरे, विशेष आवश्यकता, परिवहन, खोया-पाया, ठेकेदार, कमान, घटना रिपोर्टिंग, प्रशिक्षण',
+    rest5: '5.1 से 5.5 नियंत्रण कक्ष, जन सूचना, जागरूकता, सुविधाएँ, प्राथमिक चिकित्सा; 5.8 से 5.20 खतरे, विशेष आवश्यकता, परिवहन, खोया-पाया, ठेकेदार, कमान, घटना रिपोर्टिंग, प्रशिक्षण',
     gate: (label: string, w: number, role: string) => `${label}: ${w} मीटर चौड़ा${role}, Green Guide दर पर लगभग ${n(w * GATE_FLOW_PER_M_PER_MIN)} लोग प्रति मिनट`,
     wayOut: ', केवल निकास',
     wayIn: ', केवल प्रवेश',
@@ -162,6 +191,22 @@ const WORDS = {
     peak: (v: string) => `सबसे अधिक घनत्व: ${v} लोग प्रति m²।`,
     sameTime: 'उसी समय में',
     leaving: 'एक साथ निकलते हुए',
+    recTitle: 'MelaSafe के रन से सिफ़ारिश (निर्णय अधिकारी का)',
+    recWithConditions: (limit: string, claimed: string) => `योजना के अनुसार ${limit} तक की अनुमति दें, या इन शर्तों के साथ ${claimed}:`,
+    recFix: (d: string, b: number, a: number) => `${d} (पूरे रन से जाँचा गया: दबने के जोखिम के मिनट पहले ${n(b)}, बाद में ${n(a)})।`,
+    recLowers: (limit: string, d: string, b: number, a: number) =>
+      `${limit} तक की अनुमति दें। एक जाँचा गया बदलाव (${d}) पूरे रन में जोखिम के मिनट ${n(b)} से ${n(a)} करता है, पर जोखिम खत्म नहीं करता।`,
+    recNone: (limit: string, claimed: string) => `कोई जाँचा गया बदलाव ${claimed} को सुरक्षित नहीं बनाता। ${limit} तक की अनुमति दें।`,
+    recSafe: (claimed: string) => `इन शर्तों के साथ योजना के अनुसार ${claimed} की अनुमति दें:`,
+    recParking: (cap: number) => `पार्किंग: चिह्नित जगहों (2.13) में ${n(cap)} से अधिक कारें नहीं; बाकी लोग कार साझा करें, ऑटो से आएँ, या दूर पार्क करके पैदल आएँ।`,
+    recPosts: (people: number, posts: number) => `स्वयंसेवक: 4.5 की ${n(posts)} जगहों पर ${n(people)} लोग, सबसे व्यस्त समय से पहले।`,
+    people: (v: number) => `${n(v)} लोग`,
+    ambulanceTitle: 'एम्बुलेंस का रास्ता',
+    ambulance: (from: string, at: string, min: number, free: number | null) =>
+      `सबसे व्यस्त समय (${at}) पर ${from} से स्थल तक एम्बुलेंस: लगभग ${n(min)} मिनट${free !== null ? `; खाली सड़क पर ${n(free)} मिनट` : ''}।`,
+    ambulanceStuck: (from: string, at: string, free: number | null) =>
+      `सबसे व्यस्त समय (${at}) पर ${from} से एम्बुलेंस रन में स्थल तक नहीं पहुँची${free !== null ? `; खाली सड़क पर ${n(free)} मिनट` : ''}। एक रास्ता खाली रखें।`,
+    nearestRoad: 'सबसे पास की मुख्य सड़क',
   },
 }
 
@@ -184,6 +229,7 @@ export function annexureText(
   nearPeak: string,
   language: Language,
   dateText = '',
+  extra: AnnexureExtra = {},
 ): AnnexureText {
   const w = WORDS[language === 'hi' ? 'hi' : 'en']
   const at = (min: number) => clockAt(scenario.startClock, min)
@@ -212,6 +258,35 @@ export function annexureText(
     ...(plan.ladder?.length ? [ladderLine(plan.ladder, scenario.startClock, language)] : []),
   ]
   const when = dateText ? `${dateText}, ` : ''
+
+  // D06: what to approve, and on what conditions. Only changes MelaSafe checked with a full run; nothing else is a condition.
+  const claimed = w.people(plan.expectedPeople)
+  const cap = plan.parking.reduce((s, l) => s + l.capacity, 0)
+  const conditions = [
+    ...(plan.parking.length ? [w.recParking(cap)] : []),
+    ...(plan.posts.length ? [w.recPosts(plan.posts.reduce((s, p) => s + p.people, 0), plan.posts.length)] : []),
+  ]
+  const t = extra.tested
+  const before = metrics.minutesAboveDanger
+  let recommendation: string[] | null = null
+  if (limit) {
+    if (plan.verdict === 'safe') recommendation = [w.recSafe(claimed), ...conditions]
+    else if (t?.safer && t.after.minutesAboveDanger < 1)
+      recommendation = [w.recWithConditions(limit, claimed), w.recFix(t.description, before, t.after.minutesAboveDanger), ...conditions]
+    else if (t?.safer) recommendation = [w.recLowers(limit, t.description, before, t.after.minutesAboveDanger)]
+    else recommendation = [w.recNone(limit, claimed)]
+  }
+
+  // D06: A25's ambulance, sent from the nearest main road at the busiest moment.
+  const amb = extra.ambulance
+  const from = amb ? roadAt(layout.roads, amb.fromNodeId) || w.nearestRoad : ''
+  const ambulance = amb
+    ? [
+        amb.minutes !== null
+          ? w.ambulance(from, at(amb.atMin), amb.minutes, amb.freeFlowMinutes)
+          : w.ambulanceStuck(from, at(amb.atMin), amb.freeFlowMinutes),
+      ]
+    : null
 
   const sections: AnnexureSection[] = [
     {
@@ -261,13 +336,23 @@ export function annexureText(
     {
       num: '5',
       title: w.s[4],
-      items: [{ num: '5.6', title: w.flow, lines: lists.timeline }],
+      items: [
+        { num: '5.6', title: w.flow, lines: lists.timeline },
+        { num: '5.7', title: w.ambulanceTitle, lines: ambulance },
+      ],
       rest: w.rest5,
     },
     { num: '6', title: w.s[5], items: [] },
     { num: '7', title: w.s[6], items: [] },
     { num: '8', title: w.s[7], items: [] },
-    { num: '9', title: w.s[8], items: w.approvalLines.map((t) => ({ num: '', title: t, lines: [] })) },
+    {
+      num: '9',
+      title: w.s[8],
+      items: [
+        ...(recommendation ? [{ num: '', title: w.recTitle, lines: recommendation }] : []),
+        ...w.approvalLines.map((t) => ({ num: '', title: t, lines: [] })),
+      ],
+    },
   ]
 
   return {

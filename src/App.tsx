@@ -23,6 +23,9 @@ import { MapGrab, PrintPack } from './app/PrintPack'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
+import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
+import { fetchTileRoads, withRoads } from './app/tileRoads'
+import { verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
 import { useTrafficPlan } from './app/useTrafficPlan'
@@ -37,7 +40,7 @@ import { findDemo } from './demos/demos'
 import { expectedPeople } from './sim'
 import { DemosPage } from './demos/DemosPage'
 import { kartikPurnimaMorning } from './shared/examples'
-import type { ArrivalSlot, Language, Layout, Scenario, Vec2 } from './shared/types'
+import type { ArrivalSlot, Language, Layout, RoadNetwork, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 import { ValidationPage } from './validation/ValidationPage'
 
@@ -57,6 +60,18 @@ const PLAN_VIEWS = (
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
 const PLAN_VIEW_KEY = 'melasafe.planView.v1'
+const ROADS_FROM_KEY = 'melasafe.roadsFrom.v1'
+
+/** Where this layout's roads came from, for the plan link (B24): a demo's own roads, or the map tiles. */
+function loadRoadsFrom(): RoadsFrom {
+  try {
+    const r = JSON.parse(localStorage.getItem(ROADS_FROM_KEY) ?? 'null') as RoadsFrom | null
+    if (r && typeof r === 'object' && typeof r.demo === 'string') return r
+  } catch {
+    // ignore broken storage
+  }
+  return 'tiles'
+}
 
 function loadScenario(): Scenario {
   try {
@@ -92,6 +107,8 @@ function Main() {
   const [view, setView] = useState<PlanView>('plan')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
   const [planNote, setPlanNote] = useState<string | undefined>()
+  const [roadsFrom, setRoadsFrom] = useState<RoadsFrom>(loadRoadsFrom)
+  const [linkDate, setLinkDate] = useState('')
   const [planView, setPlanView] = useState(() => {
     try {
       return localStorage.getItem(PLAN_VIEW_KEY) === '1'
@@ -120,8 +137,9 @@ function Main() {
   const slotScenario = staggerScenario ?? scenario
   const slots: ArrivalSlot[] = !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
-  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false, note?: string) {
+  function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false, note?: string, roads: RoadsFrom = 'tiles') {
     fixit.reset()
+    setRoadsFrom(roads)
     editor.replaceLayout(demo)
     setPlanView(madeUp)
     setPlanNote(note)
@@ -137,8 +155,34 @@ function Main() {
     const demo = findDemo(new URLSearchParams(location.search).get('demo'))
     if (!demo) return
     history.replaceState(null, '', '/plan')
-    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real', demo.planNote))
+    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real', demo.planNote, { demo: demo.id }))
   }, [])
+
+  // /plan#p=<code>, a plan link (B24): open the organiser's plan with its roads and run it. The hash is cleared first.
+  function openPlan(p: PlanPayload) {
+    const roads = p.roads === 'tiles' ? fetchTileRoads(p.layout.origin) : (findDemo(p.roads.demo)?.load().then((l) => l.roads) ?? Promise.reject())
+    void roads
+      .catch((): RoadNetwork => ({ nodes: [], segments: [] }))
+      .then((r) => {
+        setLinkDate(p.date ?? '')
+        const demo = p.roads !== 'tiles' ? findDemo(p.roads.demo) : undefined
+        openDemo(withRoads({ ...p.layout, roads: r }, r), normalizeScenario(p.scenario), !!p.planView, demo?.planNote, p.roads)
+      })
+  }
+  useEffect(() => {
+    const code = codeFromHash(location.hash)
+    if (!code) return
+    history.replaceState(null, '', '/plan')
+    void decodePlan(code).then((p) => p && openPlan(p))
+  }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ROADS_FROM_KEY, JSON.stringify(roadsFrom))
+    } catch {
+      // storage blocked: fine
+    }
+  }, [roadsFrom])
 
   useEffect(() => {
     try {
@@ -207,10 +251,11 @@ function Main() {
         if (step === 'place')
           return (
             <>
-              <ExampleButton onLoad={(l) => openDemo(l)} />
+              <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
               <PlaceSearch
                 onPick={(p) => {
                   setPlanView(false)
+                  setRoadsFrom('tiles')
                   editor.setOrigin({ lat: p.lat, lng: p.lng })
                   void tileRoads.load({ lat: p.lat, lng: p.lng })
                 }}
@@ -302,6 +347,24 @@ function Main() {
                 )}
                 {event.plan && base && (
                   <PrintPack
+                    key={linkDate}
+                    roadsFrom={roadsFrom}
+                    initialDate={linkDate}
+                    onOpenPlan={openPlan}
+                    annexureExtra={{
+                      ambulance: base.ambulance,
+                      ...(checkedFix && tested
+                        ? {
+                            tested: {
+                              description: checkedFix.fix.description,
+                              after: tested.after,
+                              safer:
+                                fixVerdict(base.metrics, tested.after, undefined, checkedFix.scenario ? checkedFix.scenario.arrivalEndMin - scenario.arrivalEndMin : 0)
+                                  .kind === 'safer',
+                            },
+                          }
+                        : {}),
+                    }}
                     plan={event.plan}
                     mock={event.mock}
                     checking={event.checking}

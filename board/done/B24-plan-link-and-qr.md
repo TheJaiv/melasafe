@@ -20,12 +20,18 @@ The organiser hands the application to the officer. Today the officer cannot ope
 
 ## Done when
 
-- [ ] a round-trip test: planLink, then load, gives the same layout and scenario
-- [ ] Pushkar's and Shanti Vihar's links open the same verdict in a fresh browser
-- [ ] `npm run check` passes
+- [x] a round-trip test: planLink, then load, gives the same layout and scenario (`src/app/planLink.test.ts`, Pushkar and Shanti Vihar)
+- [x] Pushkar's and Shanti Vihar's links open the same verdict in a fresh browser (headless Edge, new profile each: identical verdict lines, no console errors)
+- [x] `npm run check` passes (pre-push hook)
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Done (Shrey's lane B agent, Sat 13:10).
+- `src/app/planLink.ts`: `/plan#p=` + deflate-raw + base64url of {layout without roads, rounded to 10 cm; scenario; where the roads come from; event date; plan view}. Never a photo or map picture. Pushkar's link is 1,347 characters, Shanti Vihar's 1,111, so both print with a QR code.
+- **Roads:** a demo's link names the demo and gets that demo's own roads back, so the verdict is the same; a drawn plan reloads roads from the map tiles around its origin (`fetchTileRoads`, then `withRoads`), as the card says. Whole road networks are too big for a link (Pushkar's are about 50 KB compressed).
+- `src/App.tsx` opens a link on load (the hash is cleared), runs it and shows the plan; `Copy plan link`, `Download plan file` and `Open plan file` sit in Print and share (`PlanLinkBox.tsx`).
+- The annexure prints "Open this plan and run it again" with the link and a QR code (`planQr.ts`, qrcode-generator, no network); a link over 1,800 characters prints as text only with a note to send the plan file.

@@ -2,10 +2,27 @@ import type { AnnexureText } from './annexureText'
 import { othersLabel } from './annexureText'
 import './annexure.css'
 import type { Language } from '../shared/types'
+import { qrPath } from './planQr'
 
 /** The permission annexure page (B22), A4 portrait, printed from the print pack. */
-export function AnnexurePage({ text, venue, when, mockLine, language }: { text: AnnexureText; venue: string; when: string; mockLine: string; language: Language }) {
+export function AnnexurePage({
+  text,
+  venue,
+  when,
+  mockLine,
+  language,
+  link = null,
+}: {
+  text: AnnexureText
+  venue: string
+  when: string
+  mockLine: string
+  language: Language
+  /** The plan link (B24): printed with a QR code when it is short enough. */
+  link?: string | null
+}) {
   const empty = <p className="ax-fill">{text.toFill}</p>
+  const qr = link ? qrPath(link) : null
   return (
     <section className="pp-page ax-page" lang={language}>
       <h1>{text.title}</h1>
@@ -14,6 +31,27 @@ export function AnnexurePage({ text, venue, when, mockLine, language }: { text: 
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
       <p className="ax-intro">{text.intro}</p>
+      {link && (
+        <div className="ax-link">
+          {qr && (
+            <svg className="ax-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label="QR code of the plan link" shapeRendering="crispEdges">
+              <rect width={qr.size} height={qr.size} fill="#fff" />
+              <path d={qr.d} fill="#000" />
+            </svg>
+          )}
+          <p>
+            <strong>{language === 'hi' ? 'यह योजना खोलें और दोबारा चलाएँ:' : 'Open this plan and run it again:'}</strong>{' '}
+            {qr
+              ? language === 'hi'
+                ? 'QR कोड स्कैन करें या यह लिंक खोलें।'
+                : 'scan the QR code or open this link.'
+              : language === 'hi'
+                ? 'यह लिंक खोलें, या आयोजक से योजना फ़ाइल माँगें।'
+                : 'open this link, or ask the organiser for the plan file.'}
+            <span className="ax-url">{link}</span>
+          </p>
+        </div>
+      )}
       {text.sections.map((s) => (
         <div className="ax-section" key={s.num}>
           <h2>

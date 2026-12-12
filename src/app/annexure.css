@@ -17,3 +17,24 @@
   .ax-rest { font-size: 8pt; padding-left: 9mm; }
   .ax-small { font-size: 8pt; }
 }
+
+/* B24: the plan link and its QR code. */
+.ax-link {
+  display: flex;
+  gap: 4mm;
+  align-items: flex-start;
+  margin: 2mm 0 3mm;
+  break-inside: avoid;
+}
+.ax-qr {
+  width: 32mm;
+  height: 32mm;
+  flex: none;
+}
+.ax-url {
+  display: block;
+  margin-top: 1mm;
+  font-size: 6.5pt;
+  word-break: break-all;
+  color: #333;
+}

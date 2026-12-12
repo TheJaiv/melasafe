@@ -4,7 +4,9 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
 import { AnnexurePage } from './Annexure'
-import { annexureText } from './annexureText'
+import { planPayload, type PlanPayload, type RoadsFrom } from './planLink'
+import { PlanLinkBox, usePlanLink } from './PlanLinkBox'
+import { annexureText, type AnnexureExtra } from './annexureText'
 import { nearestLabel, verdictLine } from './eventPlanView'
 import { useMap } from './MapView'
 import { captureMapImage } from './printMap'
@@ -70,6 +72,10 @@ export function PrintPack({
   traffic,
   metrics,
   language = 'en',
+  roadsFrom = 'tiles',
+  initialDate = '',
+  onOpenPlan,
+  annexureExtra,
 }: {
   plan: EventPlan
   mock: boolean
@@ -88,8 +94,18 @@ export function PrintPack({
   metrics?: Metrics
   /** Language of the annexure: the one picked for the safety plan. */
   language?: Language
+  /** Where an opened plan link gets its roads (B24): this demo's own, or the map tiles. */
+  roadsFrom?: RoadsFrom
+  /** The event date from an opened plan link. */
+  initialDate?: string
+  /** Open a plan file (B24). */
+  onOpenPlan?: (p: PlanPayload) => void
+  /** The fix checked in full and the ambulance run, for the annexure's recommendation (D06). */
+  annexureExtra?: AnnexureExtra
 }) {
-  const [date, setDate] = useState('')
+  const [date, setDate] = useState(initialDate)
+  const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
+  const link = usePlanLink(payload)
   const [view, setView] = useState<View | null>(null)
   const [mapImage, setMapImage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -179,6 +195,7 @@ export function PrintPack({
           </button>
         )}
       </div>
+      {onOpenPlan && <PlanLinkBox link={link} payload={payload} onOpen={onOpenPlan} />}
       {checking && <p className="muted small">The one-page plan prints when the check of how many people it holds is done.</p>}
       {!safety && (
         <p className="muted small">Banners and cards use the plan’s own words. For Hindi, write the safety plan below in Hindi first.</p>
@@ -220,11 +237,12 @@ export function PrintPack({
             )}
             {view === 'annexure' && metrics && (
               <AnnexurePage
-                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText)}
+                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, annexureExtra)}
                 venue={venue}
                 when={whenText}
                 mockLine={mock ? mockLine : ''}
                 language={language}
+                link={link}
               />
             )}
             {view === 'traffic' && traffic && (
