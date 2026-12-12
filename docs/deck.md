@@ -117,10 +117,16 @@ Speaker: "We used Adaption for the whole pipeline: invented events, restyled and
 
 Sources: `ai/results.md` (the table, per fix kind), `board/DECISIONS.md` (C04, C05c, C06, C07, C08 entries), `ai/README.md`.
 
-## 10. Limits and what is next
+## 10. Limits and roadmap
 
 - **Limits:** a planning aid, not a certificate. It does not fill hazard analysis, medical and fire cover, or the police command chain; the annexure leaves them to the organiser. Flat ground only. The sanctum and gate rates are assumptions you can change.
-- **Next:** ghats and approach-road parking for melas; a version for permission officers that compares many applications; Hindi throughout; more back-tests as inquiry reports are published.
+- **Roadmap, ranked by value to the people who use it** (from `docs/roadmap.md`):
+  1. **Application exchange between organiser and officer:** submit, comment, set conditions, revise, approve, every version kept. The plan link and QR code on the annexure are the first step, and they work today.
+  2. **Turnout record after the day:** the real count, incidents and the measured darshan rate, so next year the officer sees each organiser's claimed crowd against the actual one.
+  3. **Saved venues that improve every year:** measured widths and rates, so next year's plan takes minutes.
+  4. **Procession routes, token and pass quotas per slot, and the police duty chart.**
+- **What we will not build:** a "safe" badge or automatic approval (no officer hands over the signature), a chatbot over the plan (it invents numbers), or an app for devotees (WhatsApp is the channel).
+- **Why it gets used:** one officer who asks for "annexure plus link" makes every organiser in that area use it, every year.
 - Live link and repo.
 
-Speaker: "Check the crowd before you sign the permission."
+Speaker: "Next is the exchange itself: the organiser submits, the officer sets conditions, and after the day the real count goes back in, so every venue gets more accurate each year. Check the crowd before you sign the permission."
