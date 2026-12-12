@@ -3,8 +3,8 @@
 - Lane: B (app), after B23
 - Depends on: B22
 - Files: src/app/planLink.ts (new), src/app/planLink.test.ts (new), src/app/App.tsx (load from the link), src/app/Annexure.tsx, src/app/PrintPack.tsx, package.json (a small QR library if needed)
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent)
+- Started: Sat 12:40
 
 ## Goal
 
