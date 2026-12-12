@@ -22,15 +22,24 @@ Jaiv, on their own place (Satish Dhawan hostel): "the main arena should have an 
 
 ## Done when
 
-- [ ] a test: with one 3 m gate on the far side of a square target, people reach it by walking round, and nobody enters through another side
-- [ ] a test: no gate and not open means the run is refused with the question
-- [ ] a test: a target on a building uses the building's outline, and the rest of the building is blocked
-- [ ] on live, Satish Dhawan hostel with one gate shows the queue at the gate, not round the whole building
-- [ ] the demos' numbers are unchanged (scripts/demo-numbers.ts)
-- [ ] `npm run check` passes
+- [x] a test: with one 3 m gate on the far side of a square target, people reach it by walking round, and nobody enters through another side
+- [x] a test: no gate and not open means the run is refused with the question
+- [x] a test: a target on a building uses the building's outline, and the rest of the building is blocked
+- [ ] on live, Satish Dhawan hostel with one gate shows the queue at the gate, not round the whole building (done on the dev server; live after the next deploy)
+- [x] the demos' numbers are unchanged (every frame of 11 demos hashed against the engine before A36: identical)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+On a place of the user's own, the place people go has walls on its outline, people go in only by the entrances marked on it, and nothing runs until there is one or it is said to be open ground. In the Expert view (Your place, and beside Run) and as a step of /check.
+
+- Checked at Satish Dhawan hostel with the real map: one tap takes the outline of the C-shaped building, the tap on the lawn side makes "Entrance 1 (east side)", 3 m, and all 2,000 people go in there. The buildings beside it stay solid.
+- **A bug this showed, fixed in the engine:** inside, people walked straight at their spot, so in an L or C shaped building they pressed into a corner and the run reported a false crush (8 people per m², indoors). In walled places they now walk round the corners. Only places with such walls use it (`LayoutElement.walled`, set at run time).
+- The map draws one building as several shapes, one in another (the mess block beside the hostel). The place takes the biggest, and the pieces inside it count as the same building. A building the place only touches stays solid; before, it was skipped whole.
+- An entrance goes on a side long enough for it: on a 2 m notch the opening reached round the corner and let people in beside the gate.
+- No question when walls the user drew, with gates, already stand round the place.
+- Different from the task: demos were not marked `open: true`. The rule applies only to the user's own places (as the buildings of B30 did), so no demo file changed and nothing clashes with B36 or C18.

@@ -111,11 +111,12 @@ export function addLayers(map: MapLibreMap) {
   })
 }
 
-/** Draws the layout on the map; while `active` (the Draw step), taps add points, select and drag elements. */
-export function EditorLayer({ editor, active }: { editor: Editor; active: boolean }) {
+/** Draws the layout on the map; while `active` (the Draw step), taps add points, select and drag elements. With no tool picked,
+ * `onTap` sees a tap first and returns true when it used it (marking an entrance, B37). */
+export function EditorLayer({ editor, active, onTap }: { editor: Editor; active: boolean; onTap?: (p: Vec2) => boolean }) {
   const map = useMap()
-  const latest = useRef({ editor, active })
-  latest.current = { editor, active }
+  const latest = useRef({ editor, active, onTap })
+  latest.current = { editor, active, onTap }
 
   useEffect(() => {
     if (!map) return
@@ -136,6 +137,7 @@ export function EditorLayer({ editor, active }: { editor: Editor; active: boolea
       if (editor.tool) editor.addPoint(local(e))
       else {
         const p = local(e)
+        if (latest.current.onTap?.(p)) return
         editor.select(hitTest(p, editor.layout.elements, tolerance()) ?? hitRoad(p, editor.layout, tolerance()))
       }
     }

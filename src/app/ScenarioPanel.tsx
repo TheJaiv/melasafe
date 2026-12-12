@@ -112,12 +112,17 @@ export function RunPanel({
   layout,
   scenario,
   sim,
+  question = null,
+  onAnswer,
   onRun,
   onCancel,
 }: {
   layout: Layout
   scenario: Scenario
   sim: SimState
+  /** What must be answered on Your place before a run means anything (B37): where people go in. */
+  question?: string | null
+  onAnswer?: () => void
   onRun: () => void
   onCancel: () => void
 }) {
@@ -131,7 +136,7 @@ export function RunPanel({
         cars, {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers, {layout.elements.filter((e) => !e.id.startsWith('mask-')).length} shapes on the map.
       </p>
       <div className="row">
-        <button type="button" className="btn btn-main" disabled={running || missing.length > 0} onClick={onRun}>
+        <button type="button" className="btn btn-main" disabled={running || missing.length > 0 || !!question} onClick={onRun}>
           {sim.status === 'done' ? 'Run again' : 'Run simulation'}
         </button>
         {running && (
@@ -140,6 +145,16 @@ export function RunPanel({
           </button>
         )}
       </div>
+      {question && missing.length === 0 && (
+        <div className="plan-warn small" role="alert">
+          <p>
+            <strong>{question}</strong> Or say it is open ground. The crush forms at the entrance, so the run waits for this.
+          </p>
+          <button type="button" className="btn" onClick={onAnswer}>
+            Mark the entrance
+          </button>
+        </div>
+      )}
       {missing.length > 0 && (
         <p className="plan-warn small">
           Before you can run it: go to <strong>Your place</strong> and draw <strong>{missing.join(' and ')}</strong>.

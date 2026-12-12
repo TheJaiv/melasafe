@@ -155,6 +155,9 @@ export function assumptions(layout: Layout, s: Scenario): { label: string; value
     for (const e of layout.elements) if (shares.has(e.id)) byName.set(e.label || 'Unnamed point', (byName.get(e.label || 'Unnamed point') ?? 0) + shares.get(e.id)!)
     if (byName.size > 1) out.push({ label: 'Where people on foot come from', value: [...byName].map(([name, part]) => `${name} ${pct(part)}`).join(', ') })
   }
+  for (const t of layout.elements) {
+    if (t.kind === 'target' && t.open) out.push({ label: `${t.label || 'Where people go'}: the way in`, value: 'open ground, people can walk in from any side' })
+  }
   // A36: only for people going in, and only when it is on (new plans; not the demos).
   if (s.spreadToFreeGates && s.mode !== 'exit-all')
     out.push({ label: 'Choosing a gate', value: 'people switch to a less crowded gate when the walk there is shorter than the wait (an assumption)' })

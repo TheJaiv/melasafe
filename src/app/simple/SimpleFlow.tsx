@@ -4,7 +4,10 @@ import { toLatLng } from '../../shared/geo'
 import type { LatLng, Layout, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
+import { buildingUnder, entranceQuestion, setOpenGround } from '../entrances'
+import { EntranceList } from '../EntranceQuestion'
 import { PlaceSearch } from '../PlaceSearch'
+import { sameShape } from '../tileBuildings'
 import { fetchTileMap, ROAD_RADIUS_M, withRoads } from '../tileRoads'
 import { Answer } from './Answer'
 import { PlaceMap } from './PlaceMap'
@@ -19,16 +22,19 @@ import {
   waysIn,
   withChange,
   withDestination,
+  withEdge,
+  withEntrance,
   withQueue,
   withWayIn,
 } from './simple'
 import './simple.css'
 
-type Screen = 'place' | 'go' | 'come' | 'people' | 'answer'
-const STEP: Record<Screen, number> = { place: 1, go: 2, come: 2, people: 3, answer: 4 }
+type Screen = 'place' | 'go' | 'enter' | 'come' | 'people' | 'answer'
+const STEP: Record<Screen, number> = { place: 1, go: 2, enter: 2, come: 2, people: 3, answer: 4 }
 const TITLE: Record<Screen, string> = {
   place: 'Where is your event?',
   go: 'Where do people go?',
+  enter: 'Where do people go in?',
   come: 'Where do they come from?',
   people: 'How many people?',
   answer: 'The answer',
@@ -59,6 +65,9 @@ export default function SimpleFlow() {
   /** The map's buildings around the drawing's origin (B30). `list` is null if the tiles would not load. */
   const [map, setMap] = useState<{ origin: LatLng; list: Vec2[][] | null } | null>(null)
   const roads = useRef<AbortController | null>(null)
+  /** The square the tap made, kept while the building's outline stands in for it (B37), so it can be put back. */
+  const [square, setSquare] = useState<Vec2[] | null>(null)
+  const ownShape = useRef(false)
 
   // Each screen is a history entry, so the phone's back button goes to the last question, not off the site.
   useEffect(() => {
@@ -111,14 +120,36 @@ export default function SimpleFlow() {
     go('answer')
   }
 
+  // A place on a building has the building's outline as its edge (B37), as soon as the map's buildings are there, with an Undo.
+  const place = layout && destination(layout)
+  useEffect(() => {
+    if (!layout || !place || !map?.list || ownShape.current || square || (screen !== 'go' && screen !== 'enter')) return
+    if (map.origin.lat !== layout.origin.lat || map.origin.lng !== layout.origin.lng) return
+    const outline = buildingUnder(place, map.list)
+    if (!outline || sameShape(place.points, outline)) return
+    setSquare(place.points)
+    setLayout(withEdge(layout, outline))
+  }, [map, place, screen])
+
   function tapDestination(p: Vec2) {
     if (!layout) return
     setMessage('')
+    setSquare(null)
+    ownShape.current = false
     if (inArea(layout, p)) return setLayout(withDestination(layout, p))
     // Outside the dashed box: the search landed a little off. Move the box there and start the drawing again.
     const origin = toLatLng(p, layout.origin)
     setLayout(withDestination({ ...layout, origin, elements: [], roads: { nodes: [], segments: [] } }, { x: 0, y: 0 }))
     loadRoads(origin)
+  }
+
+  function tapEntrance(p: Vec2) {
+    if (!layout) return
+    const next = withEntrance(layout, p, adding)
+    if (!next) return setMessage('Tap on the edge of the marked place.')
+    setMessage('')
+    setLayout(next)
+    setAdding(false)
   }
 
   function tapWayIn(p: Vec2) {
@@ -132,6 +163,7 @@ export default function SimpleFlow() {
   function check(e: FormEvent) {
     e.preventDefault()
     if (!layout) return
+    if (entranceQuestion(layout)) return go('enter') // no run without an answer (B37), however this screen was reached
     const count = parseCount(people)
     if (!count) return setMessage('Type the number of people, for example 2000.')
     if (count > MAX_PEOPLE) return setMessage(`This quick check goes up to ${MAX_PEOPLE.toLocaleString('en-IN')} people.`)
@@ -197,11 +229,60 @@ export default function SimpleFlow() {
             <p className="simple-hint">Tap the map once, where the crowd is heading: the stage, the darshan area, the lawn.</p>
             <p className="small muted">The dashed box is the 300 × 300 m we check. Tap outside it to move it there.</p>
             {message && <p role="status">{message}</p>}
-            <button type="button" className="btn btn-main simple-big" disabled={!destination(layout)} onClick={() => go('come')}>
+            {square && (
+              <p className="small">
+                That is on a building, so we marked the whole building.{' '}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    ownShape.current = true
+                    setLayout(withEdge(layout, square))
+                    setSquare(null)
+                  }}
+                >
+                  Undo, use a small square
+                </button>
+              </p>
+            )}
+            <button type="button" className="btn btn-main simple-big" disabled={!destination(layout)} onClick={() => go('enter')}>
               Next
             </button>
           </div>
           <PlaceMap layout={layout} onTap={tapDestination} />
+        </>
+      )}
+
+      {shown === 'enter' && layout && place && (
+        <>
+          <div className="simple-body">
+            <p className="simple-hint">
+              {adding ? 'Now tap the edge where the next entrance is.' : 'Tap the edge of the marked place, where the gate or door is. People go in only there.'}
+            </p>
+            {place.open ? <p>Open ground: people can walk in from any side.</p> : <EntranceList layout={layout} place={place} onLayout={setLayout} />}
+            {message && <p role="status">{message}</p>}
+            <button type="button" className="btn btn-main simple-big" disabled={entranceQuestion(layout) !== null} onClick={() => go('come')}>
+              Next
+            </button>
+            {!place.open && entranceQuestion(layout) === null && (
+              <button type="button" className="btn simple-big" aria-pressed={adding} onClick={() => setAdding((a) => !a)}>
+                {adding ? 'Cancel adding' : 'Add another entrance'}
+              </button>
+            )}
+            <button
+              type="button"
+              className={place.open ? 'btn simple-big simple-on' : 'btn simple-big'}
+              aria-pressed={!!place.open}
+              onClick={() => {
+                setAdding(false)
+                setMessage('')
+                setLayout(setOpenGround(layout, place.id, !place.open))
+              }}
+            >
+              It is open ground: people can walk in from any side
+            </button>
+          </div>
+          <PlaceMap layout={layout} onTap={tapEntrance} />
         </>
       )}
 

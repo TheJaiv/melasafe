@@ -29,6 +29,8 @@ import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
 import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
+import { addEntrance, entranceQuestion, placeName, runLayout } from './app/entrances'
+import { Entrances } from './app/EntranceQuestion'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
@@ -138,11 +140,32 @@ function Main() {
     }
   })
   const tb = tileRoads.buildings
+  // A place of the user's own, not a demo. The built-in example (Pushkar) is a demo too, even before it is opened from a demo card.
+  const ownPlace = roadsFrom === 'tiles' && !isExample(layout)
   const mapBuildings =
-    // The built-in example (Pushkar) is a demo too, even before it is opened from a demo card.
-    roadsFrom === 'tiles' && !isExample(layout) && tb && tb.origin.lat === layout.origin.lat && tb.origin.lng === layout.origin.lng ? tb.buildings : null
-  const simFor = (l: Layout, found = mapBuildings) => (buildingsOn && found ? withBuildings(withoutBuildings(l), found) : withoutBuildings(l))
-  const simLayout = useMemo(() => simFor(layout), [layout, mapBuildings, buildingsOn])
+    ownPlace && tb && tb.origin.lat === layout.origin.lat && tb.origin.lng === layout.origin.lng ? tb.buildings : null
+  // B37: on a place of the user's own, the place people go has walls with the entrances they marked. Demos keep their drawn layouts.
+  const simFor = (l: Layout, found = mapBuildings, own = ownPlace) => (own ? runLayout(l, buildingsOn ? found : null) : withoutBuildings(l))
+  const simLayout = useMemo(() => simFor(layout), [layout, mapBuildings, buildingsOn, ownPlace])
+  const question = useMemo(() => (ownPlace ? entranceQuestion(layout) : null), [layout, ownPlace])
+  const [entranceFor, setEntranceFor] = useState<string | null>(null)
+  const [entranceNote, setEntranceNote] = useState('')
+  useEffect(() => {
+    if (editor.tool) setEntranceFor(null) // drawing something else
+  }, [editor.tool])
+  function tapEntrance(p: Vec2): boolean {
+    const place = entranceFor && layout.elements.find((e) => e.id === entranceFor)
+    if (!place) return false
+    const next = addEntrance(layout, place.id, p)
+    if (!next) {
+      setEntranceNote(`That is too far from ${placeName(place)}. Tap on its edge.`)
+      return false // the tap can still pick a shape
+    }
+    setEntranceNote('')
+    setEntranceFor(null)
+    editor.replaceLayout(next)
+    return true
+  }
   const blocked = useMemo(() => (mapBuildings ? withBuildings(layout, mapBuildings).elements.filter(isMapBuilding).length : 0), [layout, mapBuildings])
   useEffect(() => {
     try {
@@ -201,9 +224,16 @@ function Main() {
     setScenario(demoScenario)
     setStep('plan')
     setView('plan')
+    // A shared plan of a place of someone's own may still need its entrance (B37): ask, do not run.
+    const own = roads === 'tiles' && !isExample(demo)
+    if (own && entranceQuestion(demo)) {
+      tileRoads.setBuildings(found ? { origin: demo.origin, buildings: found } : null)
+      setStep('place')
+      return
+    }
     // Demos keep their drawn layouts; a plan link of a place from the map brings that place's buildings (B30).
     tileRoads.setBuildings(found ? { origin: demo.origin, buildings: found } : null)
-    sim.run(found ? simFor(demo, found) : demo, demoScenario)
+    sim.run(own ? simFor(demo, found ?? null, true) : demo, demoScenario)
   }
 
   // /plan?demo=<id> from the /demos page (B13) and the front page (B18): open that demo and run it. The URL is cleared first,
@@ -286,7 +316,7 @@ function Main() {
         return (
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} note={planNote} onShowRealMap={() => setPlanView(false)}>
             <PlanOverlayLayer overlay={planImage} visible={step === 'place'} />
-            <EditorLayer editor={editor} active={step === 'place'} />
+            <EditorLayer editor={editor} active={step === 'place'} onTap={entranceFor ? tapEntrance : undefined} />
             <MapGrab />
             <SpawnTags layout={layout} />
             {/* Traffic has its own key in the panel; the layout key would cover the roads. */}
@@ -354,6 +384,21 @@ function Main() {
               <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
               <h3 className="plan-section">Draw the place</h3>
               <DrawingWarnings layout={layout} />
+              {ownPlace && (
+                <Entrances
+                  key={`${layout.origin.lat},${layout.origin.lng}`}
+                  layout={layout}
+                  buildings={buildingsOn ? mapBuildings : null}
+                  adding={entranceFor}
+                  note={entranceNote}
+                  onAdding={(id) => {
+                    if (id) editor.setTool(null)
+                    setEntranceNote('')
+                    setEntranceFor(id)
+                  }}
+                  onLayout={editor.replaceLayout}
+                />
+              )}
               <EditorPanel editor={editor} />
               <PlanOverlayPanel overlay={planImage} editor={editor} />
               <SketchUpload shapeCount={layout.elements.length} onLoad={(elements) => editor.replaceLayout({ ...layout, elements })} />
@@ -371,6 +416,8 @@ function Main() {
             layout={simLayout}
             scenario={scenario}
             sim={sim.state}
+            question={question}
+            onAnswer={() => setStep('place')}
             onRun={() => sim.run(simLayout, normalizeScenario(scenario))}
             onCancel={sim.cancel}
           />
@@ -391,8 +438,8 @@ function Main() {
               ))}
             </div>
             <DrawingWarnings layout={layout} />
-            {view === 'crowd' && runPanel}
-            {view === 'safer' && (
+            {(view === 'crowd' || (view === 'safer' && question)) && runPanel}
+            {view === 'safer' && !question && (
               <FixPanel
                 layout={simLayout}
                 scenario={scenario}

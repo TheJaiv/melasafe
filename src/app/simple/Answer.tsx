@@ -6,7 +6,8 @@ import { EventPlanLayer } from '../EventPlanLayer'
 import { crushWindow, nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { MapGrab, PrintPack } from '../PrintPack'
-import { isMapBuilding, withBuildings } from '../tileBuildings'
+import { runLayout } from '../entrances'
+import { isMapBuilding } from '../tileBuildings'
 import { whatsappUrl } from '../printText'
 import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
@@ -40,7 +41,8 @@ export function Answer({
   const [note, setNote] = useState('')
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
-  const walked = useMemo(() => (Array.isArray(buildings) ? withBuildings(layout, buildings) : layout), [layout, buildings])
+  // The place people go has its walls and entrances there too (B37); the example keeps its drawn layout.
+  const walked = useMemo(() => (example ? layout : runLayout(layout, Array.isArray(buildings) ? buildings : null)), [layout, buildings, example])
   const blocked = walked.elements.some(isMapBuilding)
   useEffect(() => {
     if (!waiting) void sim.run(walked, scenario)
@@ -82,7 +84,7 @@ export function Answer({
 
   const rough = isRough(layout)
   const made = plan && result ? verdictCard(plan, scenario, nearestLabel(layout, result.metrics.peakDensityAt), event.checking) : null
-  const card = made && rough ? { ...made, limit: onOpenGround(made.limit, blocked) } : made
+  const card = made && rough ? { ...made, limit: onOpenGround(made.limit, blocked, layout.elements.some((e) => e.kind === 'gate')) } : made
   const head = plan ? headline(plan.verdict, rough) : ''
   const found = plan ? nextActions(plan, scenario) : []
   const actions = [...changes, ...(found.length ? found : [NOTHING_FOUND])]

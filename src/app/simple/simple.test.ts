@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { kartikPurnimaMorning, pushkarTemple } from '../../shared/examples'
 import type { Layout } from '../../shared/types'
+import { entranceQuestion } from '../entrances'
 import { placeAt } from '../newPlace'
 import { withBuildings } from '../tileBuildings'
 import {
@@ -18,6 +19,8 @@ import {
   waysIn,
   withChange,
   withDestination,
+  withEdge,
+  withEntrance,
   withQueue,
   withWayIn,
 } from './simple'
@@ -59,6 +62,28 @@ describe('taps', () => {
   })
 })
 
+describe('the way in (B37)', () => {
+  const east = { x: drawn.elements[0].points[1].x, y: (drawn.elements[0].points[1].y + drawn.elements[0].points[2].y) / 2 }
+  const north = { x: (drawn.elements[0].points[2].x + drawn.elements[0].points[3].x) / 2, y: drawn.elements[0].points[2].y }
+  const gates = (l: Layout) => l.elements.filter((e) => e.kind === 'gate')
+
+  it('a tap moves the entrance, adding keeps it, and a tap far from the edge is refused', () => {
+    const one = withEntrance(drawn, east, false)!
+    expect(gates(one)).toHaveLength(1)
+    expect(entranceQuestion(one)).toBeNull()
+    const movedOn = withEntrance(one, north, false)!
+    expect(gates(movedOn).map((g) => g.label)).toEqual(['Entrance 1 (north side)'])
+    expect(gates(withEntrance(one, north, true)!)).toHaveLength(2)
+    expect(withEntrance(drawn, { x: 140, y: 140 }, false)).toBeNull()
+  })
+
+  it('picking the place again, or another edge for it, asks again', () => {
+    const one = withEntrance(drawn, east, false)!
+    expect(entranceQuestion(withDestination(one, { x: -50, y: -50 }))).not.toBeNull()
+    expect(entranceQuestion(withEdge(one, [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }]))).not.toBeNull()
+  })
+})
+
 describe('numbers', () => {
   it('reads a typed head-count', () => {
     expect(parseCount(' 5,000 ')).toBe(5000)
@@ -94,6 +119,14 @@ describe('honesty', () => {
     expect(isRough(pushkarTemple)).toBe(false)
     expect(headline('safe', true)).toBe('No crush risk found in this rough check')
     expect(headline('unsafe', true)).toBe('Not safe')
+  })
+
+  it('with only an entrance marked (B37) it is still a rough check, and says what is walled', () => {
+    const entered = withEntrance(drawn, { x: drawn.elements[0].points[1].x, y: 0 }, false)!
+    expect(isRough(entered)).toBe(true)
+    const [shapes] = notCounted(entered, simpleScenario(800, 1, '18:00'), true)
+    expect(shapes).toMatch(/^Walls, barriers and stalls: none are drawn\. The place people go is walled, with the entrances marked\. Buildings from the map do block/)
+    expect(onOpenGround('About 900 people', true, true)).toBe('About 900 people, by the entrances you marked, with no other walls counted')
   })
 
   it('says beside the number that it was worked out on open ground', () => {

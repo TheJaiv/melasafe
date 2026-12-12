@@ -31,6 +31,51 @@ export const WALKING_IN = 0
 export const DWELLING = 1
 export const LEAVING = 2
 
+/** The ways inside places with walls round them (B37). A hostel is often an L or a C: the straight line to a spot in the other wing
+ * runs into a wall. So people head for the meeting point nearest their spot, round the corners, until they can see the spot. */
+interface Inside {
+  /** Metres to each meeting point, walking inside the place only; Infinity elsewhere. */
+  to: Float32Array[]
+  /** 1 + the meeting point for each cell; 0 outside such places. */
+  of: Uint8Array
+}
+
+/** Meeting points are this far apart, at most MAX_MEETING_POINTS in a place. */
+const MEETING_POINT_M = 15
+const MAX_MEETING_POINTS = 16
+
+function waysInside(grid: Grid): Inside | undefined {
+  if (!grid.walledTargets) return undefined
+  const ways: Inside = { to: [], of: new Uint8Array(grid.w * grid.h) }
+  for (const cells of grid.walledTargets) {
+    if (cells.length === 0) continue
+    const blocked = new Uint8Array(grid.blocked.length).fill(1)
+    for (const c of cells) if (!grid.blocked[c]) blocked[c] = 0
+    const place = { ...grid, blocked }
+    const nearest = new Float32Array(grid.blocked.length).fill(Infinity)
+    // The next point is always the cell farthest from those so far, so every wing gets one.
+    let next = cells.find((c) => !blocked[c])
+    for (let k = 0; k < MAX_MEETING_POINTS && next !== undefined && ways.to.length < 255; k++) {
+      const metres = distanceField(place, [next])
+      ways.to.push(metres)
+      let farthest = MEETING_POINT_M
+      next = undefined
+      for (const c of cells) {
+        if (blocked[c]) continue
+        if (metres[c] < nearest[c] || ways.of[c] === 0) {
+          nearest[c] = Math.min(nearest[c], metres[c])
+          if (metres[c] !== Infinity) ways.of[c] = ways.to.length
+        }
+        if (nearest[c] > farthest) {
+          farthest = nearest[c]
+          next = c
+        }
+      }
+    }
+  }
+  return ways
+}
+
 export interface Crowd {
   /** Positions in local metres. Only the first `count` entries of each array are people. */
   x: Float32Array
@@ -91,6 +136,7 @@ export interface Crowd {
   /** The part of the arrivals for each spawn area (A35); undefined when they all get the same. */
   spawnParts: number[] | undefined
   targetCells: number[]
+  inside: Inside | undefined
   /** People just out of a car, waiting for room to appear at their drop-off. */
   kerb: { area: number[]; people: number }[]
   /** Where people unloaded at a point appear, by `x,y` of the point. */
@@ -183,6 +229,7 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     spawnAreas: grid.spawnCells.map((c) => spawnArea(grid, c)),
     spawnParts: grid.spawnParts,
     targetCells: grid.targetCells,
+    inside: waysInside(grid),
     kerb: [],
     kerbAreas: new Map(),
     rng,
@@ -328,8 +375,18 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       }
       crowd.waitTo[i] = NOT_WAITING
     }
-    const dwelling = crowd.state[i] === DWELLING
-    const field = fields[crowd.goal[i]]
+    let dwelling = crowd.state[i] === DWELLING
+    let field = fields[crowd.goal[i]]
+    // In a place with walls and corners (B37), someone inside who cannot see their spot walks round to it like anyone else.
+    const inside = dwelling && crowd.inside && here !== crowd.spot[i] ? crowd.inside.of[crowd.spot[i]] : 0
+    if (inside > 0 && crowd.seesSpot[i] === 0) {
+      const way = crowd.inside!.to[inside - 1]
+      if (way[here] === 0 || way[here] === Infinity) crowd.spot[i] = here // at the meeting point and still not in sight: stay here
+      else {
+        dwelling = false
+        field = way
+      }
+    }
     const distance = field[here]
 
     if (!dwelling && (distance === 0 || distance === Infinity)) {
@@ -373,7 +430,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
         uy = (crowd.spot[i] - spotCol) / w - row
       } else {
         // Straight down the slope, give or take a personal angle so people fan out.
-        const { x: slopeX, y: slopeY } = slopes[crowd.goal[i]]
+        const { x: slopeX, y: slopeY } = inside > 0 && field !== fields[crowd.goal[i]] ? slopeOf(field, w, h) : slopes[crowd.goal[i]]
         const cos = crowd.turnCos[i]
         const sin = crowd.turnSin[i]
         ux = slopeX[here] * cos - slopeY[here] * sin
@@ -547,6 +604,9 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
         // of a wall must stop walking straight at their spot, or they press on the wall for ever.
         const sightLine = lineCells(grid, { x: nx, y: ny }, cellCentre(grid, crowd.spot[i]))
         crowd.seesSpot[i] = sightLine.every((c) => field[c] !== Infinity) ? 1 : 0
+      } else if (inside > 0) {
+        const way = crowd.inside!.to[inside - 1]
+        crowd.seesSpot[i] = lineCells(grid, { x: nx, y: ny }, cellCentre(grid, crowd.spot[i])).every((c) => way[c] !== Infinity) ? 1 : 0
       }
     }
   }

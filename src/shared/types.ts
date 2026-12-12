@@ -41,6 +41,11 @@ export interface LayoutElement {
    * instead of everyone entering at once (task A21). gate: the most people let through a minute, even
    * if it is wide enough for more, because volunteers meter it (task A23). */
   throughputPerMin?: number
+  /** target only: open ground, people walk in from any side (task B37). Otherwise, on a place of the user's own, it has walls on
+   * its outline and people go in only by the gates on it. */
+  open?: boolean
+  /** target only, set at run time (B37, never saved): it has walls round it, so inside people walk round its corners to their spot. */
+  walled?: boolean
   /** spawn only: how many of the people on foot arrive here, as a weight against the other arrival points (task A35). Unset is
    * 1. With 3 here and 1 at another point, 75% arrive here; 0 means nobody does. */
   share?: number

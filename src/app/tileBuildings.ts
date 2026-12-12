@@ -8,6 +8,8 @@ import { toLocal } from '../shared/geo'
 import type { Box, LatLng, Layout, LayoutElement, Vec2 } from '../shared/types'
 
 export const BUILDING_PREFIX = 'mask-building-'
+/** The walls on the outline of the place people go (B37, entrances.ts): for the simulation only, like the buildings. */
+export const OUTLINE_PREFIX = 'mask-outline-'
 export const BUILDING_LABEL = 'Building (from the map)'
 /** Smaller than this is a kiosk or a tile's sliver of a building, not worth blocking. */
 const MIN_AREA_M2 = 4
@@ -30,9 +32,9 @@ export function decodeBuildingRings(data: ArrayBuffer | Uint8Array, x: number, y
   return rings
 }
 
-const area = (pts: Vec2[]) => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p.x * q.y - q.x * p.y }, 0)) / 2
+export const area = (pts: Vec2[]) => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p.x * q.y - q.x * p.y }, 0)) / 2
 
-const boxOf = (pts: Vec2[]): Box => ({
+export const boxOf = (pts: Vec2[]): Box => ({
   min: { x: Math.min(...pts.map((p) => p.x)), y: Math.min(...pts.map((p) => p.y)) },
   max: { x: Math.max(...pts.map((p) => p.x)), y: Math.max(...pts.map((p) => p.y)) },
 })
@@ -62,7 +64,7 @@ export function buildingsFromRings(rings: [number, number][][], origin: LatLng, 
   return out
 }
 
-function inside(p: Vec2, poly: Vec2[]): boolean {
+export function inside(p: Vec2, poly: Vec2[]): boolean {
   let hit = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i]
@@ -72,7 +74,7 @@ function inside(p: Vec2, poly: Vec2[]): boolean {
   return hit
 }
 
-function segDist(p: Vec2, a: Vec2, b: Vec2): number {
+export function segDist(p: Vec2, a: Vec2, b: Vec2): number {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const l = dx * dx + dy * dy
@@ -85,7 +87,7 @@ function segsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0
 }
 
-const edges = (pts: Vec2[], closed: boolean) =>
+export const edges = (pts: Vec2[], closed: boolean) =>
   pts.slice(0, closed ? pts.length : pts.length - 1).map((p, i) => [p, pts[(i + 1) % pts.length]] as const)
 
 /** How far a point or line is from a building outline (0 when it is inside or crosses it). */
@@ -102,23 +104,71 @@ function distance(shape: Vec2[], closed: boolean, building: Vec2[]): number {
   return best
 }
 
-/** What the user marked must stay reachable: a building is left out when it overlaps a target or parking, or a
- * gate, arrival point or drop-off is within 2 m of it. */
-function keepsOpen(building: Vec2[], marked: LayoutElement[]): boolean {
+/** The part of `shape` that lies in `other`, 0 to 1, from a grid of about 1,600 points. */
+export function partIn(shape: Vec2[], other: Vec2[]): number {
+  const { min, max } = boxOf(shape)
+  let all = 0
+  let both = 0
+  const N = 40
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const p = { x: min.x + ((i + 0.5) / N) * (max.x - min.x), y: min.y + ((j + 0.5) / N) * (max.y - min.y) }
+      if (!inside(p, shape)) continue
+      all++
+      if (inside(p, other)) both++
+    }
+  }
+  return all ? both / all : 0
+}
+
+/** The place people go has this building's outline (B37): the same shape, give or take the plan link's rounding. */
+export const sameShape = (a: Vec2[], b: Vec2[]) => Math.abs(area(a) - area(b)) <= 0.03 * area(b) && partIn(a, b) > 0.97 && partIn(b, a) > 0.97
+
+/** Which way out of the place a gate on its outline faces, 1.5 m on, or null when the gate is not on one. */
+function outsideOf(gate: LayoutElement, targets: LayoutElement[]): Vec2 | null {
+  const a = gate.points[0]
+  const b = gate.points[gate.points.length - 1]
+  const length = Math.hypot(b.x - a.x, b.y - a.y)
+  if (!length) return null
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  const on = targets.find((t) => edges(t.points, true).some(([p, q]) => segDist(mid, p, q) <= KEEP_CLEAR_M))
+  if (!on) return null
+  const step = { x: (-(b.y - a.y) / length) * 1.5, y: ((b.x - a.x) / length) * 1.5 }
+  const ahead = { x: mid.x + step.x, y: mid.y + step.y }
+  return inside(ahead, on.points) ? { x: mid.x - step.x, y: mid.y - step.y } : ahead
+}
+
+/** What the user marked must stay reachable. A building is left out when parking overlaps it, when an arrival point, a drop-off
+ * or a gate is within 2 m of it, or when the place people go is on it: the place has its outline, or half the place or more lies
+ * in it (the user kept their own shape there), or it is a piece inside a building that is the place. A building the place only
+ * touches stays solid (B37: people walked through the rest of it). So does one beside an entrance that does not block its way out. */
+function keepsOpen(building: Vec2[], marked: LayoutElement[], wholeBuildings: Set<string>): boolean {
   const box = boxOf(building)
+  const targets = marked.filter((e) => e.kind === 'target')
   return marked.some((e) => {
     if (!boxesMeet(boxOf(e.points), box, KEEP_CLEAR_M)) return false
-    const area = e.kind === 'target' || e.kind === 'parking'
-    return distance(e.points, area, building) <= (area ? 0 : KEEP_CLEAR_M)
+    if (e.kind === 'target') {
+      if (distance(e.points, true, building) > 0) return false
+      return partIn(e.points, building) >= 0.5 || (wholeBuildings.has(e.id) && partIn(building, e.points) >= 0.5)
+    }
+    if (e.kind === 'parking') return distance(e.points, true, building) <= 0
+    if (distance(e.points, false, building) > KEEP_CLEAR_M) return false
+    const out = e.kind === 'gate' ? outsideOf(e, targets) : null
+    return out ? inside(out, building) : true
   })
 }
 
 /** True for the stalls `withBuildings` adds. */
 export const isMapBuilding = (e: LayoutElement) => e.id.startsWith(BUILDING_PREFIX)
 
-/** The user's own layout again: the map's buildings taken out (a fix found on the simulation layout carries them). */
+const isRunShape = (e: LayoutElement) => isMapBuilding(e) || e.id.startsWith(OUTLINE_PREFIX)
+
+/** The user's own layout again: the map's buildings and the place's walls (B37) taken out (a fix found on the simulation layout
+ * carries them). */
 export const withoutBuildings = (layout: Layout): Layout =>
-  layout.elements.some(isMapBuilding) ? { ...layout, elements: layout.elements.filter((e) => !isMapBuilding(e)) } : layout
+  layout.elements.some((e) => isRunShape(e) || e.walled)
+    ? { ...layout, elements: layout.elements.filter((e) => !isRunShape(e)).map(({ walled: _run, ...e }) => e) }
+    : layout
 
 /** The layout the simulation runs on: the user's layout plus the map's buildings as stalls. The editor keeps the
  * user's own layout; this is merged at run time only. */
@@ -127,9 +177,11 @@ export function withBuildings(layout: Layout, buildings: Vec2[][]): Layout {
   const marked = layout.elements.filter(
     (e) => e.points.length && (e.kind === 'target' || e.kind === 'parking' || e.kind === 'gate' || e.kind === 'spawn' || e.kind === 'dropoff'),
   )
+  // Places that are a whole building (B37): the map often draws one building as several shapes, one in another.
+  const wholeBuildings = new Set(marked.filter((e) => e.kind === 'target' && buildings.some((b) => sameShape(e.points, b))).map((e) => e.id))
   const added: LayoutElement[] = []
   for (const b of buildings) {
-    if (!boxesMeet(boxOf(b), layout.walkArea) || keepsOpen(b, marked)) continue
+    if (!boxesMeet(boxOf(b), layout.walkArea) || keepsOpen(b, marked, wholeBuildings)) continue
     added.push({ id: `${BUILDING_PREFIX}${added.length + 1}`, kind: 'stall', points: b, label: BUILDING_LABEL })
   }
   return added.length ? { ...layout, elements: [...layout.elements, ...added] } : layout

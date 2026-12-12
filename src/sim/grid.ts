@@ -28,6 +28,8 @@ export interface Grid {
   targetEntry?: Map<number, number>
   /** People per second each such target lets in, by the index in `targetEntry`. */
   targetRates?: number[]
+  /** The cells of each target with walls round it (B37). */
+  walledTargets?: number[][]
   /** Set only when a target has a `capacity` (A37). */
   places?: Places
 }
@@ -97,6 +99,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     const cells = polygonCells(grid, e.points).filter((c) => !grid.blocked[c])
     // A loop, not push(...cells): a big target (the Chinnaswamy grounds, 64,000 cells) overflows a browser worker's stack as spread arguments.
     for (const c of cells) grid.targetCells.push(c)
+    if (e.walled) (grid.walledTargets ??= []).push(cells)
     if (e.throughputPerMin !== undefined && e.throughputPerMin > 0) {
       // A darshan line or ticket check: only so many get in each minute, the rest queue outside.
       const inside = new Set(cells)

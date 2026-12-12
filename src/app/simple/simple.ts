@@ -2,6 +2,7 @@
 // the layout and scenario from a few answers, and words the result honestly.
 import type { ElementKind, EventPlan, FixResult, Layout, LayoutElement, Scenario, Vec2 } from '../../shared/types'
 import type { VerdictCard } from '../eventPlanView'
+import { addEntrance, entrancesOf } from '../entrances'
 import { isExample } from '../newPlace'
 import { withoutBuildings } from '../tileBuildings'
 
@@ -36,7 +37,8 @@ export function withDestination(layout: Layout, p: Vec2): Layout {
       { x: x - half, y: y + half },
     ],
   }
-  return { ...layout, elements: [target, ...layout.elements.filter((e) => e.kind !== 'target')] }
+  // Entrances were marked on the old square's edge (B37), so they go with it.
+  return { ...layout, elements: [target, ...layout.elements.filter((e) => e.kind !== 'target' && !e.id.startsWith('entrance-'))] }
 }
 
 const wayIn = (n: number, p: Vec2): LayoutElement => ({ id: `spawn-${n}`, kind: 'spawn', label: `Way in ${n}`, points: [p] })
@@ -49,6 +51,22 @@ export function withWayIn(layout: Layout, p: Vec2, add: boolean): Layout {
   const keep = add ? ways : ways.slice(0, -1)
   const next = wayIn(keep.length + 1, p)
   return { ...layout, elements: [...layout.elements.filter((e) => e.kind !== 'spawn'), ...keep, next] }
+}
+
+/** The place people go with another edge: the building it is on, or the square again (B37). */
+export const withEdge = (layout: Layout, points: Vec2[]): Layout => ({
+  ...layout,
+  elements: layout.elements.filter((e) => !e.id.startsWith('entrance-')).map((e) => (e.kind === 'target' ? { ...e, points } : e)),
+})
+
+/** A tap on the edge of the place marks an entrance; `add` keeps the ones before it, otherwise the tap moves the last one. Null
+ * when the tap is too far from the edge. */
+export function withEntrance(layout: Layout, p: Vec2, add: boolean): Layout | null {
+  const place = destination(layout)
+  if (!place) return null
+  const last = entrancesOf(layout, place).at(-1)
+  const from = add || !last ? layout : { ...layout, elements: layout.elements.filter((e) => e.id !== last.id) }
+  return addEntrance(from, place.id, p, last?.width)
 }
 
 /** The queue (people a minute) on the square where people go; blank means no queue. */
@@ -103,11 +121,14 @@ export function notCounted(layout: Layout, scenario: Scenario, blocked = false):
   ]
   if (shapes.length) {
     const list = shapes.length === 1 ? shapes[0] : `${shapes.slice(0, -1).join(', ')} and ${shapes[shapes.length - 1]}`
+    const entered = has('gate') && !has('wall') ? ' The place people go is walled, with the entrances marked.' : ''
     const through = has('wall')
       ? ''
-      : blocked
+      : entered + (blocked
         ? ' Buildings from the map do block the crowd here; ways through them that the map does not know are treated as solid.'
-        : ' The crowd in this check walks over open ground, buildings included.'
+        : entered
+          ? ' Around it the crowd walks over open ground, buildings included.'
+          : ' The crowd in this check walks over open ground, buildings included.')
     lines.push(`${list.charAt(0).toUpperCase()}${list.slice(1)}: none are drawn.${through}`)
   }
   if (scenario.cars + scenario.twoWheelers === 0) lines.push('Cars, two-wheelers and parking: everyone is counted as on foot.')
@@ -117,8 +138,8 @@ export function notCounted(layout: Layout, scenario: Scenario, blocked = false):
   return lines
 }
 
-/** A drawing with neither walls nor gates is rough: its "safe" must not read as a clean one. */
-export const isRough = (layout: Layout) => !layout.elements.some((e) => e.kind === 'wall' || e.kind === 'gate')
+/** A drawing with no walls is rough: its "safe" must not read as a clean one. An entrance (B37) alone does not make it complete. */
+export const isRough = (layout: Layout) => !layout.elements.some((e) => e.kind === 'wall' || (e.kind === 'gate' && !e.id.startsWith('entrance-')))
 
 export function headline(verdict: EventPlan['verdict'], rough: boolean): string {
   if (verdict === 'unsafe') return 'Not safe'
@@ -127,8 +148,10 @@ export function headline(verdict: EventPlan['verdict'], rough: boolean): string 
 }
 
 /** A limit worked out from a rough drawing says so beside the number. */
-export const onOpenGround = (limit: string | null, blocked = false) =>
-  limit && limit !== 'checking' ? `${limit}, ${blocked ? 'with no walls or gates counted' : 'on open ground'}` : limit
+export const onOpenGround = (limit: string | null, blocked = false, entered = false) =>
+  limit && limit !== 'checking'
+    ? `${limit}, ${entered ? 'by the entrances you marked, with no other walls counted' : blocked ? 'with no walls or gates counted' : 'on open ground'}`
+    : limit
 
 /** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
 export const NOTHING_FOUND = 'Add the real walls, gates and any queue in Expert view, and check again before relying on this.'
