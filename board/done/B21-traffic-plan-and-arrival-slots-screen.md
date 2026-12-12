@@ -24,7 +24,7 @@ Show the traffic plan the way police advisories look, with the ambulance time as
 
 ## Done when
 
-- [ ] the Traffic view and its print button are hidden behind one flag, and nothing says "Mock traffic plan" (A26 cut 09:45)
+- [x] the Traffic view and its print button are hidden behind one flag, and nothing says "Mock traffic plan" (A26 cut 09:45) (`SHOW_TRAFFIC = false` in `src/App.tsx`, code kept; headless Edge on Pushkar and Shanti Vihar: views "Plan | See the crowd | Make it safer", print buttons without "Traffic advisory", no console errors)
 - [x] slots appear for a stagger fix and each message copies (Sat 12 Dec: Pushkar, Make it safer finds "Let people in over 4 hours, in steady waves"; Check and compare shows 8 slots 5:00 to 9:00 AM of about 838 people; a real click on Copy message put the slot text on the clipboard and said "Copied.")
 - [x] `npm run check` passes (40 files, 350 tests, Sat 12 Dec)
 
@@ -44,3 +44,5 @@ Sat 12 Dec, Shrey's agent (commit d7e1005). Built and on main; it waits on A26, 
 - Next step: when A26 is done, open /plan?demo=pushkar → Traffic, check the numbers and tick box 1. When A19 is done, pick the stagger fix in Make it safer, copy a slot message, tick box 2. Then move to done.
 
 ## Result
+
+Arrival slots with Copy message are live for guest-list events (Shanti Vihar, up to 2,000 people); the traffic plan screen is built and hidden behind one flag, since the traffic plan search (A26) was cut.
