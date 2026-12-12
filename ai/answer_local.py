@@ -1,0 +1,60 @@
+"""Answer the held-out prompts with a model run on this Mac (task C08), for models Adaption does not host.
+
+Needs mlx-lm (Apple silicon), in its own environment so ai/.venv stays light:
+    uv venv --python 3.12 <venv> && VIRTUAL_ENV=<venv> uv pip install mlx-lm
+    <venv>/bin/python ai/answer_local.py --model Qwen/Qwen3.5-4B --name qwen3.5-4b-base
+    <venv>/bin/python ai/answer_local.py --model Qwen/Qwen3.5-4B --adapter ai/data/checkpoint/<run>/ --name qwen3.5-4b-melasafe
+
+Writes ai/data/answers_<name>.jsonl ({id, text}), which ai/eval_fixes.py then scores like any other advisor.
+Each prompt goes through the model's chat template as one user turn, with thinking turned off where the
+template supports it. Answers stop after MAX_TOKENS: the fix is the first key of the JSON, so that is enough.
+"""
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "ai" / "data"
+MAX_TOKENS = 300
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", required=True, help="Hugging Face id or local path of the base model")
+    ap.add_argument("--adapter", help="LoRA adapter folder (mlx-lm format) to apply on top")
+    ap.add_argument("--name", required=True, help="source name in results.md; answers go to answers_<name>.jsonl")
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args()
+
+    from mlx_lm import generate, load
+    from mlx_lm.sample_utils import make_sampler
+
+    model, tokenizer = load(args.model, adapter_path=args.adapter) if args.adapter else load(args.model)
+    rows = [json.loads(l) for l in (DATA / "heldout.jsonl").read_text().splitlines() if l.strip()]
+    if args.limit:
+        rows = rows[: args.limit]
+    out = DATA / f"answers_{args.name}.jsonl"
+    done = {json.loads(l)["id"] for l in out.read_text().splitlines() if l.strip()} if out.exists() else set()
+    sampler = make_sampler(temp=0.0)
+    started = time.time()
+    with out.open("a") as f:
+        for i, r in enumerate(rows):
+            if r["id"] in done:
+                continue
+            messages = [{"role": "user", "content": r["prompt"]}]
+            try:
+                prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False, enable_thinking=False)
+            except TypeError:  # a template without the thinking switch
+                prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
+            text = generate(model, tokenizer, prompt=prompt, max_tokens=MAX_TOKENS, sampler=sampler, verbose=False)
+            f.write(json.dumps({"id": r["id"], "text": text}, ensure_ascii=False) + "\n")
+            f.flush()
+            if (i + 1) % 10 == 0:
+                print(f"{i + 1} of {len(rows)} in {time.time() - started:.0f} s", flush=True)
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
