@@ -3,8 +3,8 @@
 - Lane: C (lane B's files, agreed here, because lane B has B36), after A37 and once the C18 runs are started, before A35. An exception to the freeze (DECISIONS 21:40).
 - Depends on: B30 (buildings), B26 (/check)
 - Files: src/app/tileBuildings.ts (the rule for a building with a target on it), a new src/app/entrances.ts and test, src/App.tsx (the one simulation layout), src/app/SimpleFlow.tsx and the /check steps, src/app/editor (the target and gate fields), src/shared/types.ts (one optional field)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent)
+- Started: Sat 21:44
 
 ## Goal
 
