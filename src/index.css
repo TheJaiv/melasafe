@@ -19,6 +19,9 @@ button { font: inherit; color: inherit; }
   border-right: 1px solid #e2e2dc; background: #fff; overflow-y: auto;
 }
 .side-head { padding: 16px 20px 8px; }
+/* The arch stands on the name's baseline: its feet end 2 px above the foot of the picture (B39). */
+.side-head h1 a, .home-name { display: inline-flex; align-items: baseline; gap: 6px; }
+.side-head h1 .mark, .home-name .mark { position: relative; top: 2px; }
 .side-head p { margin: 0; font-size: 14px; }
 .steps { list-style: none; margin: 0; padding: 8px 12px; border-bottom: 1px solid #e2e2dc; }
 .step {
@@ -122,6 +125,7 @@ button { font: inherit; color: inherit; }
 
 /* Fix it and compare (B09) */
 .fix-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.fix-list + .btn { margin-top: 12px; }
 .fix-item { border: 1px solid #e2e2dc; border-radius: 4px; padding: 8px 10px; background: #fff; }
 .fix-open { border-color: #1a1a1a; }
 .fix-desc { margin: 0 0 2px; font-weight: 600; }

@@ -227,12 +227,31 @@ describe('parsePlan keeps the event-plan texts', () => {
   })
 })
 
+describe('planLists, repeated lines (B39)', () => {
+  it('prints signs and barricades that say the same as one line with all their numbers', () => {
+    const sign = { ...plan.signs[0], id: 'S1' }
+    const bar = { ...plan.barricades[0], id: 'B1', reason: 'Keeps the way clear', points: [] }
+    const lists = planLists(
+      { ...plan, signs: [sign, { ...sign, id: 'S2' }, { ...sign, id: 'S3', label: 'Exit' }], barricades: [bar, { ...bar, id: 'B2' }] },
+      shantiVihar,
+      scenario,
+    )
+    expect(lists.banners).toHaveLength(2)
+    expect(lists.banners[0]).toMatch(/^S1, S2 “/)
+    expect(lists.banners[1]).toMatch(/^S3 “Exit”/)
+    expect(lists.barricades).toEqual(['B1, B2 Keeps the way clear'])
+  })
+})
+
 describe('mapHeightMm', () => {
   const lists = planLists(plan, shantiVihar, scenario)
   const longLine = 'V9 (2 people) near the main gate: ' + 'keep people moving, one way in and one way out. '.repeat(2)
 
   it('gives the map a generous height when the lists are short', () => {
-    expect(mapHeightMm(lists)).toBe(125)
+    expect(mapHeightMm(lists)).toBeGreaterThan(125)
+  })
+  it('leaves room for a long verdict and the notes under it', () => {
+    expect(mapHeightMm(lists, 'x'.repeat(160), ['y'.repeat(120)])).toBeLessThan(mapHeightMm(lists, 'x'.repeat(40)))
   })
   it('shrinks the map as the lists grow, so the page stays one page, but never below 45 mm', () => {
     const some = { ...lists, volunteers: Array(14).fill(longLine) }

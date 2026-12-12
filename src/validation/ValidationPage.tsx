@@ -184,7 +184,7 @@ export function ValidationPage() {
 
       <footer className="home-foot">
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
-        <a href="/plan">Open the tool</a> · <a href="/demos">Demos</a> · <a href="/status">Build status</a>
+        <a href="/plan">Open the tool</a> · <a href="/demos">Demos</a>
       </footer>
     </main>
   )

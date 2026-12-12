@@ -242,9 +242,6 @@ export function Home() {
 
       <footer className="home-foot">
         <p className="disclaimer">Flags risky spots. Does not certify an event as safe.</p>
-        <nav>
-          <a href="/status">Build status</a>
-        </nav>
       </footer>
     </main>
   )

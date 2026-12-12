@@ -42,7 +42,7 @@
 
   /* Controls */
   :root.look-dark :where(.tool, .btn, .place-search input, .place-search button, .place-results button, .field input,
-    .simple-field input, .pp-date input) { background: var(--surface); border-color: var(--control); color: var(--text); }
+    .simple-field input, .pp-date input, .pl-form input, .pl-form select) { background: var(--surface); border-color: var(--control); color: var(--text); }
   :root.look-dark :where(.tool, .btn, .place-search button, .place-results button, .step, .plan-item, .plan-guide-item):hover:not(:disabled) {
     background: var(--raised);
   }

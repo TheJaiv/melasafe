@@ -1,8 +1,11 @@
 /* The police permission letter (C17): the organiser's form in Print and share, and an A4 letter, print only. */
 .print-pack-ui .pl-form { margin: 8px 0 12px; }
 .print-pack-ui .pl-form label { display: block; margin: 0 0 8px; }
-.print-pack-ui .pl-form input,
-.print-pack-ui .pl-form select { display: block; width: 100%; margin-top: 2px; font: inherit; }
+/* One class of weight, so dark.css can recolour the fields. */
+.pl-form :where(input, select) {
+  display: block; width: 100%; min-height: 40px; margin-top: 2px; padding: 6px 8px; box-sizing: border-box; font: inherit; font-size: 16px;
+  border: 1px solid #c9c9c2; border-radius: 4px; background: #fff; color: inherit;
+}
 
 @page letter { size: A4 portrait; margin: 16mm 18mm 14mm; }
 

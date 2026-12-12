@@ -149,6 +149,13 @@ export interface PlanLists {
   timeline: string[]
 }
 
+/** Lines that say the same are one line with all their numbers (B39): "B1, B2 Keeps the way in and out apart, near the main gate". */
+function mergeSame(items: { id: string; text: string }[]): string[] {
+  const ids = new Map<string, string[]>()
+  for (const { id, text } of items) ids.set(text, [...(ids.get(text) ?? []), id])
+  return [...ids].map(([text, all]) => `${all.join(', ')} ${text}`)
+}
+
 /** The five lists of the printed plan, one short line each, numbered like the pins on the map. */
 export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, nothing = 'None needed.'): PlanLists {
   const at = (min: number) => clockAt(scenario.startClock, min)
@@ -162,12 +169,14 @@ export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, n
   if (plan.overflowCars > 0)
     parking.push(`${n(plan.overflowCars)} cars will not fit: ask guests to share cars or come by auto, or find more parking nearby.`)
 
-  const banners = plan.signs.map(
-    (s) =>
-      `${s.id} “${s.label}”, ${ARROW_WORDS[s.arrow]}, near ${nearestLabel(layout, s.p)}${s.audience === 'drive' ? ', for cars' : ''}`,
+  const banners = mergeSame(
+    plan.signs.map((s) => ({
+      id: s.id,
+      text: `“${s.label}”, ${ARROW_WORDS[s.arrow]}, near ${nearestLabel(layout, s.p)}${s.audience === 'drive' ? ', for cars' : ''}`,
+    })),
   )
-  const barricades = plan.barricades.map(
-    (b) => `${b.id} ${b.reason}${b.points.length ? `, near ${nearestLabel(layout, centre(b.points))}` : ''}`,
+  const barricades = mergeSame(
+    plan.barricades.map((b) => ({ id: b.id, text: `${b.reason}${b.points.length ? `, near ${nearestLabel(layout, centre(b.points))}` : ''}` })),
   )
   const volunteers = plan.posts.map(
     (v) => `${v.id} (${v.people} ${v.people === 1 ? 'person' : 'people'}) near ${nearestLabel(layout, v.p)}: ${v.duty}`,
@@ -184,16 +193,19 @@ export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, n
 }
 
 /**
- * How tall the map picture on the plan page may be, in mm. A4 gives 277 mm inside the margins; the title,
- * verdict and footer take about 70, and the lists (two columns, about 55 characters a line) take the rest.
- * Long lists get a smaller map, so the plan always stays on one page.
+ * How tall the map picture on the plan page may be, in mm (B39: it fills the free space). A4 gives 277 mm inside the
+ * margins. The title, date, caption and footer take 35, the verdict and the notes under it take what their length
+ * needs, and the lists (two columns, about 55 characters a line) take the rest, with 5 mm to spare.
+ * Long lists get a smaller map, so the plan always stays on one page. Measured on the printed Pushkar plan.
  */
-export function mapHeightMm(lists: PlanLists): number {
+export function mapHeightMm(lists: PlanLists, verdict = '', notes: string[] = []): number {
+  const rows = (text: string, perLine: number) => Math.ceil(text.length / perLine)
   const lines = Object.values(lists)
     .flat()
-    .reduce((sum, line) => sum + Math.ceil(line.length / 55), 0)
+    .reduce((sum, line) => sum + rows(line, 55), 0)
   const listsMm = (lines * 4 + 5 * 6.5) / 2
-  return Math.round(Math.max(45, Math.min(125, 277 - 70 - listsMm - 8)))
+  const headMm = 35 + rows(verdict, 84) * 5.7 + notes.reduce((sum, note) => sum + rows(note, 100) * 4.8 + 2, 0)
+  return Math.round(Math.max(45, Math.min(185, 277 - headMm - listsMm - 5)))
 }
 
 export interface MapPin {

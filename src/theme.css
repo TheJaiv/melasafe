@@ -91,7 +91,7 @@
 :root.look-new .app .view-tabs .tool-on::after { transform: scaleX(1); }/* Cards and panels */
 
 
-:root.look-new .verdict-card { background: var(--surface); border-color: var(--border); border-radius: var(--radius-card); padding: 14px 16px; }
+:root.look-new .verdict-card { background: var(--surface); border-block-color: var(--border); border-right-color: var(--border); /* not the left: that bar is the verdict (B39) */ border-radius: var(--radius-card); padding: 14px 16px; }
 :root.look-new .verdict-word { font-size: 26px; letter-spacing: -0.01em; }
 :root.look-new .verdict-card dt { color: var(--muted); }
 :root.look-new .editor-box, :root.look-new .fix-item, :root.look-new .plan-warn { border-color: var(--border); border-radius: var(--radius-card); background: var(--surface); }

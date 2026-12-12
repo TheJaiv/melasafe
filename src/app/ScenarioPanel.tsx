@@ -133,7 +133,7 @@ export function RunPanel({
     <div className="run">
       <p className="small">
         <strong>{scenario.name}:</strong> {scenario.walkers.toLocaleString('en-IN')} people on foot, {scenario.cars.toLocaleString('en-IN')}{' '}
-        cars, {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers, {layout.elements.filter((e) => !e.id.startsWith('mask-')).length} shapes on the map.
+        cars, {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers.
       </p>
       <div className="row">
         <button type="button" className="btn btn-main" disabled={running || missing.length > 0 || !!question} onClick={onRun}>
@@ -182,9 +182,6 @@ function Summary({ sim, stale, mode }: { sim: Extract<SimState, { status: 'done'
       )}
       {stale && <p className="muted small">The layout or scenario changed since this run. Run again to update.</p>}
       <ScoreCard metrics={m} mode={mode} />
-      <p className="muted small">
-        {sim.result.frames.length} frames · {sim.worker ? 'ran in the background' : 'ran on this page'}
-      </p>
     </div>
   )
 }

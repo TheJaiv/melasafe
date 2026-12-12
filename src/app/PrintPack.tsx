@@ -375,6 +375,10 @@ function PlanPage({
   quick?: string
 }) {
   const lists = planLists(plan, layout, scenario, quick && 'Not worked out in the quick check.')
+  const verdict = verdictLine(plan, scenario, nearestLabel(layout, peakAt), false, quick)
+  const limit = plan.limitBecause && `What sets the limit: ${plan.limitBecause}`
+  const crowd = plan.crowdNote && `The crowd: ${plan.crowdNote}`
+  const mapMm = mapHeightMm(lists, verdict, [mockLine, limit, crowd].filter((t): t is string => !!t))
   const sections: [string, string[]][] = [
     ['Parking', lists.parking],
     ['Banners', lists.banners],
@@ -390,11 +394,11 @@ function PlanPage({
         <strong>Date and start time:</strong> {when}
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
-      <p className="pp-verdict">{verdictLine(plan, scenario, nearestLabel(layout, peakAt), false, quick)}</p>
-      {plan.limitBecause && <p className="pp-because">What sets the limit: {plan.limitBecause}</p>}
-      {plan.crowdNote && <p className="pp-because">The crowd: {plan.crowdNote}</p>}
+      <p className="pp-verdict">{verdict}</p>
+      {limit && <p className="pp-because">{limit}</p>}
+      {crowd && <p className="pp-because">{crowd}</p>}
       {mapImage ? (
-        <figure className="pp-map" style={{ '--pp-map-h': `${mapHeightMm(lists)}mm` } as CSSProperties}>
+        <figure className="pp-map" style={{ '--pp-map-h': `${mapMm}mm` } as CSSProperties}>
           <img src={mapImage} alt={`Map of ${layout.name} with the plan marked`} />
           {realMap && <figcaption>Map data: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
         </figure>
