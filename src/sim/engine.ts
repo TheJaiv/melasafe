@@ -1,5 +1,5 @@
 import type { Frame, Layout, RoadNetwork, Scenario, SimOptions, SimResult, Vec2 } from '../shared/types'
-import { createCrowd, crowdFields, GOAL_TARGET, stepCrowd, unloadPeople, type Crowd } from './crowd'
+import { createCrowd, crowdFields, GOAL_TARGET, lookAgain, SPREAD_EVERY_SEC, spreadField, stepCrowd, unloadPeople, type Crowd } from './crowd'
 import type { Grid } from './grid'
 import { buildGrid } from './grid'
 import { ambulanceTrip, roadsNearVenue } from './ambulance'
@@ -30,6 +30,8 @@ export function runSimulation(
 ): SimResult {
   const grid = buildGrid(layout, options.cellSize)
   const fields = crowdFields(grid)
+  const metres = fields[GOAL_TARGET]
+  let nextSpread = SPREAD_EVERY_SEC
   const crowd = createCrowd(grid, scenario, mulberry32(scenario.seed))
   // Its own random numbers, so adding cars does not change who walks where.
   const traffic = createTraffic(layout.roads, layout, scenario, mulberry32(scenario.seed ^ 0x9e3779b9))
@@ -51,10 +53,19 @@ export function runSimulation(
     const t = k * dt
     if (k > 0) {
       const { unloads } = stepTraffic(traffic, dt, blockedRoads(roadStretches, crowd))
-      for (const u of unloads) unloadPeople(crowd, grid, fields[GOAL_TARGET], u.at, u.people)
+      for (const u of unloads) unloadPeople(crowd, grid, metres, u.at, u.people)
       crowd.waiting -= traffic.strandedPeople - strandedSeen
       strandedSeen = traffic.strandedPeople
-      stepCrowd(crowd, grid, fields, dt)
+      if (scenario.spreadToFreeGates && !crowd.exitAll && t >= nextSpread) {
+        // People look at the queues again and may pick another gate (A36).
+        nextSpread += SPREAD_EVERY_SEC
+        const now = spreadField(crowd, grid) ?? metres
+        if (now !== fields[GOAL_TARGET]) {
+          fields[GOAL_TARGET] = now
+          lookAgain(crowd)
+        }
+      }
+      stepCrowd(crowd, grid, fields, dt, metres)
     }
 
     if (t >= nextLoadSample) {

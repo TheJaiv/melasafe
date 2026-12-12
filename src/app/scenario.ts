@@ -2,6 +2,7 @@
 import { exampleEveningRush } from '../shared/examples'
 import { DENSITY_AMBER, DENSITY_CRITICAL, DENSITY_DANGER, type Metrics, type Scenario } from '../shared/types'
 
+/** New plans let people switch to a free gate (A36); the demos and back-tests keep the scenarios they were measured with. */
 export const PRESETS: { label: string; hint: string; scenario: Scenario }[] = [
   {
     label: 'Steady arrivals',
@@ -17,12 +18,13 @@ export const PRESETS: { label: string; hint: string; scenario: Scenario }[] = [
       arrivalEndMin: 120,
       durationMin: 150,
       seed: 42,
+      spreadToFreeGates: true,
     },
   },
   {
     label: 'Sudden rush',
     hint: 'Everyone comes in one hour, like the evening aarti.',
-    scenario: { ...exampleEveningRush, name: 'Sudden rush' },
+    scenario: { ...exampleEveningRush, name: 'Sudden rush', spreadToFreeGates: true },
   },
   {
     label: 'Everyone leaves',
@@ -38,6 +40,7 @@ export const PRESETS: { label: string; hint: string; scenario: Scenario }[] = [
       arrivalEndMin: 0,
       durationMin: 60,
       seed: 42,
+      spreadToFreeGates: true, // used once people arrive again; an everyone-leaves run does not need it
     },
   },
 ]

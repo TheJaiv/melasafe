@@ -147,6 +147,9 @@ export function assumptions(layout: Layout, s: Scenario): { label: string; value
       value: s.dropoffShare === undefined ? `${pct(DEFAULT_DROPOFF_SHARE)} (default)` : pct(s.dropoffShare),
     },
   ]
+  // A36: only for people going in, and only when it is on (new plans; not the demos).
+  if (s.spreadToFreeGates && s.mode !== 'exit-all')
+    out.push({ label: 'Choosing a gate', value: 'people switch to a less crowded gate when the walk there is shorter than the wait (an assumption)' })
   for (const t of layout.elements) {
     if (t.kind === 'target' && t.throughputPerMin) out.push({ label: `${t.label || 'Where people go'}: let in`, value: `${n(t.throughputPerMin)} a minute` })
   }

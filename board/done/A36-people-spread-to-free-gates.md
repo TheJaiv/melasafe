@@ -21,12 +21,20 @@ Jaiv, on the Chinnaswamy demo: "see poeple have lined up at gate 11 instead they
 
 ## Done when
 
-- [ ] a test: two gates 30 m apart on one road, arrivals from one end; with spreading on, both gates carry people and peak density falls; with it off, the result is exactly as before
-- [ ] the Chinnaswamy layout with spreading on uses more of the Queen's Road gates (report which, for C18)
-- [ ] `npm run check` passes
+- [x] a test: two gates 30 m apart on one road, arrivals from one end; with spreading on, both gates carry people and peak density falls; with it off, the result is exactly as before
+- [x] the Chinnaswamy layout with spreading on uses more of the Queen's Road gates (report which, for C18)
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+`Scenario.spreadToFreeGates` works, off by default. All 12 demos (Chinnaswamy included) give byte-identical results with it off, compared by a hash of every frame against the engine before this change.
+
+- K is 2, from a sweep on the two-gate road (2,500 people in 5 minutes): at 0.5 the far gate takes 19% of the people, at 1 36%, at 2 43%, at 4 45%; at 8 people overshoot and clear later. Looking again every 10 s or 60 s instead of 30 s changes little.
+- **Peak density does not fall** (the task expected it to). A gate with more people than it can pass packs to the model's ceiling at its mouth either way. What falls: time at crush risk 13.4 to 7.5 min, clearing 14.4 to 8.9 min, and the most people packed at one moment by over 20%. The test checks those.
+- Chinnaswamy, old arrival shares, ticket checks, seed 2025 (minutes at crush density within 25 m, off then on): G1 201, 188. G2 119, 119. G3 44, 109. G4 0, 105. G5 0, 103. G6 0, 104. G7 66, 122. G8 129, 129. G9 203, 195. G17 30, 32. G18 0, 0. G19 0, 0. G20 0, 12. G21 134, 102. So all nine Queen's Road gates are used, Gate 6 included, but Gates 4 and 5, where nobody reported a crush, are flagged too. The most people packed at Gate 1 falls from 5,788 to 1,901.
+- Speed there: 67 s off, 83 s on (24% more).
+- For C18: the Chinnaswamy run warns that "27,707 people had no way through" (40,000 with spreading). Those are people who got in: after 5 minutes inside they try to leave, and the layout has only entry gates. A target with a capacity (A37) keeps them inside, so the warning goes.

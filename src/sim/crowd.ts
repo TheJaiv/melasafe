@@ -14,6 +14,12 @@ const SEES_TARGET_M = 30 // this close, people head for their own spot if they c
 const FAN_OUT = 0.8 // how far people stray from the shortest way: up to 0.32 rad, 18 degrees
 const START_PER_M2 = 4 // exit-all: how tightly people stand at the start
 
+// Spreading to free gates (A36), all assumptions: people look again every half minute, and a metre through a crowd of
+// d people per m² puts them off like 1 + SPREAD_COST * (d - SPREAD_FROM_PER_M2) metres of open ground.
+export const SPREAD_EVERY_SEC = 30
+export const SPREAD_FROM_PER_M2 = 2
+export const SPREAD_COST = 2
+
 const NOT_WAITING = -1 // values of waitTo
 const SETTLED = -2
 
@@ -83,18 +89,42 @@ export interface Crowd {
 /** Distance fields in GOAL_TARGET, GOAL_EXIT order. People walk in only through
  * entry gates and out only through exit gates. */
 export function crowdFields(grid: Grid): Float32Array[] {
-  const closing = (cells: number[], keep: number[]) => {
-    const blocked = grid.blocked.slice()
-    for (const c of cells) blocked[c] = 1
-    for (const c of keep) blocked[c] = 0
-    return { ...grid, blocked }
-  }
   // A venue with no exit gate is open ground: people leave the way they came.
   const ways = grid.exitCells.length > 0 ? grid.exitCells : grid.spawnCells
   return [
-    distanceField(closing(grid.exitCells, grid.entryCells), grid.targetCells),
-    distanceField(closing(grid.entryCells, grid.exitCells), ways),
+    distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells),
+    distanceField(closing(grid, grid.entryCells, grid.exitCells), ways),
   ]
+}
+
+/** The grid with the gates in `cells` shut, except those also in `keep`. */
+function closing(grid: Grid, cells: number[], keep: number[]): Grid {
+  const blocked = grid.blocked.slice()
+  for (const c of cells) blocked[c] = 1
+  for (const c of keep) blocked[c] = 0
+  return { ...grid, blocked }
+}
+
+/** Where people going in should head now, with the crowd as it stands (A36): the target field again, but a packed cell
+ * counts as a longer walk. Null while nowhere is crowded enough to matter. Call `lookAgain` after using a new one. */
+export function spreadField(crowd: Crowd, grid: Grid): Float32Array | null {
+  const { w, h } = grid
+  const weight = new Float32Array(w * h).fill(1)
+  let crowded = false
+  for (let c = 0; c < weight.length; c++) {
+    if (crowd.inCell[c] === 0) continue
+    const col = c % w
+    const density = around(crowd.inCell, w, h, col, (c - col) / w) / crowd.openArea[c]
+    if (density <= SPREAD_FROM_PER_M2) continue
+    weight[c] = 1 + SPREAD_COST * (density - SPREAD_FROM_PER_M2)
+    crowded = true
+  }
+  return crowded ? distanceField(closing(grid, grid.exitCells, grid.entryCells), grid.targetCells, weight) : null
+}
+
+/** The way to go has changed: everyone waiting at a full cell works out their next step again. */
+export function lookAgain(crowd: Crowd): void {
+  for (let i = 0; i < crowd.count; i++) if (crowd.waitTo[i] !== SETTLED) crowd.waitTo[i] = NOT_WAITING
 }
 
 export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): Crowd {
@@ -164,14 +194,15 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
   return crowd
 }
 
-/** Move everyone on by dtSec. `fields` comes from crowdFields. */
-export function stepCrowd(crowd: Crowd, grid: Grid, fields: Float32Array[], dtSec: number): void {
+/** Move everyone on by dtSec. `fields` comes from crowdFields; with spreading on (A36) the target field may be one from
+ * `spreadField`, and `metres` is then the plain one, for how far the target really is. */
+export function stepCrowd(crowd: Crowd, grid: Grid, fields: Float32Array[], dtSec: number, metres = fields[GOAL_TARGET]): void {
   // Nobody may cross more than one cell at a time, or they could jump a wall.
   const substeps = Math.max(1, Math.ceil((WALK_SPEED * dtSec) / (0.9 * grid.cell)))
   for (let k = 0; k < substeps; k++) {
     crowd.tSec += dtSec / substeps
     arrive(crowd, grid, fields[GOAL_TARGET])
-    moveAll(crowd, grid, fields, dtSec / substeps)
+    moveAll(crowd, grid, fields, dtSec / substeps, metres)
   }
 }
 
@@ -180,7 +211,7 @@ function cellLimit(grid: Grid): number {
   return Math.max(1, Math.floor(MAX_PER_M2 * grid.cell * grid.cell))
 }
 
-function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): void {
+function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, metres: Float32Array): void {
   const { w, h, cell: size, origin } = grid
   const limit = cellLimit(grid)
   const { inCell } = crowd
@@ -432,7 +463,7 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number): 
       const served = servedBy(here, to)
       if (served >= 0) targetPass[served]--
       crowd.cell[i] = to
-      if (crowd.state[i] === WALKING_IN && field[to] < SEES_TARGET_M) {
+      if (crowd.state[i] === WALKING_IN && metres[to] < SEES_TARGET_M) {
         // Checked on every new cell, not just until first seen: someone nudged to the far side
         // of a wall must stop walking straight at their spot, or they press on the wall for ever.
         const sightLine = lineCells(grid, { x: nx, y: ny }, cellCentre(grid, crowd.spot[i]))

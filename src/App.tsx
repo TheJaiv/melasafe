@@ -336,6 +336,8 @@ function Main() {
                   setRoadsFrom('tiles')
                   fixit.reset()
                   editor.replaceLayout(next)
+                  // A new place is a new plan: people switch to free gates (A36), even if a demo was open before.
+                  setScenario((s) => ({ ...s, spreadToFreeGates: true }))
                   void tileRoads.load(next.origin)
                 }}
               />

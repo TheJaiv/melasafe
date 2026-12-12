@@ -78,6 +78,7 @@ export function simpleScenario(people: number, hours: number, startClock: string
     durationMin: end + 30,
     seed: 42,
     startClock: startClock || DEFAULT_START,
+    spreadToFreeGates: true, // a new plan (A36)
   }
 }
 

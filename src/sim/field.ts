@@ -3,8 +3,9 @@ import type { Grid } from './grid'
 // Walking distance from every cell to the nearest goal. People step to the
 // neighbour with the smallest value.
 
-/** Metres to the nearest goal, or Infinity for blocked and unreachable cells. */
-export function distanceField(grid: Grid, goals: number[]): Float32Array {
+/** Metres to the nearest goal, or Infinity for blocked and unreachable cells. With `weight` (1 or more per cell, A36) a
+ * metre through a cell counts as that many, so a way round a queue can be "nearer" than the way through it. */
+export function distanceField(grid: Grid, goals: number[], weight?: Float32Array): Float32Array {
   const { w, h, cell, blocked } = grid
   const field = new Float32Array(w * h).fill(Infinity)
   const heap = new CellHeap()
@@ -25,8 +26,9 @@ export function distanceField(grid: Grid, goals: number[]): Float32Array {
         if ((dr === 0 && dc === 0) || !canStep(grid, col, row, dc, dr)) continue
         const n = i + dr * w + dc
         const diagonal = dr !== 0 && dc !== 0
-        let d = distance + (diagonal ? Math.SQRT2 : 1) * cell
-        if (!diagonal) d = Math.min(d, straightLine(field, w, h, col + dc, row + dr, cell))
+        const size = weight ? cell * weight[n] : cell
+        let d = distance + (diagonal ? Math.SQRT2 : 1) * size
+        if (!diagonal) d = Math.min(d, straightLine(field, w, h, col + dc, row + dr, size))
         d = Math.fround(d) // so the queued value equals the stored one
         if (d < field[n]) {
           field[n] = d

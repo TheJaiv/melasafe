@@ -108,6 +108,9 @@ export interface Scenario {
   dropoffShare?: number
   /** Ordinary cars per hour driving through the area, not going to the event (task A25). Default 0. */
   throughTrafficPerHour?: number
+  /** People going in switch to a less crowded gate when the walk there beats the queue (task A36). Unset or false: everyone
+   * takes the nearest way, worked out once, as before. */
+  spreadToFreeGates?: boolean
 }
 
 // ---------------------------------------------------------------- results
