@@ -9,7 +9,7 @@ export function ExampleButton({ onLoad }: { onLoad: (layout: Layout) => void }) 
     <div className="example">
       <button
         type="button"
-        className="btn btn-main"
+        className="btn"
         disabled={loading}
         onClick={async () => {
           setLoading(true)
@@ -20,7 +20,7 @@ export function ExampleButton({ onLoad }: { onLoad: (layout: Layout) => void }) 
       >
         {loading ? 'Opening the demo' : 'Open the temple demo'}
       </button>
-      <p className="muted small">Brahma Temple, Pushkar Mela, on Kartik Purnima morning (estimated crowd). Replaces what is drawn now.</p>
+      <p className="muted small">Runs a finished plan for the Pushkar temple (estimated crowd). Replaces what is drawn now.</p>
     </div>
   )
 }

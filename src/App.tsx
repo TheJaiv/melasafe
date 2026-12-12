@@ -17,6 +17,7 @@ import { FixPanel } from './app/FixPanel'
 import { route } from './app/flow'
 import { Home } from './app/Home'
 import { MapLegend, SpawnTags } from './app/MapLegend'
+import { isExample, placeAt } from './app/newPlace'
 import { adviseRequest } from './app/plan'
 import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
 import { MapGrab, PrintPack } from './app/PrintPack'
@@ -251,16 +252,26 @@ function Main() {
         if (step === 'place')
           return (
             <>
-              <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
+              {isExample(layout) && (
+                <p className="small">
+                  <strong>This is our example, a temple in Pushkar.</strong> Search for your own place to start with an empty map.
+                </p>
+              )}
               <PlaceSearch
                 onPick={(p) => {
+                  const next = placeAt(layout, p)
+                  const lost = layout.elements.length > 0 && next.elements.length === 0 && !isExample(layout)
+                  if (lost && !window.confirm(`Start a new place? What you drew for ${layout.name} will be removed.`)) return
                   setPlanView(false)
+                  setPlanNote(undefined)
                   setRoadsFrom('tiles')
-                  editor.setOrigin({ lat: p.lat, lng: p.lng })
-                  void tileRoads.load({ lat: p.lat, lng: p.lng })
+                  fixit.reset()
+                  editor.replaceLayout(next)
+                  void tileRoads.load(next.origin)
                 }}
               />
               {tileRoadsLine(tileRoads.state) && <p className="muted small">{tileRoadsLine(tileRoads.state)}</p>}
+              <ExampleButton onLoad={(l) => openDemo(l, undefined, false, undefined, { demo: 'pushkar' })} />
               <h3 className="plan-section">Draw the place</h3>
               <EditorPanel editor={editor} />
               <PlanOverlayPanel overlay={planImage} editor={editor} />

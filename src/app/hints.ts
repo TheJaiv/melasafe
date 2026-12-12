@@ -5,7 +5,7 @@ export const HINTS_KEY = 'melasafe.hints.v1'
 
 /** One line per step, on how to use it. The step's own hint (Steps.tsx) already says what it is for. */
 export const HINTS: Record<StepId, string> = {
-  place: 'Search for your place or open the temple demo. Then pick a shape and tap the map.',
+  place: 'Search for your place. Then draw where people go and where they come from.',
   event: 'Pick a preset, then change the numbers if you know them.',
   plan: 'Press Run to get your plan. Tap an item to see it on the map.',
 }

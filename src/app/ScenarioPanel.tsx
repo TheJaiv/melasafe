@@ -2,6 +2,7 @@ import type { Layout, Scenario, ScenarioMode } from '../shared/types'
 import { DEFAULT_START, isMockMetrics, normalizeScenario, PRESETS } from './scenario'
 import { ScoreCard } from './ScoreCard'
 import { inputKey, type SimState } from './useSimulation'
+import { missingToRun } from './newPlace'
 
 type NumField = { key: keyof Scenario; label: string; unit?: string }
 
@@ -79,6 +80,7 @@ export function RunPanel({
   onCancel: () => void
 }) {
   const running = sim.status === 'running'
+  const missing = missingToRun(layout, scenario)
   const stale = sim.status === 'done' && sim.inputKey !== inputKey(layout, scenario)
   return (
     <div className="run">
@@ -87,7 +89,7 @@ export function RunPanel({
         cars, {scenario.twoWheelers.toLocaleString('en-IN')} two-wheelers, {layout.elements.length} shapes on the map.
       </p>
       <div className="row">
-        <button type="button" className="btn btn-main" disabled={running} onClick={onRun}>
+        <button type="button" className="btn btn-main" disabled={running || missing.length > 0} onClick={onRun}>
           {sim.status === 'done' ? 'Run again' : 'Run simulation'}
         </button>
         {running && (
@@ -96,6 +98,11 @@ export function RunPanel({
           </button>
         )}
       </div>
+      {missing.length > 0 && (
+        <p className="plan-warn small">
+          Before you can run it: go to <strong>Your place</strong> and draw <strong>{missing.join(' and ')}</strong>.
+        </p>
+      )}
       {running && (
         <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(sim.progress * 100)}>
           <div className="progress-bar" style={{ width: `${Math.max(3, sim.progress * 100)}%` }} />
