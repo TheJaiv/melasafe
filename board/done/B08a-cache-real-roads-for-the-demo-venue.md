@@ -17,8 +17,8 @@ Split from B08: replace the hand-drawn roads of the Pushkar demo venue with real
 
 ## Done when
 
-- [ ] the demo shows real roads around the Brahma Temple and cars run on them
-- [ ] `npm run check` passes
+- [x] the demo shows real roads around the Brahma Temple and cars run on them
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -34,5 +34,14 @@ Split from B08: replace the hand-drawn roads of the Pushkar demo venue with real
 - Fri 11 Dec about 23:55 IST: tried again from a phone hotspot (different IP). Still `status 429`, so it is not only a per-IP limit on the home network.
 - Sat 12 Dec 04:12 to 04:34 IST (scheduled retry): NOT DONE. `GET /api/status` answered 500. A tiny one-node query got 200 from private.coffee, so B08a was claimed, but the real road query failed with `status 429` at 04:14, 04:23 and 04:34 (10 minutes apart, 3 requests per run). Also sent the same query once to overpass-api.de from a scratch script (not committed): it answered "Your queries are permanently banned", which confirms the DECISIONS.md note. Do not try it again. Unclaimed and moved back to todo. Nothing was written to `public/venues/`.
 - Next step is unchanged: a different server (lane A change plus a DECISIONS.md line) or a later retry when private.coffee recovers.
+- Sat 12 Dec 09:40 IST: done, with the map tiles (B20) instead of Overpass (still 429 this morning, see above).
+- Made with `fetchTileRoads(pushkarTemple.origin, 1500)` from `src/app/tileRoads.ts`, saved as JSON (run from a temporary vitest file, since app modules cannot run in plain node). To remake it: call that function and write `JSON.stringify(roads)` to `public/venues/pushkar.roads.json`.
+- The file: 878 segments, 822 nodes, 80 edge nodes, 197 KB (38 KB over the wire), furthest node 1.5 km out. `parseRoads` accepts it. The drop-off already lies on a real road, so `exampleWithRoads` keeps it where it is (moved 0.0 m, now on segment `w27-0`). The parking ground is 4 to 9 m from a road at its road side.
+- Same run, built-in roads against cached roads (`kartikPurnimaMorning`, `frameEverySec` 10, vitest on this laptop under load): peak 8 and 8, 98.9 and 98.9 min at crush risk, clear 150 and 150, jam 1,027 and 1,236 m, car delay 9.8 and 17.5 min, lot-full cars 75 and 66, no warnings either way, 8.2 s and 10.5 s. In headless Edge on the production build, demo to plan: 22.6 s built-in, 26.7 s cached (the laptop was busy; this morning it was about 10 s).
+- Test added to `src/app/exampleVenue.test.ts` (3 tests): the committed file parses, has edge nodes, reaches about 1.5 km, is under 1.5 MB, every segment's nodes exist, and the drop-off lands on one of its roads within 5 m.
+- Checked in the app (production build): `/plan?demo=pushkar` loads `pushkar.roads.json`, cars run on the real streets around the temple (screenshot at 1:07:30, roads coloured free and jammed), the score card shows 1,236 m and 17.5 min, no console errors. `npm run check`: 39 files, 341 tests.
+- DECISIONS has a line with the new Pushkar car numbers for the deck and video.
 
 ## Result
+
+The Pushkar demo runs on real OpenStreetMap roads 1.5 km around the temple, cached from the map's vector tiles; crowd numbers unchanged, car queue 1,236 m and delay 17.5 min.
