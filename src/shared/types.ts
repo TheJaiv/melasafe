@@ -361,6 +361,11 @@ export interface EventPlan {
   timeline: PlanTimeItem[]
   /** Spread over several runs (task A22). Absent until computed. */
   range?: RunRange
+  /** The safe limit as a range, rounded (task A28). Screens show this, never `safeLimit` to the unit. */
+  safeLimitRange?: { low: number; high: number }
+  /** One plain line on what sets the limit, with its two numbers (task A28), e.g.
+   * "At the peak 43 people a minute reach the sanctum, which lets in 40 a minute (our assumption)". */
+  limitBecause?: string
 }
 
 /** How much the answer moves across seeds and a +-20% crowd (task A22). Show this, not one exact number. */

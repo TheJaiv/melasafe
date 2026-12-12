@@ -14,6 +14,35 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- 2026-12-12 09:45 - **Second outside review (fresh agent, Sat 09:45): about 6.6/10.** Demo 7, impact 5, technical depth 7.5, presentation 7; credibility 4 (was 2.5); Best Use of Adaption 5, or 7 if C07 and C08 land. It also researched where the need is (sources in `docs/need-research.md`). The repeated cause of India's crushes is the gap between the crowd in the permission and the crowd that came: Hathras 2024, about 80,000 asked for and 2.5 to 3 lakh came, 121 died; Varanasi 2016, 3,000 asked for and about 50,000 came, 24 died. The officers who approve events have no way to test a claimed crowd against a venue, and NDMA's guide sets capacity from worships per hour and holding-area size, which is what our model computes. Jaiv approved the changes below.
+- 2026-12-12 09:45 - **Pitch: "Check the crowd before you sign the permission."** The safe limit is the product. Users: the officers (SDMs, police) who approve events of 5,000 to 50,000 people, and the organisers who apply. Open the video with the Hathras and Varanasi 2016 facts. Never call Pushkar a crush site: none is recorded there, and the 2015 "Pushkaralu" deaths were at Rajahmundry, Andhra Pradesh.
+- 2026-12-12 09:45 - **A real crush, rebuilt (D03), stays and moves to lane C** (Jaiv: "i hope to see an irl example in that this happened irl but if these precautions were taken it might be saved using our system"). First choice Shirgao, Goa (May 2025), then Tirupati (Jan 2025), New Delhi station (Feb 2025), Elphinstone Road (2017); see the task. Three runs: as it happened, the permission check, and the same day with precautions. Wording: "the model suggests the risk might have been lower", never "would have saved lives".
+- 2026-12-12 09:45 - **The traffic plan search is cut (A26 deleted).** A25 landed at 09:29, so the ambulance time and through traffic stay in the run. The review: a plan inside 1.5 km is the wrong scale, since Pushkar's real plan covers the whole Ajmer to Pushkar road, and a "Mock" label in the demo costs more than it adds.
+  - Lane B hides the Traffic view and its print button behind one flag (keep the code), so no screen or print says "Mock traffic plan".
+  - Traffic stays as what already works: car queue, car delay, parking overflow, the ambulance time (A25), and the road fixes in Make it safer.
+  - Arrival slots stay, for events with a guest list (Shanti Vihar), not for Pushkar.
+  - C15's traffic advisory text goes unused; its slot messages stay.
+- 2026-12-12 09:45 - **Other changes:**
+  - A23: only `meter-entry` and `holding-area`; `close-road-shuttle` is cut. Pushkar's fix should read like "hold people at the parking ground, let 40 a minute in".
+  - New A28: the plan honest and to scale (the limit as a rounded range with its reason line, posts sized by flow, banners only where people choose a way, one re-run with barricades as walls). The two new `EventPlan` fields are already in `src/shared/types.ts`.
+  - B16: show the limit as A28's range with "arriving over N hours" and the reason line first. Never "at once", never a number to the unit.
+  - New B22: a permission annexure print under NDMA's plan template headings.
+  - C08: add the baselines "always widen a gate" (65% of rows) and "widen the narrowest gate", keep gemma and the full search, and report per fix kind.
+  - New D05: Kashi Vishwanath Dham demo, only if a lane D agent claims it by Sat 12:00; otherwise nobody starts it.
+  - Hide the 4 generated demo cards (decided 00:10, still open): lane B.
+- 2026-12-12 09:45 - **Priority until the Sat 18:00 freeze** (replaces the 00:10 and 00:20 lists):
+  - Lane A: A23 (two kinds), A28, then A20 if there is time.
+  - Lane B: finish B16 and B18, then hide the Traffic view and the 4 generated cards, then B22.
+  - Lane C: C06 download, C07 (estimate to Jaiv first), D03, C08.
+  - Lane D, if it starts: D05 by 12:00; otherwise B22 (say so here so lane B skips it) or D02.
+  - Sunday as before: fixes, README for judges (D01), deck and video (D02), submit by 16:00.
+- 2026-12-12 09:45 - **Demo story** (replaces the 00:20 one):
+  1. The problem, 15 s: Hathras 2024 and Varanasi 2016, the permission against the crowd that came.
+  2. The back-test (D03): a real crush rebuilt from public reports; where and when MelaSafe flags it; the same day with precautions, as a range.
+  3. Pushkar as a permission check: the claimed crowd against the safe range and its reason; the fix "hold at the parking ground, let 40 a minute in"; print the annexure.
+  4. It works small too: the Shanti Vihar print pack and arrival slots.
+  5. The Adaption table, with the baselines.
+
 - 2026-12-12 09:19 - **C15 is live: `/api/advise` returns `trafficAdvisory` and `slotMessages`** when the request has `trafficPlan` or `slots` (App.tsx already sends them when not mock). Road names can only come from `layout.roads` and the element labels, numbers only from the input; anything else, a missing ambulance line, or a slot message without its own start time falls back to the template. `parsePlan` in `src/app/plan.ts` now keeps both fields (before, it dropped them), and `localPlan` fills them too (lane B's English wording, plus Hindi). Lane B: B21's screens show the AI text with no change. (lane C)
 - [A, Sat 09:10] **A19 changes a shared type; lane B and C please note.** `FixKind` gains `'stagger-arrivals'` and `FixResult` gains an optional `scenario` (set only for that kind; the layout is unchanged). Lane B: I made three small edits in your files so the flow works end to end: `useFixIt.verify` runs `fix.scenario ?? scenario`; `FixPanel`/`App.tsx` "Use this plan" sets the scenario as well as the layout; `verdict(before, after, rule, extraClearMin)` does not count the extra arrival window as slower. Lane C: `stagger-arrivals` is added to FIX_KINDS in `ai/build_rows.py`; older rows do not have it. On Pushkar the fix reads "Let people in over 4 hours, in steady waves, instead of a 24 minute rush" and the full run goes from 99 to 0 minutes at crush risk (peak 8 to 3.6). It is the same people let in evenly, not a simulated holding area.
 

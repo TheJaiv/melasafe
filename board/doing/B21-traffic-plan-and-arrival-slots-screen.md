@@ -10,6 +10,8 @@
 
 Show the traffic plan the way police advisories look, with the ambulance time as the headline. Let the organiser send arrival slots to groups of guests.
 
+**Changed Sat 09:45 (DECISIONS):** A26 is cut, so the traffic plan would stay a mock. Hide the Traffic view and the print pack's "Traffic advisory" button behind one flag (keep the code). Keep arrival slots. Box 1 below is replaced by the hiding.
+
 ## Interfaces
 
 - The plan step gets a "Traffic" part:
@@ -22,7 +24,7 @@ Show the traffic plan the way police advisories look, with the ambulance time as
 
 ## Done when
 
-- [ ] Pushkar shows the traffic plan with real numbers once A26 is done
+- [ ] the Traffic view and its print button are hidden behind one flag, and nothing says "Mock traffic plan" (A26 cut 09:45)
 - [ ] slots appear for a stagger fix and each message copies
 - [x] `npm run check` passes (40 files, 350 tests, Sat 12 Dec)
 

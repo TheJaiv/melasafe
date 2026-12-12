@@ -15,7 +15,8 @@ Today Fix it mostly proposes building work (widen historic steps, add an exit). 
 - New `FixKind` members (add only; update every switch on FixKind):
   - `meter-entry`: cap how many people per minute a gate lets in; params `{ gateId, perMin }`. Description example: "Let 120 people a minute through the main steps; the rest wait in the holding area".
   - `holding-area`: a fenced pen before the target, released in batches; params `{ polygon or centre and size, batch, everyMin }`.
-  - `close-road-shuttle`: close a road segment to cars, park them at a remote lot (an edge node) and bring people by shuttle to a stop; params `{ segmentId, stopNodeId }`.
+- Cut 09:45 (DECISIONS): `close-road-shuttle`. Only the two kinds above.
+- On Pushkar the fix should read like "Hold people at the parking ground and let 40 a minute in".
 - Candidates are sized from the layout and A14's safe limit, at most 3 of each kind.
 - B09's Safer rule applies unchanged; for metering fixes, time to clear may rise by the extra waiting (as A19 allows).
 

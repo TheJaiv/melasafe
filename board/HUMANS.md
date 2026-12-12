@@ -21,5 +21,5 @@ In the Vercel dashboard, Firewall: add a rate-limit rule for paths starting with
 
 ## H10 Fourth teammate: run a lane D agent
 
-Open Claude Code in your own clone and paste the start prompt from README.md with lane D. Lane D does the back-test, then the traffic plan with lane A, then the deck and video (see AGENTS.md and DECISIONS.md).
+Open Claude Code in your own clone and paste the start prompt from README.md with lane D. Lane D does D05 (Kashi Vishwanath demo) if it starts by Sat 12:00, otherwise B22 or the deck and video (D02). The back-test moved to lane C (see DECISIONS.md, 09:45).
 - [ ] **H09 Vercel Firewall rate limit (C14):** the AI endpoints cap themselves in memory, but a fresh Vercel instance starts from zero, so add the outer cap. Vercel dashboard, project melasafe, Firewall, Configure, New Rule. Name "AI endpoints". If: Request Path, Starts with, `/api/`. Then: Rate Limit, Fixed Window, 10 minutes, 30 requests, key IP Address, action Deny (429). Save, then Review Changes and Publish. Hobby allows exactly one rate-limit rule per project, keyed by IP, window 10 s to 10 min. To switch the AI off completely (for example after Demo Day), set the environment variable `AI_ENABLED` to `0` and redeploy.
