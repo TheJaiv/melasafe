@@ -2,7 +2,7 @@
 
 - Lane: B (app), cross-lane
 - Depends on: nothing
-- Files: src/App.tsx, src/app/EventPlanPanel.tsx, src/app/PlanPanel.tsx, src/app/PlaceSearch.tsx, src/app/newPlace.ts (new), src/app/MapLegend.tsx, src/app/EventPlanLayer.tsx, src/index.css
+- Files: src/App.tsx, src/app/EventPlanPanel.tsx, src/app/PlanPanel.tsx, src/app/PlaceSearch.tsx, src/app/newPlace.ts (new), src/app/MapLegend.tsx, src/app/EventPlanLayer.tsx, src/index.css, and (step 5) src/app/ScenarioPanel.tsx, Assumptions.tsx, editor/EditorPanel.tsx, scenario.ts, eventPlanView.ts, ExampleButton.tsx, hints.ts, PrintPack.tsx, Shell.tsx
 - Owner: Aditya's UI session
 - Started: Sat 13:40
 
@@ -27,6 +27,8 @@ In order:
 All five done and pushed. Not checked: the live site, a venue drawn by hand from an empty map, the print pack, and the "replace your drawing?" confirm when searching.
 
 Left open, found on the way:
+- Arrival times are kept as minutes after Start time, so changing Start time moves "First/Last people arrive" with it.
+- The new labels are English only, like the rest of the screens (Hindi is in the printed papers and messages).
 - Clock times: the "Sudden rush" hint says everyone comes in one hour (`src/app/scenario.ts`), the verdict says "most arriving within 12 minutes"; playback shows elapsed time, the plan shows clock time.
 - On a phone the one-line instruction for a drawing tool sits below the tool list, away from the map.
 - Not built from the brief: marker clustering, layer toggles, tapping a map marker to highlight its list line.
