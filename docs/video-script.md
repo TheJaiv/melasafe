@@ -1,6 +1,6 @@
 # MelaSafe: 3-minute video script (draft)
 
-For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45, and the video notes at 11:50 and 12:22). Narration is about 425 words, which fits 3 minutes at a calm pace. Screen directions are in brackets. Updated Sat 13:40 for B23, B24, D06 and A29.
+For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45, and the video notes at 11:50 and 12:22). Narration is about 450 words, which fits 3 minutes at a steady pace. Screen directions are in brackets. Updated Sat 13:40 for B23, B24, D06 and A29, and at 14:45 for C08.
 
 **Before recording:**
 - Open each demo once so its runs are cached; Fix it on Pushkar takes a minute or two on a laptop, and "If more come" a few more.
@@ -64,9 +64,11 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 
 ## 2:30 to 2:50: the AI, honestly measured
 
-[The Adaption results table from `ai/results.md`, full screen.]
+[Deck slide 9, version A: the table from `ai/results.md`, full screen.]
 
-**Narration:** "We used Adaption to invent 2,497 events, ran each through the simulator, and trained an advisor on the fixes that worked. On 126 venues it never saw, we measure how often its fix makes the place safer, against simple rules like always widening a gate." [Say the advisor's number here once C08 is in `ai/results.md`. If it is not, say only the baselines.]
+**Narration:** "We used Adaption to invent 999 Indian events, which our simulator turned into about 2,500 venues, and trained a small model only on fixes the simulator had checked. On 126 venues it never saw, training took it from 27% to 81%: its change makes the place safer four times out of five, ahead of a 31-billion-parameter general model at 58%. It is a research result, not yet in the app."
+
+[Keep the slide's small print on screen: 81% against the 75% rule could still be chance (p = 0.2). Do not say it beats the rule.]
 
 ## 2:50 to 3:00: close
 
