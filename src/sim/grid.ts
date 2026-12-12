@@ -1,4 +1,5 @@
 import type { Layout, LayoutElement, Vec2 } from '../shared/types'
+import { sharesDiffer, spawnShares } from './shares'
 
 // The walk area as a grid of square cells. People can stand on any cell that
 // is not blocked. Cell index = row * w + col, with row 0 at the south edge.
@@ -17,6 +18,8 @@ export interface Grid {
   gateFlow: Map<number, number>
   targetCells: number[]
   spawnCells: number[]
+  /** The part of the people on foot who arrive at each of `spawnCells` (A35). Unset when all get the same. */
+  spawnParts?: number[]
   /** Cells of gates people may come in by (role `entry` or `both`). */
   entryCells: number[]
   /** Cells of gates people may leave by (role `exit` or `both`). */
@@ -109,6 +112,7 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
     }
   }
   for (const e of ofKind('spawn')) if (e.points.length > 0) grid.spawnCells.push(nearestCell(grid, e.points[0]))
+  if (sharesDiffer(layout)) grid.spawnParts = [...spawnShares(layout).values()]
   if (ofKind('target').some((e) => (e.capacity ?? 0) > 0)) grid.places = placesOf(grid, ofKind('target'))
   return grid
 }

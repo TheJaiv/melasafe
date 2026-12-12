@@ -1,15 +1,23 @@
 // Map key wording (pure, tested): where people come from, and what the gates are for.
 import type { Layout, Vec2 } from '../shared/types'
+import { sharesDiffer, spawnShares } from '../sim/shares'
 
 /** "From the ghats (Brahma Temple Road, no cars)" -> "From the ghats", short enough for a map tag. */
 export function shortLabel(label: string): string {
   return label.replace(/\s*\(.*\)\s*$/, '').trim()
 }
 
-export function spawnTags(layout: Layout): { id: string; label: string; p: Vec2 }[] {
+/** `part` is the percentage of people on foot who arrive there, only when the points do not all get the same (A35). */
+export function spawnTags(layout: Layout): { id: string; label: string; p: Vec2; part?: string }[] {
+  const shares = sharesDiffer(layout) ? spawnShares(layout) : null
   return layout.elements
     .filter((e) => e.kind === 'spawn' && e.points.length > 0)
-    .map((e) => ({ id: e.id, label: e.label ? shortLabel(e.label) : 'People come from here', p: e.points[0] }))
+    .map((e) => ({
+      id: e.id,
+      label: e.label ? shortLabel(e.label) : 'People come from here',
+      p: e.points[0],
+      ...(shares && { part: `${Math.round((shares.get(e.id) ?? 0) * 100)}%` }),
+    }))
 }
 
 export function gateRoles(layout: Layout): { both: number; entry: number; exit: number } {

@@ -97,6 +97,10 @@ export function runSimulation(
   const result: SimResult = { metrics: tracker.result(), frames, lots: lotReports(traffic), overflowCars: traffic.overflowCars }
   const ambulance = ambulanceTrip(layout, busiest?.load ?? {}, busiest?.atMin ?? 0)
   if (ambulance) result.ambulance = ambulance
+  if (scenario.spreadToFreeGates && !crowd.exitAll) {
+    const byGate = Object.fromEntries(Object.entries(grid.gateCells).map(([id, cells]) => [id, cells.reduce((sum, c) => sum + crowd.through[c], 0)]))
+    result.gateEntries = { people: crowd.reached, byGate }
+  }
   const full = fullPlaces(grid, crowd)
   if (full.length > 0) result.full = full
   const warnings = [...warningsFor(layout, grid, crowd, traffic.stranded), ...full.map((f) => fullWarning(f, scenario.startClock))]

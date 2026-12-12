@@ -81,11 +81,15 @@ export interface Crowd {
   // Internal: how many more may step into each place, and through the gates into each area, in this step.
   placeRoom: Float64Array
   areaRoom: Float64Array
+  /** People walking in who have stepped into each gate cell from outside the gate (A36). */
+  through: Uint32Array
   // Internal: arrivals.
   exitAll: boolean
   arrivals: Float64Array // seconds, sorted
   nextArrival: number
   spawnAreas: number[][]
+  /** The part of the arrivals for each spawn area (A35); undefined when they all get the same. */
+  spawnParts: number[] | undefined
   targetCells: number[]
   /** People just out of a car, waiting for room to appear at their drop-off. */
   kerb: { area: number[]; people: number }[]
@@ -172,10 +176,12 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     fullAt: new Float64Array(grid.places?.list.length ?? 0).fill(-1),
     placeRoom: new Float64Array(grid.places?.list.length ?? 0),
     areaRoom: new Float64Array(grid.places?.areas.length ?? 0),
+    through: new Uint32Array(grid.w * grid.h),
     exitAll,
     arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n, true),
     nextArrival: 0,
     spawnAreas: grid.spawnCells.map((c) => spawnArea(grid, c)),
+    spawnParts: grid.spawnParts,
     targetCells: grid.targetCells,
     kerb: [],
     kerbAreas: new Map(),
@@ -511,7 +517,10 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       }
       stoppedStep[key] = 0
       if (otherServed >= 0) targetPass[otherServed]--
-      if (crowd.state[other] === WALKING_IN) takeRoom(to, here)
+      if (crowd.state[other] === WALKING_IN) {
+        takeRoom(to, here)
+        if (grid.gateFlow.has(here) && !grid.gateFlow.has(to)) crowd.through[here]++
+      }
       crowd.waitTo[other] = NOT_WAITING
       crowd.x[other] = crowd.x[i]
       crowd.y[other] = crowd.y[i]
@@ -528,7 +537,10 @@ function moveAll(crowd: Crowd, grid: Grid, fields: Float32Array[], dt: number, m
       if (!grid.gateFlow.has(here)) gatePass[to]--
       const served = servedBy(here, to)
       if (served >= 0) targetPass[served]--
-      if (walkingIn) takeRoom(here, to)
+      if (walkingIn) {
+        takeRoom(here, to)
+        if (grid.gateFlow.has(to) && !grid.gateFlow.has(here)) crowd.through[to]++
+      }
       crowd.cell[i] = to
       if (crowd.state[i] === WALKING_IN && metres[to] < SEES_TARGET_M) {
         // Checked on every new cell, not just until first seen: someone nudged to the far side
@@ -613,14 +625,16 @@ function arrive(crowd: Crowd, grid: Grid, field: Float32Array): void {
     return false
   }
   while (crowd.nextArrival < crowd.arrivals.length && crowd.arrivals[crowd.nextArrival] <= crowd.tSec) {
-    const areas = crowd.spawnAreas.filter((area) => field[area[0]] !== Infinity)
+    const parts = crowd.spawnParts
+    const areas = crowd.spawnAreas.filter((area, k) => field[area[0]] !== Infinity && (!parts || parts[k] > 0))
     if (areas.length === 0) {
       crowd.nextArrival++
       crowd.waiting--
       crowd.stuck++
       continue
     }
-    if (!tryPlace(pick(areas, crowd.rng))) break // no room yet, so they wait outside the map
+    const from = parts ? pickByPart(areas, areas.map((area) => parts[crowd.spawnAreas.indexOf(area)]), crowd.rng) : pick(areas, crowd.rng)
+    if (!tryPlace(from)) break // no room yet, so they wait outside the map
     crowd.nextArrival++
   }
   if (crowd.kerb.length === 0) return
@@ -806,4 +820,14 @@ function cellOf(grid: Grid, x: number, y: number): number {
 
 function pick<T>(from: T[], rng: () => number): T {
   return from[Math.floor(rng() * from.length)]
+}
+
+/** One of `from`, each as likely as its part of the whole. */
+function pickByPart<T>(from: T[], parts: number[], rng: () => number): T {
+  let left = rng() * parts.reduce((sum, p) => sum + p, 0)
+  for (let k = 0; k < from.length; k++) {
+    left -= parts[k]
+    if (left < 0) return from[k]
+  }
+  return from[from.length - 1]
 }

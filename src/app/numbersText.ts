@@ -1,5 +1,6 @@
 // "How we got this" (B19): the arithmetic, range, assumptions and sources behind each headline number. Pure, tested. (Not howWeKnow.ts: Windows would clash it with HowWeKnow.tsx.)
 import { MAX_PER_M2 } from '../sim/crowd'
+import { spawnShares } from '../sim/shares'
 import { DEFAULT_DROPOFF_SHARE } from '../sim/traffic'
 import { DENSITY_DANGER, type Layout, type Metrics, type RunRange, type Scenario, type Vec2 } from '../shared/types'
 
@@ -147,6 +148,13 @@ export function assumptions(layout: Layout, s: Scenario): { label: string; value
       value: s.dropoffShare === undefined ? `${pct(DEFAULT_DROPOFF_SHARE)} (default)` : pct(s.dropoffShare),
     },
   ]
+  // A35: where people on foot come from, points with one name together (a stadium has many points per metro station).
+  if (s.mode !== 'exit-all' && s.walkers > 0) {
+    const shares = spawnShares(layout)
+    const byName = new Map<string, number>()
+    for (const e of layout.elements) if (shares.has(e.id)) byName.set(e.label || 'Unnamed point', (byName.get(e.label || 'Unnamed point') ?? 0) + shares.get(e.id)!)
+    if (byName.size > 1) out.push({ label: 'Where people on foot come from', value: [...byName].map(([name, part]) => `${name} ${pct(part)}`).join(', ') })
+  }
   // A36: only for people going in, and only when it is on (new plans; not the demos).
   if (s.spreadToFreeGates && s.mode !== 'exit-all')
     out.push({ label: 'Choosing a gate', value: 'people switch to a less crowded gate when the walk there is shorter than the wait (an assumption)' })

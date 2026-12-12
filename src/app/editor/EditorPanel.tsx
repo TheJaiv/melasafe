@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { pushkarTemple } from '../../shared/examples'
 import type { GateRole } from '../../shared/types'
 import { canFinish, isDrawnRoad, KIND_INFO, parseLayoutJson, serializeLayout, TOOL_INFO, type Tool } from './editorModel'
+import { spawnShares } from '../../sim/shares'
 import type { Editor } from './useEditor'
 
 const ROLES: GateRole[] = ['entry', 'exit', 'both']
@@ -184,6 +185,27 @@ export function EditorPanel({ editor }: { editor: Editor }) {
                 onChange={(e) => editor.update(selected.id, { capacity: Math.max(0, Math.round(Number(e.target.value) || 0)) })}
               />
             </label>
+          )}
+          {selected.kind === 'spawn' && (
+            <>
+              <label className="field">
+                Share of people arriving here
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={selected.share ?? 1}
+                  onChange={(e) =>
+                    // Empty goes back to the default, 1, so the field never holds nothing.
+                    editor.update(selected.id, { share: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0) })
+                  }
+                />
+              </label>
+              <p className="muted small" aria-live="polite">
+                About {Math.round((spawnShares(layout).get(selected.id) ?? 0) * 100)}% of people on foot. It counts against the other arrival
+                points: 3 here and 1 at another means 75% and 25%.
+              </p>
+            </>
           )}
           {selected.kind === 'dropoff' && (
             <p className="muted small">

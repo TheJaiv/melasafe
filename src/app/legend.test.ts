@@ -49,6 +49,16 @@ describe('targetNames', () => {
   })
 })
 
+describe('the share of arrivals on the map tags (A35)', () => {
+  it('shows percentages only when the points do not all get the same', () => {
+    expect(spawnTags(pushkarTemple).some((t) => t.part)).toBe(false)
+    const first = pushkarTemple.elements.find((e) => e.kind === 'spawn')!
+    const tags = spawnTags({ ...pushkarTemple, elements: pushkarTemple.elements.map((e) => (e.id === first.id ? { ...e, share: 8 } : e)) })
+    const others = tags.length - 1
+    expect(tags.find((t) => t.id === first.id)!.part).toBe(`${Math.round((8 / (8 + others)) * 100)}%`)
+  })
+})
+
 describe('spawnNames', () => {
   it('names each place people come from once', () => {
     const s = (id: string, label: string) => ({ id, kind: 'spawn' as const, points: [{ x: 0, y: 0 }], label })

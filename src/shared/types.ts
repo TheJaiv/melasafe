@@ -41,6 +41,9 @@ export interface LayoutElement {
    * instead of everyone entering at once (task A21). gate: the most people let through a minute, even
    * if it is wide enough for more, because volunteers meter it (task A23). */
   throughputPerMin?: number
+  /** spawn only: how many of the people on foot arrive here, as a weight against the other arrival points (task A35). Unset is
+   * 1. With 3 here and 1 at another point, 75% arrive here; 0 means nobody does. */
+  share?: number
   /** dropoff only: id of the RoadSegment it sits on. */
   roadId?: string
   label?: string
@@ -167,6 +170,8 @@ export interface SimResult {
   lots?: LotReport[]
   /** Vehicles that wanted to park but found every lot full (task A15). */
   overflowCars?: number
+  /** Only when the scenario has `spreadToFreeGates` (task A36): everyone who got in, and how many of them by each gate. */
+  gateEntries?: { people: number; byGate: Record<string, number> }
   /** Places with a `capacity` that filled up (task A37): when, and how many people had still not got in when the run ended. */
   full?: { label?: string; capacity: number; atMin: number; outside: number }[]
   /** An ambulance sent from the nearest main road to the venue at the busiest moment (task A25). */

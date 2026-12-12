@@ -2,6 +2,7 @@ import type { Layout, LayoutElement, PlanSign, RoadNetwork, RoadSegment, SignArr
 import { crowdFields, GOAL_EXIT, GOAL_TARGET } from './crowd'
 import { canStep } from './field'
 import { buildGrid, cellAt, cellCentre, type Grid } from './grid'
+import { sharesDiffer, spawnShares } from './shares'
 
 // Where the organiser puts banners, and which way each arrow points. Drivers get
 // one at every junction on the way to a parking lot or drop-off; people on foot
@@ -460,7 +461,8 @@ function walkBanners(layout: Layout, result: SimResult): Banner[] {
   const sources = [
     ...lots.map(({ e, cars }) => ({ from: centroid(e.points), weight: cars })),
     ...elements('dropoff').map((e) => ({ from: e.points[0], weight: 1 })),
-    ...elements('spawn').map((e) => ({ from: e.points[0], weight: everyCar })),
+    // With shares (A35) the busier points weigh more; equal shares weigh 1 each, as before.
+    ...elements('spawn').map((e, _, all) => ({ from: e.points[0], weight: everyCar * (sharesDiffer(layout) ? (spawnShares(layout).get(e.id) ?? 0) * all.length : 1) })),
   ]
   const out: Banner[] = []
   const add = (list: Along[], kind: SignKind, label: string, weight: number) => {

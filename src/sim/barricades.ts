@@ -2,6 +2,7 @@ import { DEFAULT_SIM_OPTIONS, DENSITY_AMBER, type Fix, type Layout, type LayoutE
 import { runSimulation } from './engine'
 import { crowdGates, gateWidth, peakCarsPerMin, peakPerMin } from './flow'
 import { score } from './score'
+import { spawnShares } from './shares'
 import { stopEntryChecks, type GateShare } from './stopEntry'
 import { centroid, dist, exitRoute, gatesAlong, lengthOf, locate, parkingLabel, pointAt, usedLots, walkOrigins, walkRoute } from './signs'
 
@@ -27,6 +28,7 @@ const HOTSPOT_POSTS = 2
 const COVERED_M = 15
 // Sizes of the on-the-day team (A28). Rules of thumb of ours, not a standard; the posts say so.
 const PEOPLE_PER_GATE_VOLUNTEER = 30 // people a minute at the peak
+const BUSY_GATE_PART = 0.01 // with spreading on (A36), a gate that let in this part of the crowd gets a volunteer
 const CARS_PER_LOT_VOLUNTEER = 8 // cars a minute at the peak
 const PEOPLE_PER_HOTSPOT_VOLUNTEER = 60
 const PEOPLE_PER_CROSSING = 60 // one crossing per this many people a minute, so a small party gets one
@@ -266,11 +268,20 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
   for (const t of layout.elements.filter((e) => e.kind === 'target' && e.points.length > 0)) {
     for (const id of gatesAlong(layout, exitRoute(layout, centroid(t.points)))) used.add(id)
   }
+  // When people switch to free gates (A36) the run says which gates they came in by, not the shortest routes.
+  const entries = result.gateEntries
+  const cameBy = (id: string) => (entries && entries.people > 0 ? (entries.byGate[id] ?? 0) / entries.people : 0)
+  for (const g of gatesOf(layout)) {
+    if (cameBy(g.id) < BUSY_GATE_PART) continue
+    used.add(g.id)
+    wayIn.add(g.id)
+  }
   const usedGates = (scenario ? crowdGates(layout, scenario) : gatesOf(layout)).filter((g) => used.has(g.id))
   const usedWidth = usedGates.reduce((sum, g) => sum + gateWidth(g), 0)
   for (const gate of gatesOf(layout)) {
     if (!used.has(gate.id)) continue
-    const flow = scenario && usedWidth > 0 && usedGates.includes(gate) ? (peak * gateWidth(gate)) / usedWidth : undefined
+    const part = entries ? cameBy(gate.id) : usedWidth > 0 ? gateWidth(gate) / usedWidth : 0
+    const flow = scenario && usedWidth > 0 && usedGates.includes(gate) ? peak * part : undefined
     raw.push({
       p: mid(gate.points),
       ...(usedGates.includes(gate) && wayIn.has(gate.id) && { entryGates: [gate.id] }),
@@ -336,17 +347,27 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
 }
 
 /** How much of the crowd walks in through any of some gates, from the routes people take (A30). Walkers are
- * spread evenly over the start points, as the engine spreads them. People from vehicles count only when every
+ * spread over the start points by their shares (A35), as the engine spreads them. People from vehicles count only when every
  * lot and drop-off leads through: a count that leaves them out closes the gate early, never late. */
 function gateShares(layout: Layout, result: SimResult): (gates: string[]) => GateShare {
   const pointsOf = (kind: LayoutElement['kind']) => layout.elements.filter((e) => e.kind === kind && e.points.length > 0).map((e) => e.points[0])
   const gatesFrom = (from: Vec2) => gatesAlong(layout, walkRoute(layout, from))
-  const onFoot = pointsOf('spawn').map(gatesFrom)
+  const entries = result.gateEntries
+  // People switch to free gates (A36): the part of everyone who got in that came by these gates in the run. People who were set
+  // down inside, past the gates, are in the whole but in no gate's part, so again a gate closes early rather than late.
+  if (entries && entries.people > 0) {
+    return (gates) => {
+      const part = Math.min(1, gates.reduce((sum, id) => sum + (entries.byGate[id] ?? 0), 0) / entries.people)
+      return { onFoot: part, byVehicle: part }
+    }
+  }
+  const shares = spawnShares(layout)
+  const onFoot = layout.elements.filter((e) => e.kind === 'spawn' && e.points.length > 0).map((e) => ({ route: gatesFrom(e.points[0]), part: shares.get(e.id) ?? 0 }))
   const byVehicle = [...usedLots(layout, result).map((l) => centroid(l.e.points)), ...pointsOf('dropoff')].map(gatesFrom)
   return (gates) => {
     const through = (route: string[]) => route.some((id) => gates.includes(id))
     return {
-      onFoot: onFoot.length > 0 ? onFoot.filter(through).length / onFoot.length : 0,
+      onFoot: onFoot.filter((p) => through(p.route)).reduce((sum, p) => sum + p.part, 0),
       byVehicle: byVehicle.length > 0 && byVehicle.every(through) ? 1 : 0,
     }
   }

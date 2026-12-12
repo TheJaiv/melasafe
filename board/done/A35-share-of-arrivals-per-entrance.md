@@ -21,12 +21,19 @@ Jaiv: "Can u add weights to different entrances / Like I know more people come f
 
 ## Done when
 
-- [ ] a test: shares 3 and 1 put 70 to 80% of people at the first point; all shares 1 gives exactly the same result as before
-- [ ] the field works in the editor and the percentage updates
-- [ ] `npm run check` passes
+- [x] a test: shares 3 and 1 put 70 to 80% of people at the first point; all shares 1 gives exactly the same result as before
+- [x] the field works in the editor and the percentage updates
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Each "Where people come from" point has a share (`LayoutElement.share`, a weight, 1 when unset). The editor shows the percentage beside the field and, when the shares differ, on the map. "How we got this" and the annexure list where people come from with the percentages, points with one name added together.
+
+- Equal or unset shares take the old random pick unchanged: 11 demos are byte-identical to before (Chinnaswamy's was checked after A37, and its points are all unset).
+- Banners and the volunteers' stop-entry counts use the shares too.
+- Checked in the browser on Shanti Vihar: 8 at the bus stop against 1 at each of four doors shows 67% and 8%.
+- Not in the /check flow: it still spreads people evenly.

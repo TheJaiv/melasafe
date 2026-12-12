@@ -129,7 +129,7 @@ export function SpawnTags({ layout }: { layout: Layout }) {
     const markers = tags.map((t) => {
       const el = document.createElement('div')
       el.className = 'spawn-tag'
-      el.textContent = t.label
+      el.textContent = t.part ? `${t.label}, ${t.part}` : t.label
       const at = toLatLng(t.p, layout.origin)
       return new Marker({ element: el, anchor: 'left', offset: [10, 0] }).setLngLat([at.lng, at.lat]).addTo(map)
     })

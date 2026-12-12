@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Scenario } from '../shared/types'
 import { kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import { shantiVihar, newYearEvening } from '../shared/society'
 import type { Metrics, RunRange } from '../shared/types'
@@ -98,10 +99,19 @@ describe('how we got this', () => {
     expect(lines[1]).toBe('Spaces drawn: 70 (Parking A 30, Parking B 40).')
   })
 
+  it('lists where people come from with their shares (A35), and switching gates only when it is on (A36)', () => {
+    const labels = (s: Scenario) => assumptions(pushkarTemple, s).map((a) => a.label)
+    const from = assumptions(pushkarTemple, kartikPurnimaMorning).find((a) => a.label === 'Where people on foot come from')!
+    expect(from.value).toMatch(/33%.*33%.*33%/)
+    expect(labels(kartikPurnimaMorning)).not.toContain('Choosing a gate')
+    expect(labels({ ...kartikPurnimaMorning, spreadToFreeGates: true })).toContain('Choosing a gate')
+    expect(labels({ ...kartikPurnimaMorning, spreadToFreeGates: true, mode: 'exit-all' })).not.toContain('Choosing a gate')
+  })
+
   it('lists the assumptions, with the darshan rate', () => {
     const a = assumptions(pushkarTemple, kartikPurnimaMorning)
-    expect(a.map((x) => x.label)).toEqual(['Crowd size', 'Arrival window', 'Cars that drop people off and leave', 'Sanctum (darshan): let in'])
+    expect(a.map((x) => x.label)).toEqual(['Crowd size', 'Arrival window', 'Cars that drop people off and leave', 'Where people on foot come from', 'Sanctum (darshan): let in'])
     expect(a[2].value).toBe('60% (default)')
-    expect(a[3].value).toBe('40 a minute')
+    expect(a[4].value).toBe('40 a minute')
   })
 })
