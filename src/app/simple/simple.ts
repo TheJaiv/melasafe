@@ -125,6 +125,10 @@ export const onOpenGround = (limit: string | null) => (limit && limit !== 'check
 /** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
 export const NOTHING_FOUND = 'Add the real walls, gates and any queue in Expert view, and check again before relying on this.'
 
+/** The plan's reason line calls a queue rate "our assumption"; here the person typed it. The example's is ours. */
+export const theirFigure = (cause: string | null, example: boolean) =>
+  cause && !example ? cause.replace('(our assumption)', '(your figure)') : cause
+
 const shapeKey = (l: Layout) => {
   const r = (v: number) => Math.round(v * 10) / 10
   return JSON.stringify([

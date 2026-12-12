@@ -11,7 +11,7 @@ import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
 import { inputKey, useSimulation } from '../useSimulation'
 import { PlaceMap } from './PlaceMap'
-import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote } from './simple'
+import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
 
 /** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run. */
 export function Answer({ layout, scenario, example }: { layout: Layout; scenario: Scenario; example: boolean }) {
@@ -113,7 +113,7 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
                 </p>
               )}
               {card.parking && <p>{card.parking}</p>}
-              {card.cause && <p className="muted small">{card.cause}</p>}
+              {card.cause && <p className="muted small">{theirFigure(card.cause, example)}</p>}
             </div>
             {result.warnings?.map((w) => (
               <p key={w} role="alert">

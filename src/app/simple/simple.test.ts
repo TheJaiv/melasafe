@@ -12,6 +12,7 @@ import {
   onOpenGround,
   parseCount,
   simpleScenario,
+  theirFigure,
   waysIn,
   withDestination,
   withQueue,
@@ -96,6 +97,12 @@ describe('honesty', () => {
     expect(onOpenGround('About 900 people')).toBe('About 900 people, on open ground')
     expect(onOpenGround('checking')).toBe('checking')
     expect(onOpenGround(null)).toBeNull()
+  })
+
+  it('calls a typed queue rate the person’s figure, and the example’s ours', () => {
+    const line = 'which lets in 30 a minute (our assumption)'
+    expect(theirFigure(line, false)).toBe('which lets in 30 a minute (your figure)')
+    expect(theirFigure(line, true)).toBe(line)
   })
 
   it('puts what was not counted and the disclaimer in the message', () => {
