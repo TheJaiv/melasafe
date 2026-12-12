@@ -5,7 +5,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { densityBand } from '../src/app/scenario.ts'
 import { exampleWithRoads, parseRoads } from '../src/app/exampleVenue.ts'
-import { kartikPurnimaMorning } from '../src/shared/examples.ts'
+import { demoLayout } from '../src/demos/demoBuildings.ts'
+import { pushkarDemoScenario as kartikPurnimaMorning } from '../src/demos/demos.ts'
 import type { Frame, Scenario, Vec2 } from '../src/shared/types.ts'
 import { runSimulation } from '../src/sim/engine.ts'
 import { expectedPeople, scaleScenario } from '../src/sim/safeLimit.ts'
@@ -13,7 +14,8 @@ import { expectedPeople, scaleScenario } from '../src/sim/safeLimit.ts'
 const SAFE_PEOPLE = 1600 // the low end of the Pushkar demo's safe range (scripts/demo-numbers.ts)
 
 const roads = parseRoads(JSON.parse(readFileSync(new URL('../public/venues/pushkar.roads.json', import.meta.url), 'utf8')))
-const layout = exampleWithRoads(roads)
+// B36: as the demo runs it, with the map's buildings and gate spreading.
+const layout = demoLayout(exampleWithRoads(roads))
 const run = (s: Scenario) => runSimulation(layout, s, { cellSize: 1, dtSec: 0.5, frameEverySec: 2, fast: false })
 
 const claimed = run(kartikPurnimaMorning)

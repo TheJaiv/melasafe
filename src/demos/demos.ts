@@ -9,6 +9,11 @@ import { kashiRecordDay, kashiVishwanathDham } from './kashiVishwanath'
 
 // Ready-made demos for /demos (task B13). Each opens in the main app at /plan?demo=<id>.
 
+/** B36: the Pushkar and Kashi demos run like a user's own plan: people switch to a freer gate (A36), and the map's buildings
+ * block walking (src/demos/demoBuildings.ts). scripts/demo-numbers.ts measures these same scenarios. */
+export const pushkarDemoScenario: Scenario = { ...kartikPurnimaMorning, spreadToFreeGates: true }
+export const kashiDemoScenario: Scenario = { ...kashiRecordDay, spreadToFreeGates: true }
+
 export interface Demo {
   id: string
   title: string
@@ -118,7 +123,7 @@ export const DEMOS: Demo[] = [
     title: 'Brahma Temple, Pushkar Mela',
     source: 'Real venue traced from OpenStreetMap. Kartik Purnima morning crowd is an estimate.',
     kind: 'real',
-    scenario: kartikPurnimaMorning,
+    scenario: pushkarDemoScenario,
     load: async () => exampleWithRoads(await fetchExampleRoads()),
   },
   {
@@ -128,7 +133,7 @@ export const DEMOS: Demo[] = [
       "Outline, gates and lanes traced from OpenStreetMap; 6,55,878 devotees on 27 Jan 2025 (Patrika) turned into 8,200 people in 10 minutes. " +
       'Gate widths and the peak factor are our assumptions, so this tests the tool and says nothing about the real temple. Inputs in docs/kashi-vishwanath.md.',
     kind: 'real',
-    scenario: kashiRecordDay,
+    scenario: kashiDemoScenario,
     load: async () => kashiVishwanathDham,
   },
   {

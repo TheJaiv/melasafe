@@ -40,7 +40,7 @@ From the run of Sat 12 Dec 2026 (full run, seed 42; numbers move a little with t
 
 - The crowd clears in about 29 minutes. The darshan area itself is not the problem, because its footprint is large.
 - Peak density is 8 people per m², the top band, at the north-west gate in the first two minutes. The lane-side approach (between the next-door building and the Dham wall) stays at crush-risk density for most of the run.
-- The tool's safe range for the same venue and the same people is about **2,400 to 2,700 people in the 10 minutes** (A14 and A22), against the 8,200 claimed for the record day. That range is driven by the assumed 6 m gate and the engine's gate rate.
+- The tool's safe range for the same venue and the same people is about **2,600 to 2,900 people in the 10 minutes** (A14 and A22; B36 added the real buildings and spreading over free gates), against the 8,200 claimed for the record day. That range is driven by the assumed 6 m gate and the engine's gate rate.
 
 How to say it: "With a 6 m gate, which we assumed, the model says the north-west gate approach could not take 820 people a minute. The real Dham uses barricaded queues and online passes, which the model does not have. Here is the check an organiser or a police officer would run on their own gates."
 

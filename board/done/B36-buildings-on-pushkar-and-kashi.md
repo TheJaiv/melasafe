@@ -23,11 +23,20 @@ Jaiv, on the live Pushkar demo: "it didnt work in live". People walk straight th
 ## Done when
 
 - [ ] on live, the Pushkar and Kashi runs show nobody walking through a building (a screenshot of each in the Result)
-- [ ] the new numbers are in DECISIONS and in every file above
-- [ ] `npm run check` passes
+- [x] the new numbers are in DECISIONS and in every file above
+- [x] `npm run check` passes (the pre-push hook ran it on the push of this card)
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 ## Result
+
+Done Sun 00:10 (Shrey's lane B session).
+
+- Baked buildings: `src/demos/pushkar.buildings.json` (120, 107 block walking) and `kashi.buildings.json` (6, 3 block), merged by `src/demos/demoBuildings.ts`; in `src/demos`, not `public/venues`, so tests and scripts can import them. Both demos use `spreadToFreeGates`.
+- Checked on the dev server: people follow the streets round the buildings at Pushkar, and round the Gyanvapi building at Kashi; no drawing or "no way through" warning.
+- New numbers, old beside new, in DECISIONS (2026-12-13 00:10). The story holds: the holding pen takes crush risk from 99 to about 35 minutes (was 40). Kashi safe range is now 2,600 to 2,900. Pushkar plan: 16 volunteers at 5 posts.
+- Updated README, docs/deck.md, docs/video-script.md, docs/kashi-vishwanath.md, docs/MelaSafe-deck.pptx (new screenshots), Home.tsx PUSHKAR block, public/home/*.svg, docs/pushkar-crowds.gif.
+- Volunteer posts are never named after a map building (`nearestLabel`, and `nameNear` in lane A's eventPlan.ts); test in `src/demos/demoBuildings.test.ts`. No pinned-number test needed a change.
+- Live screenshots: not on live yet (see the commit below); the first box stays open until the live branch has it.

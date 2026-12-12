@@ -15,9 +15,11 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { exampleWithRoads, parseRoads } from '../src/app/exampleVenue.ts'
-import { kashiOrdinaryDay, kashiRecordDay, kashiVishwanathDham } from '../src/demos/kashiVishwanath.ts'
+import { kashiOrdinaryDay, kashiVishwanathDham } from '../src/demos/kashiVishwanath.ts'
+import { demoLayout } from '../src/demos/demoBuildings.ts'
+import { kashiDemoScenario, pushkarDemoScenario } from '../src/demos/demos.ts'
 import { elphinstoneBridge, elphinstoneHeldWider, elphinstoneMorning, elphinstoneWiderStairs } from '../src/shared/backtest.ts'
-import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../src/shared/examples.ts'
+import { exampleEveningRush, exampleTemple } from '../src/shared/examples.ts'
 import { newYearEvening, shantiVihar } from '../src/shared/society.ts'
 import type { Layout, Scenario } from '../src/shared/types.ts'
 import { runSimulation } from '../src/sim/engine.ts'
@@ -38,10 +40,11 @@ const demos: { id: string; layout: Layout; scenario: Scenario }[] = [
   { id: 'backtest-elphinstone-wider', layout: elphinstoneWiderStairs, scenario: elphinstoneMorning },
   { id: 'backtest-elphinstone-held', layout: elphinstoneWiderStairs, scenario: elphinstoneHeldWider },
   { id: 'society', layout: shantiVihar, scenario: newYearEvening },
-  { id: 'pushkar', layout: exampleWithRoads(roads), scenario: kartikPurnimaMorning },
-  { id: 'kashi-vishwanath', layout: kashiVishwanathDham, scenario: kashiRecordDay },
+  // B36: with the map's buildings and gate spreading, as the demo cards run them.
+  { id: 'pushkar', layout: demoLayout(exampleWithRoads(roads)), scenario: pushkarDemoScenario },
+  { id: 'kashi-vishwanath', layout: demoLayout(kashiVishwanathDham), scenario: kashiDemoScenario },
   // Not a card on /demos (A34): the source of the ordinary-day numbers in DECISIONS.
-  { id: 'kashi-ordinary-day', layout: kashiVishwanathDham, scenario: kashiOrdinaryDay },
+  { id: 'kashi-ordinary-day', layout: demoLayout(kashiVishwanathDham), scenario: { ...kashiOrdinaryDay, spreadToFreeGates: true } },
   { id: 'example-temple', layout: exampleTemple, scenario: exampleEveningRush },
 ]
 

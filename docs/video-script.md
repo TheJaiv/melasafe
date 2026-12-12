@@ -46,7 +46,7 @@ For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45,
 
 [Make it safer. Show the fix list, then Check and compare on "Hold people in a pen ... let in 130 every 5 minutes". Side-by-side maps play together. Do not lead with "Let people in over 4 hours": nobody can stagger arrivals on a bath day (DECISIONS 11:50).]
 
-**Narration:** "Make it safer tries changes and checks each one with a full run. Holding people in a pen and letting 130 in every five minutes cuts the time at crush risk from about 99 minutes to about 40. Better, not safe."
+**Narration:** "Make it safer tries changes and checks each one with a full run. Holding people in a pen and letting 130 in every five minutes cuts the time at crush risk from about 99 minutes to about 35. Better, not safe."
 
 [Back to Plan. Print and share, then Permission annexure. Scroll to section 9, the recommendation, then 5.7, the ambulance, then the QR code at the top.]
 

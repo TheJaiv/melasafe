@@ -163,6 +163,8 @@ export function nameNear(layout: Layout, p: Vec2): string {
   let best = { name: 'the busiest spot', d: Infinity }
   for (const e of layout.elements) {
     if (!['gate', 'target', 'stall', 'parking', 'dropoff'].includes(e.kind) || e.points.length === 0) continue
+    // The map's buildings and a place's outline walls (B30, B37) are not names an organiser would use (B36).
+    if (e.id.startsWith('mask-building-') || e.id.startsWith('mask-outline-')) continue
     const d = e.points.length === 1 ? dist(e.points[0], p) : Math.min(dist(centroid(e.points), p), ...e.points.map((q) => dist(q, p)))
     const name = e.label ?? (e.kind === 'gate' ? 'the gate' : e.kind === 'target' ? 'the event area' : undefined)
     if (name && d < best.d) best = { name, d }

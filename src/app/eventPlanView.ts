@@ -122,7 +122,8 @@ export function nearestLabel(layout: Layout, p: Vec2): string {
   let best = ''
   let bestD = Infinity
   for (const e of layout.elements) {
-    if (!e.label || e.kind === 'spawn' || e.kind === 'wall') continue
+    // The map's buildings and a place's outline walls (B30, B37) are not names an organiser would use (B36).
+    if (!e.label || e.kind === 'spawn' || e.kind === 'wall' || e.id.startsWith('mask-building-') || e.id.startsWith('mask-outline-')) continue
     for (const q of e.points) {
       const d = Math.hypot(q.x - p.x, q.y - p.y)
       if (d < bestD) {

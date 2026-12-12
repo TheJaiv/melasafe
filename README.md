@@ -21,8 +21,8 @@ Open [/demos](https://melasafe-woad.vercel.app/demos) and press "Open and run" o
 
 | Demo | What the model says (with its stated inputs) |
 | --- | --- |
-| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,600 to 1,700. Fix it: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 40, not gone |
-| Kashi Vishwanath Dham, record day | 8,200 in the busiest 10 minutes against a safe range of 2,400 to 2,700. Darshan rate from the published day count ([docs](docs/kashi-vishwanath.md)) |
+| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,600 to 1,700. Fix it: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 35, not gone |
+| Kashi Vishwanath Dham, record day | 8,200 in the busiest 10 minutes against a safe range of 2,600 to 2,900. Darshan rate from the published day count ([docs](docs/kashi-vishwanath.md)) |
 | Back-test: Elphinstone Road bridge, Mumbai, 2017 | A real crush rebuilt from public reports ([docs](docs/backtest.md)). The model flags crush risk on the exit stairs where the reports place it. Wider stairs or holding people on the platforms alone do not clear it; both together might have lowered it, in the model |
 | Back-test: Chinnaswamy Stadium, Bengaluru, 2025 | A second rebuild, approximate ([docs](docs/backtest-chinnaswamy.md)). With 40,000 people and slow ticket checks the model puts crush density at 13 of its 14 gates: it shows the whole frontage at risk, but cannot say which gate, so we do not count it as a match |
 | Shanti Vihar society (made up) | The small case: a New Year evening, print pack and arrival slots |

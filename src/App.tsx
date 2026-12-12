@@ -29,6 +29,8 @@ import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, type PlanPayload, type RoadsFrom } from './app/planLink'
 import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
+import { bakedBuildings } from './demos/demoBuildings'
+import { pushkarDemoScenario } from './demos/demos'
 import { addEntrance, entranceQuestion, placeName, runLayout, type Paths } from './app/entrances'
 import { Entrances } from './app/EntranceQuestion'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
@@ -46,7 +48,6 @@ import { findDemo } from './demos/demos'
 import { BacktestBox } from './app/BacktestBox'
 import { expectedPeople } from './sim'
 import { DemosPage } from './demos/DemosPage'
-import { kartikPurnimaMorning } from './shared/examples'
 import type { ArrivalSlot, Language, Layout, RoadNetwork, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 import { ValidationPage } from './validation/ValidationPage'
@@ -164,8 +165,14 @@ function Main() {
     }
   }, [pathsOn])
   // B37: on a place of the user's own, the place people go has walls with the entrances they marked. Demos keep their drawn layouts.
+  // B36: the Pushkar and Kashi demos block walking through the map's buildings too, from outlines baked once, always on, so
+  // the demo shows the numbers its card and the deck quote.
+  const demoRun = (l: Layout) => {
+    const baked = bakedBuildings(l.origin)
+    return baked ? withBuildings(withoutBuildings(l), baked) : withoutBuildings(l)
+  }
   const simFor = (l: Layout, found: Around | null = around, own = ownPlace) =>
-    own ? runLayout(l, (buildingsOn && found?.buildings) || null, pathsOn ? found : null) : withoutBuildings(l)
+    own ? runLayout(l, (buildingsOn && found?.buildings) || null, pathsOn ? found : null) : demoRun(l)
   const simLayout = useMemo(() => simFor(layout), [layout, around, buildingsOn, pathsOn, ownPlace])
   const question = useMemo(() => (ownPlace ? entranceQuestion(layout) : null), [layout, ownPlace])
   const [entranceFor, setEntranceFor] = useState<string | null>(null)
@@ -230,7 +237,7 @@ function Main() {
 
   function openDemo(
     demo: Layout,
-    demoScenario: Scenario = kartikPurnimaMorning,
+    demoScenario: Scenario = pushkarDemoScenario,
     madeUp = false,
     note?: string,
     roads: RoadsFrom = 'tiles',
@@ -253,7 +260,7 @@ function Main() {
     }
     // Demos keep their drawn layouts; a plan link of a place from the map brings that place's buildings (B30).
     tileRoads.setBuildings(found ? { origin: demo.origin, ...found } : null)
-    sim.run(own ? simFor(demo, found ?? null, true) : demo, demoScenario)
+    sim.run(own ? simFor(demo, found ?? null, true) : demoRun(demo), demoScenario)
   }
 
   // /plan?demo=<id> from the /demos page (B13) and the front page (B18): open that demo and run it. The URL is cleared first,
