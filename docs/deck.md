@@ -46,7 +46,7 @@ Three steps on one screen: **your place, your event, your plan.**
 
 - Where the model puts the crush: **on the exit stairs, where it was reported**, in 8 of 8 runs, 10 to 15 minutes at crush risk.
 - The permission check: the bridge holds about **160** people leaving together, against about 3,000.
-- The same morning with wider stairs **and** people held on the platforms: **0 of 8** runs at crush risk. Either one alone was not enough.
+- The same morning with wider stairs **and** people held on the platforms: **0 of 8** runs with a minute or more at crush risk (brief moments only, under 40 seconds in all). Either one alone was not enough.
 
 Speaker, exact wording: "The model suggests the risk might have been lower with both precautions together." Never "would have saved lives".
 
@@ -75,19 +75,47 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 - Answers are **ranges** over 8 runs (different random crowds, 20% fewer or more people), never one exact figure.
 - Checked against lab data on **/validation**: free walking speed matches Weidmann (1.34 m/s); our gates pass 26 to 46% fewer people per metre than experiments, so the model is cautious at gates.
 
-## 9. Adaption: teaching an advisor which fix works
+## 9. Adaption: a data pipeline the simulator checks
 
-- 2,497 invented venues and events (made with Adaption), each run through the simulator's full search for the best fix; 1,417 kept (1,291 to train, 126 held out).
-- Proof number on the 126 held-out venues (does the advisor's fix lower the risk score?):
+Two versions; use the one that matches C08's number for our trained model in `ai/results.md` (cut-off Sun 10:00). If C08 has no number by then, use version B with the model's line removed. Both lead with the pipeline. Never say the trained model is in the product: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator.
 
-| Advisor | Works | Clearly works (5%+) |
-| --- | --- | --- |
-| Full search (ceiling) | 100% | 100% |
-| Always widen a gate | 75% | 59% |
-| Widen the narrowest gate | 62% | 37% |
-| Our trained advisor | *fill in from `ai/results.md` when C08 lands* | |
+**On the slide, both versions (top half): the pipeline**
 
-- Honest caveat: widening a gate is the best fix in 65% of rows because our gates are slow, so "always widen a gate" is the baseline to beat.
+- Adaption **Invent**: 999 Indian events, from temple festivals to pandals (100 credits).
+- Our simulator turns them into **2,497 venues** and tries every change on each (about 16 per venue): **1,417** have a change that cuts the risk by 5% or more (1,291 to train, 126 held out).
+- Adaption **Adaptive Data** restyles the advice and adds Hindi (26 credits; quality 7.0 to 8.5).
+- **The simulator checks every row:** the restyle had changed the fix in **77% of rows** (1,989 of 2,582), though it was told not to. We kept only rows whose fix is the simulator's.
+- Adaption **AutoScientist** fine-tunes Qwen3.5-4B on the 2,582 checked rows, English and Hindi.
+
+**Version A: our model beats the 75% rule** (bottom half)
+
+| Advisor (126 held-out venues) | Its fix lowers the risk |
+| --- | --- |
+| Full search, about 16 runs (ceiling) | 100% |
+| **Our model, Qwen3.5-4B trained on checked rows** | **X%** |
+| Always widen a gate (the rule to beat) | 75% |
+| gemma-4-31b-it, general model | 58% |
+
+- One line, only if measured: "its top 3 include the best fix Y% of the time, so Make it safer would need 3 full runs instead of about 16."
+
+Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, a 4-billion-parameter model picks a change that works X% of the time, better than a simple rule and better than a 31-billion-parameter general model. It is a research result, not yet in the app."
+
+**Version B: our model does not beat the 75% rule** (bottom half)
+
+| Advisor (126 held-out venues) | Its fix lowers the risk |
+| --- | --- |
+| Full search, about 16 runs (ceiling) | 100% |
+| Always widen a gate | 75% |
+| Widen the narrowest gate | 62% |
+| gemma-4-31b-it, general model | 58% |
+| Our model, Qwen3.5-4B trained on checked rows | X% |
+
+- What it shows: a general 31-billion-parameter model does worse than a one-line rule, so advice on a venue has to be checked against a simulation of that venue. That is why every number in MelaSafe comes from the simulator, not from a model.
+- Next: more varied training rows once our gates pass people at lab rates (widen-gate is the best fix in 65% of rows today), and preference training (DPO) once we have the 12,000 simulator-ranked pairs it needs.
+
+Speaker: "We used Adaption for the whole pipeline: invented events, restyled and translated advice, and a fine-tuned model. The most useful thing it showed us: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Our small trained model does not beat a simple rule yet, and neither does a 31-billion-parameter general model. That is the case for checking every piece of advice against the venue itself, which is what MelaSafe does."
+
+Sources: `ai/results.md` (the table, per fix kind), `board/DECISIONS.md` (C04, C05c, C06, C07, C08 entries), `ai/README.md`.
 
 ## 10. Limits and what is next
 
