@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Vec2 } from '../shared/types'
 import { DENSITY_DANGER } from '../shared/types'
 import { simulate } from '../sim'
-import { kashiRecordDay, kashiVishwanathDham as dham } from './kashiVishwanath'
+import { kashiOrdinaryDay, kashiRecordDay, kashiVishwanathDham as dham } from './kashiVishwanath'
 
 const inside = (p: Vec2, poly: Vec2[]) => {
   let c = false
@@ -47,5 +47,12 @@ describe('Kashi Vishwanath Dham demo venue', () => {
     expect(warnings ?? []).toEqual([])
     expect(metrics.timeToClearMin).toBeLessThan(kashiRecordDay.durationMin)
     expect(metrics.peakDensity).toBeGreaterThanOrEqual(DENSITY_DANGER)
+  }, 120_000)
+
+  // A34. Not a demo card: the verdict is Tight, not Safe (board/DECISIONS.md).
+  it('runs an ordinary day, above 1.5 lakh devotees, with no crush risk', () => {
+    expect(kashiOrdinaryDay.walkers).toBe(Math.round(((150_000 / 1200) * 1.5 * 10) / 100) * 100) // 1,875 rounded to the nearest 100
+    const { metrics } = simulate(dham, kashiOrdinaryDay, { cellSize: 1, dtSec: 0.5, frameEverySec: 2, fast: true })
+    expect(metrics.minutesAboveDanger).toBe(0)
   }, 120_000)
 })

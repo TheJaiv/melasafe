@@ -130,3 +130,12 @@ export const kashiRecordDay: Scenario = {
   durationMin: 40,
   seed: 42,
 }
+
+/** An ordinary day (A34). The temple's chief executive put usual days above 1.5 lakh devotees (IANS, 2 April 2024).
+ * Same arithmetic as the record day: 1,50,000 over 20 hours, times the 1.5 peak factor (our guess), for 10 minutes
+ * = 1,875, rounded to 1,900. */
+export const kashiOrdinaryDay: Scenario = {
+  ...kashiRecordDay,
+  name: 'Ordinary day: busiest 10 minutes',
+  walkers: 1900,
+}

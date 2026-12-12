@@ -24,4 +24,6 @@ The fourth review's skeptical judge: Pushkar, Kashi and Chinnaswamy are all red,
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+Sat 21:15: the first box cannot be ticked honestly (DECISIONS 21:15). Done: `kashiOrdinaryDay` with a test and a row in `scripts/demo-numbers.ts`, and a limit note in "How we got this" that says "estimate", not "lower bound". Next: Aditya decides whether to add a Kashi ordinary-day card that reads Tight with no crush risk; then move this to done.
+
 ## Result

@@ -160,4 +160,5 @@ export const SOURCES = [
   'Crush risk at 5 people per m² and over: J. Fruin, Pedestrian Planning and Design; G. Keith Still, crowd safety.',
   'Gate flow 82 people per metre a minute: Green Guide (UK Guide to Safety at Sports Grounds).',
   'Walking speed in a crowd: Weidmann (ETH Zürich).',
+  'Checked against lab data: our gates pass 26 to 46% fewer people, and our walkers move too fast in dense crowds. The two errors pull opposite ways, so read the safe limit as an estimate.',
 ]

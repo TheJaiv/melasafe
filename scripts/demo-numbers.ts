@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { exampleWithRoads, parseRoads } from '../src/app/exampleVenue.ts'
-import { kashiRecordDay, kashiVishwanathDham } from '../src/demos/kashiVishwanath.ts'
+import { kashiOrdinaryDay, kashiRecordDay, kashiVishwanathDham } from '../src/demos/kashiVishwanath.ts'
 import { elphinstoneBridge, elphinstoneHeldWider, elphinstoneMorning, elphinstoneWiderStairs } from '../src/shared/backtest.ts'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../src/shared/examples.ts'
 import { newYearEvening, shantiVihar } from '../src/shared/society.ts'
@@ -40,6 +40,8 @@ const demos: { id: string; layout: Layout; scenario: Scenario }[] = [
   { id: 'society', layout: shantiVihar, scenario: newYearEvening },
   { id: 'pushkar', layout: exampleWithRoads(roads), scenario: kartikPurnimaMorning },
   { id: 'kashi-vishwanath', layout: kashiVishwanathDham, scenario: kashiRecordDay },
+  // Not a card on /demos (A34): the source of the ordinary-day numbers in DECISIONS.
+  { id: 'kashi-ordinary-day', layout: kashiVishwanathDham, scenario: kashiOrdinaryDay },
   { id: 'example-temple', layout: exampleTemple, scenario: exampleEveningRush },
 ]
 
