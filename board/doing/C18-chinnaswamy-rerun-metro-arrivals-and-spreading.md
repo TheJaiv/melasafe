@@ -53,4 +53,10 @@ Jaiv, on the Chinnaswamy demo: "people are not coming fromsoudha side manily fro
   - all-open: G1 0 to 115, G2 0 to 102, G3 0 to 96, G4 0 to 90, G5 0 to 89, G6 0 to 85.5, G7 0 to 99, G8 3.5 to 129.5, G9 35.5 to 134, G17 0 to 90.5, G19 0 to 94.5, G20 0 to 95.5, G21 37 to 133.5. Queen's Road blocked 0 to 0 min; Link Road blocked 2.5 to 110.5 min.
   - three-open: G1 5 to 102, G2 46.5 to 132.5, G3 19.5 to 125.5, G7 57 to 133.5, G8 48 to 132.5, G9 0 to 17.5, G17 0 to 4, G18 10 to 122, G19 0 to 34.5, G20 0 to 11.5. Queen's Road blocked 0 to 40 min; Link Road blocked 0 to 103 min.
 
+- **Sun 00:45, coordinator:** the 2 and 3 lakh results are all in `results/` (the 3 lakh ones from Jaiv's MacBook; its 2 lakh runs match the committed ones exactly). Left, and wanted on the live site by Jaiv:
+  - on /validation, under the 40,000 result, a "At the crowd that came: 2 and 3 lakh" part: when the stadium fills, how many are still outside, and how long and how much of Link Road and Queen's Road is blocked, for both setups, plus one 3 lakh map drawn like the others;
+  - the same numbers in docs/backtest-chinnaswamy.md, and one line on the demo card pointing to /validation (the card keeps running 40,000);
+  - the honest lines: at this crowd both roads jam, so it does not pick out one gate; the shares are local knowledge; density stops at 8 per m²;
+  - then move C18 to done.
+
 ## Result

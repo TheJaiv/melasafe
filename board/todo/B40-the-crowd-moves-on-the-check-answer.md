@@ -1,6 +1,6 @@
 # B40 The crowd moves on the /check answer
 
-- Lane: B (a second session, if one is free), Sunday, done by 12:00. The reviewer: "It would lift the demo score more than anything else here."
+- Lane: C (Jaiv's Mac; lane B's files, agreed in DECISIONS 00:50), after C18, Sunday, done by 12:00. The reviewer: "It would lift the demo score more than anything else here."
 - Depends on: B39 item 4 (the same colours)
 - Files: src/app/simple/ (the answer screen and its map), the playback code from the Full planner (reuse, do not copy)
 - Owner:
