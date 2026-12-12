@@ -29,7 +29,7 @@ export interface Grid {
 
 /** People per second through each metre of a gate, both ways together: 82 a minute,
  * the most the UK Guide to Safety at Sports Grounds (Green Guide) allows on level ground. */
-const GATE_FLOW_PER_M = 82 / 60
+export const GATE_FLOW_PER_M = 82 / 60
 
 /** A gate drawn this many metres off its wall still opens the wall. */
 const GATE_SNAP_M = 1

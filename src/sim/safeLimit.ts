@@ -26,28 +26,63 @@ export function scaleScenario(scenario: Scenario, f: number): Scenario {
 export interface SafeLimit {
   people: number
   runs: number
+  /** The limit as the spread over three seeds (A28), rounded: nearest 100, or nearest 10 under 1,000. Show this, not `people`. */
+  range?: { low: number; high: number }
 }
+
+/** Nearest 100, or nearest 10 under 1,000, so a model's limit never looks exact. */
+export function roundLimit(n: number): number {
+  if (n < 1000) return Math.round(n / 10) * 10
+  return Math.round(n / 100) * 100
+}
+
+const EXTRA_SEEDS = 2
+const BRACKET = 1.5 // an extra seed only searches this far either side of the first answer
+const BRACKET_STEPS = 3
 
 /**
  * Binary search (in log steps) for the largest scale factor f in [0.05, 4] whose
- * fast run has no minute at or above the danger density. Seven runs at most. If
- * f = 0.05 is already unsafe the layout itself is the problem and the limit is 0.
+ * fast run has no minute at or above the danger density. If f = 0.05 is already
+ * unsafe the layout itself is the problem and the limit is 0. Then two more seeds
+ * each search near that answer, and `range` is the lowest and highest of the three.
  */
 export function safeLimit(layout: Layout, scenario: Scenario, onProgress?: (fraction: number) => void): SafeLimit {
   let runs = 0
-  const safe = (f: number) => {
+  const total = MAX_RUNS + EXTRA_SEEDS * (BRACKET_STEPS + 2)
+  const isSafe = (seed: number, f: number) => {
     runs++
-    const ok = runSimulation(layout, scaleScenario(scenario, f), FAST).metrics.minutesAboveDanger === 0
-    onProgress?.(runs / MAX_RUNS)
+    const ok = runSimulation(layout, { ...scaleScenario(scenario, f), seed }, FAST).metrics.minutesAboveDanger === 0
+    onProgress?.(Math.min(1, runs / total))
     return ok
   }
-  if (!safe(F_MIN)) return { people: 0, runs }
+  if (!isSafe(scenario.seed, F_MIN)) return { people: 0, runs, range: { low: 0, high: 0 } }
   let lo = F_MIN
   let hi = F_MAX
-  while (runs < MAX_RUNS) {
+  for (let step = 1; step < MAX_RUNS; step++) {
     const mid = Math.sqrt(lo * hi)
-    if (safe(mid)) lo = mid
+    if (isSafe(scenario.seed, mid)) lo = mid
     else hi = mid
   }
-  return { people: expectedPeople(scaleScenario(scenario, lo)), runs }
+  const factors = [lo]
+  for (let k = 1; k <= EXTRA_SEEDS; k++) {
+    const seed = scenario.seed + k
+    let a = Math.max(F_MIN, lo / BRACKET)
+    let b = Math.min(F_MAX, lo * BRACKET)
+    if (!isSafe(seed, a)) factors.push(a)
+    else if (isSafe(seed, b)) factors.push(b)
+    else {
+      for (let step = 0; step < BRACKET_STEPS; step++) {
+        const mid = Math.sqrt(a * b)
+        if (isSafe(seed, mid)) a = mid
+        else b = mid
+      }
+      factors.push(a)
+    }
+  }
+  const people = factors.map((f) => expectedPeople(scaleScenario(scenario, f)))
+  return {
+    people: people[0],
+    runs,
+    range: { low: roundLimit(Math.min(...people)), high: roundLimit(Math.max(...people)) },
+  }
 }

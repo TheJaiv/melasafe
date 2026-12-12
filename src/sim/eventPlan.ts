@@ -1,15 +1,13 @@
 import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type Layout, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
-import { planBarricades, planPosts } from './barricades'
-import { arrivalTimes } from './crowd'
+import { planBarricades, planPosts, verifyBarricades } from './barricades'
+import { busiestArrivals, crowdGates, gateWidth, GATE_PEOPLE_PER_MIN_PER_M, PEAK_WINDOW_MIN, peakPerMin } from './flow'
 import { expectedPeople } from './safeLimit'
 import { centroid, dist, parkingLabel, planSigns } from './signs'
-import { TWO_WHEELER_PEOPLE } from './traffic'
 
 // Turns a full run into the plan the app shows and prints. Plain JSON: no typed
 // arrays and no frames, so it can go to /api/advise as it is.
 
 const JAM_TIGHT_M = 200
-const PEAK_WINDOW_MIN = 5
 const minutes = (sec: number) => Math.round((sec / 60) * 10) / 10
 
 export interface EventPlanOptions {
@@ -18,6 +16,10 @@ export interface EventPlanOptions {
   fix?: Fix
   /** From `simulateRange` (A22); put on the plan as `range`. */
   range?: RunRange
+  /** From `safeLimit(...).range` (A28); put on the plan as `safeLimitRange`. */
+  safeLimitRange?: { low: number; high: number }
+  /** Run the simulator on the barricades and drop any that make things worse (A28). Takes a few fast runs, so do it in a worker. */
+  verifyBarricades?: boolean
 }
 
 export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimResult, opts: EventPlanOptions = {}): EventPlan {
@@ -31,9 +33,10 @@ export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimRe
         : 'safe'
 
   const parking = planLots(layout, result)
-  const signs = planSigns(layout, result)
-  const barricades = planBarricades(layout, result, opts.fix)
-  const posts = planPosts(layout, result, signs, barricades)
+  const signs = planSigns(layout, result, { people: expectedPeople(scenario) })
+  const planned = planBarricades(layout, result, opts.fix, { peakPerMin: peakPerMin(scenario) })
+  const barricades = opts.verifyBarricades ? verifyBarricades(layout, scenario, planned) : planned
+  const posts = planPosts(layout, result, signs, barricades, scenario)
 
   return {
     verdict,
@@ -46,7 +49,52 @@ export function buildEventPlan(layout: Layout, scenario: Scenario, result: SimRe
     posts,
     timeline: planTimeline(layout, scenario, result, parking),
     ...(opts.range && { range: opts.range }),
+    ...(opts.safeLimitRange && { safeLimitRange: opts.safeLimitRange }),
+    ...limitBecause(layout, scenario, result),
   }
+}
+
+// ---------------------------------------------------------------- what sets the limit
+
+const round1 = (n: number) => Math.round(n * 10) / 10
+const perMin = (n: number) => Math.max(1, Math.round(n))
+
+/** One plain line on what limits the crowd, with its two numbers: the busiest minutes against the gate or
+ * counter that is tightest. Rates that are assumptions say so. Nothing when nobody arrives. */
+function limitBecause(layout: Layout, scenario: Scenario, result: SimResult): { limitBecause?: string } {
+  const peak = busiestArrivals(scenario)
+  if (!peak) return {}
+  const demand = peak.people / PEAK_WINDOW_MIN
+  const options: { ratio: number; text: string }[] = []
+
+  for (const t of layout.elements) {
+    if (t.kind !== 'target' || !t.throughputPerMin || t.throughputPerMin <= 0) continue
+    options.push({
+      ratio: demand / t.throughputPerMin,
+      text: `At the peak about ${perMin(demand)} people a minute reach ${t.label ?? 'the event area'}, which lets in ${t.throughputPerMin} a minute (our assumption)`,
+    })
+  }
+
+  const gates = crowdGates(layout, scenario)
+  const width = gates.reduce((sum, g) => sum + gateWidth(g), 0)
+  if (width > 0) {
+    const capacity = width * GATE_PEOPLE_PER_MIN_PER_M
+    const widest = gates.length === 1 ? gates[0] : undefined
+    options.push({
+      ratio: demand / capacity,
+      text: widest
+        ? `${widest.label ?? 'The gate'} is ${round1(width)} m wide: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`
+        : `The ${gates.length} gates are ${round1(width)} m wide in all: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`,
+    })
+  }
+
+  options.sort((a, b) => b.ratio - a.ratio)
+  const worst = options[0]
+  if (worst && worst.ratio >= 1) return { limitBecause: worst.text }
+  const density = result.metrics.peakDensity
+  const where = nameNear(layout, result.metrics.peakDensityAt)
+  const lead = worst ? `Nothing is short here: ${worst.text.charAt(0).toLowerCase()}${worst.text.slice(1)}. ` : ''
+  return { limitBecause: `${lead}The busiest spot, ${where}, reaches ${round1(density)} people per m² (crush risk starts at ${DENSITY_DANGER}).` }
 }
 
 // ---------------------------------------------------------------- parking
@@ -79,25 +127,6 @@ function planLots(layout: Layout, result: SimResult): PlanLot[] {
 }
 
 // ---------------------------------------------------------------- timeline
-
-/** The 5 minutes with the most arrivals, as { from, people }. */
-function busiestArrivals(scenario: Scenario): { from: number; people: number } | null {
-  const bucket = new Map<number, number>()
-  const add = (times: Float64Array, each: number) => times.forEach((t) => bucket.set(Math.floor(t / 60), (bucket.get(Math.floor(t / 60)) ?? 0) + each))
-  add(arrivalTimes(scenario, scenario.walkers, true), 1)
-  add(arrivalTimes(scenario, scenario.cars), scenario.peoplePerCar)
-  add(arrivalTimes(scenario, scenario.twoWheelers), TWO_WHEELER_PEOPLE)
-  if (bucket.size === 0) return null
-  const first = Math.min(...bucket.keys())
-  const last = Math.max(...bucket.keys())
-  let best: { from: number; people: number } | null = null
-  for (let from = first; from <= Math.max(first, last - PEAK_WINDOW_MIN + 1); from++) {
-    let people = 0
-    for (let m = from; m < from + PEAK_WINDOW_MIN; m++) people += bucket.get(m) ?? 0
-    if (!best || people > best.people) best = { from, people }
-  }
-  return best && best.people > 0 ? best : null
-}
 
 /** What the organiser would call the place at `p`: the nearest labelled gate, target or stall. */
 function nameNear(layout: Layout, p: Vec2): string {

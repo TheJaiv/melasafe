@@ -16,7 +16,9 @@ const VERDICT = { safe: 'Safe for', tight: 'Tight for', unsafe: 'Not safe for' }
 /** "Not safe for 1,200 people. This layout holds about 800 at once. Crush risk near the main gate, 7:40 to 8:10 PM." */
 export function verdictLine(plan: EventPlan, scenario: Scenario, nearLabel: string, checking = true): string {
   const parts = [`${VERDICT[plan.verdict]} ${n(plan.expectedPeople)} people.`]
-  if (plan.safeLimit !== null) parts.push(`This layout holds about ${n(plan.safeLimit)} at once.`)
+  const r = plan.safeLimitRange // A28: a range, rounded, never the exact figure
+  if (r) parts.push(r.low === r.high ? `This layout holds about ${n(r.low)} at once.` : `This layout holds about ${n(r.low)} to ${n(r.high)} at once.`)
+  else if (plan.safeLimit !== null) parts.push(`This layout holds about ${n(plan.safeLimit)} at once.`)
   else if (checking) parts.push('Checking how many it holds…')
   const w = crushWindow(plan.timeline)
   if (w) {

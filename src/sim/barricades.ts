@@ -1,4 +1,7 @@
-import { DENSITY_AMBER, type Fix, type Layout, type LayoutElement, type PlanBarricade, type PlanPost, type PlanSign, type SimResult, type Vec2 } from '../shared/types'
+import { DEFAULT_SIM_OPTIONS, DENSITY_AMBER, type Fix, type Layout, type LayoutElement, type PlanBarricade, type PlanPost, type PlanSign, type Scenario, type SimResult, type Vec2 } from '../shared/types'
+import { runSimulation } from './engine'
+import { crowdGates, gateWidth, peakCarsPerMin, peakPerMin } from './flow'
+import { score } from './score'
 import { centroid, dist, exitRoute, gatesAlong, lengthOf, locate, parkingLabel, pointAt, usedLots, walkOrigins, walkRoute } from './signs'
 
 // Where barricades go and why, and where volunteers or guards stand and what
@@ -21,6 +24,13 @@ const MERGE_CROSSING_M = 15
 const MERGE_POST_M = 10
 const HOTSPOT_POSTS = 2
 const COVERED_M = 15
+// Sizes of the on-the-day team (A28). Rules of thumb of ours, not a standard; the posts say so.
+const PEOPLE_PER_GATE_VOLUNTEER = 30 // people a minute at the peak
+const CARS_PER_LOT_VOLUNTEER = 8 // cars a minute at the peak
+const PEOPLE_PER_HOTSPOT_VOLUNTEER = 60
+const PEOPLE_PER_CROSSING = 60 // one crossing per this many people a minute, so a small party gets one
+const MAX_CROSSINGS = 4
+const CHECK_TOLERANCE = 0.01 // a barricade run scoring within 1% of no barricades is not worse
 
 export interface Hotspot {
   p: Vec2
@@ -158,7 +168,8 @@ function distToPolygon(p: Vec2, poly: Vec2[]): number {
   return inside ? 0 : best
 }
 
-export function planBarricades(layout: Layout, result: SimResult, fix?: Fix): PlanBarricade[] {
+/** `opts.peakPerMin` (people a minute at the busiest 5 minutes) sizes how many road crossings get barricades. */
+export function planBarricades(layout: Layout, result: SimResult, fix?: Fix, opts: { peakPerMin?: number } = {}): PlanBarricade[] {
   const list: Omit<PlanBarricade, 'id'>[] = []
 
   if (fix?.kind === 'add-barrier') {
@@ -204,9 +215,13 @@ export function planBarricades(layout: Layout, result: SimResult, fix?: Fix): Pl
     }
   }
 
+  const maxCrossings = opts.peakPerMin === undefined ? Infinity : Math.max(1, Math.min(MAX_CROSSINGS, Math.ceil(opts.peakPerMin / PEOPLE_PER_CROSSING)))
+  let crossings = 0
   for (const c of findCrossings(layout, result)) {
+    if (crossings >= maxCrossings) break
     const pieces = crossingPieces(c)
     if (list.length + pieces.length > MAX_BARRICADES) break
+    crossings++
     for (const points of pieces) list.push({ points, kind: 'crossing', reason: 'Brings people to one crossing point where a volunteer stops cars' })
   }
 
@@ -228,8 +243,13 @@ function lotEntrance(layout: Layout, lot: LayoutElement): Vec2 {
   return at ? pointAt(at.segment.points, at.at) : c
 }
 
-export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[], barricades: PlanBarricade[]): PlanPost[] {
+/** Volunteers or guards. With a `scenario` each gate, lot and hotspot is sized by the people (or cars) a minute at the
+ * busiest 5 minutes, and says which rule of thumb it used; without one they are 2, 1 and 2. */
+export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[], barricades: PlanBarricade[], scenario?: Scenario): PlanPost[] {
   const raw: RawPost[] = []
+  const peak = scenario ? peakPerMin(scenario) : 0
+  const carsPeak = scenario ? peakCarsPerMin(scenario) : 0
+  const team = (n: number, max: number) => Math.max(1, Math.min(max, Math.ceil(n)))
 
   // Gates that any route uses: the way in, and the way out from the target.
   const used = new Set<string>()
@@ -237,18 +257,33 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
   for (const t of layout.elements.filter((e) => e.kind === 'target' && e.points.length > 0)) {
     for (const id of gatesAlong(layout, exitRoute(layout, centroid(t.points)))) used.add(id)
   }
+  const usedGates = (scenario ? crowdGates(layout, scenario) : gatesOf(layout)).filter((g) => used.has(g.id))
+  const usedWidth = usedGates.reduce((sum, g) => sum + gateWidth(g), 0)
   for (const gate of gatesOf(layout)) {
-    if (used.has(gate.id)) raw.push({ p: mid(gate.points), people: 2, duty: 'Keep the gate clear; stop entry if people stand still inside' })
+    if (!used.has(gate.id)) continue
+    const flow = scenario && usedWidth > 0 && usedGates.includes(gate) ? (peak * gateWidth(gate)) / usedWidth : undefined
+    raw.push({
+      p: mid(gate.points),
+      people: flow === undefined ? 2 : team(flow / PEOPLE_PER_GATE_VOLUNTEER, 8),
+      duty:
+        'Keep the gate clear; stop entry if people stand still inside' +
+        (flow === undefined ? '' : ` (about ${Math.round(flow)} people a minute at the peak; one person per ${PEOPLE_PER_GATE_VOLUNTEER} a minute is our rule of thumb)`),
+    })
   }
 
   // Lot entrances.
-  const lots = usedLots(layout, result).map((l) => l.e)
+  const usedLotList = usedLots(layout, result)
+  const lots = usedLotList.map((l) => l.e)
+  const allCars = usedLotList.reduce((sum, l) => sum + l.cars, 0)
   for (const lot of lots) {
+    const flow = scenario && allCars > 0 ? (carsPeak * (usedLotList.find((l) => l.e.id === lot.id)?.cars ?? 0)) / allCars : undefined
     const next = lots.filter((o) => o.id !== lot.id).sort((a, b) => dist(centroid(a.points), centroid(lot.points)) - dist(centroid(b.points), centroid(lot.points)))[0]
     raw.push({
       p: lotEntrance(layout, lot),
-      people: 1,
-      duty: `Direct cars; when full, close it and ${next ? `send cars to ${parkingLabel(layout, next)}` : 'turn cars away politely'}`,
+      people: flow === undefined ? 1 : team(flow / CARS_PER_LOT_VOLUNTEER, 3),
+      duty:
+        `Direct cars; when full, close it and ${next ? `send cars to ${parkingLabel(layout, next)}` : 'turn cars away politely'}` +
+        (flow === undefined ? '' : ` (about ${Math.max(1, Math.round(flow))} cars a minute at the peak; one person per ${CARS_PER_LOT_VOLUNTEER} a minute is our rule of thumb)`),
     })
   }
 
@@ -265,7 +300,11 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
   for (const h of findHotspots(result)) {
     if (extra >= HOTSPOT_POSTS) break
     if (raw.some((r) => dist(r.p, h.p) <= COVERED_M)) continue
-    raw.push({ p: h.p, people: 2, duty: 'Keep people moving; if it gets packed, tell the gate to pause entry' })
+    raw.push({
+      p: h.p,
+      people: scenario ? team(peak / PEOPLE_PER_HOTSPOT_VOLUNTEER, 3) : 2,
+      duty: 'Keep people moving; if it gets packed, tell the gate to pause entry',
+    })
     extra++
   }
 
@@ -279,4 +318,37 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
     } else merged.push({ ...r, p: { x: round(r.p.x), y: round(r.p.y) } })
   }
   return merged.map((m, i) => ({ id: `V${i + 1}`, ...m }))
+}
+
+
+// ---------------------------------------------------------------- check
+
+const CHECK = { ...DEFAULT_SIM_OPTIONS, fast: true }
+
+/**
+ * Runs the simulator once without the barricades and once with each kind of them as walls, and drops any kind
+ * whose run is worse. The ones that stay say what the run showed. A barricade a Fix it already checked
+ * (`block`) is left alone. A few fast runs, so call it in a worker.
+ */
+export function verifyBarricades(layout: Layout, scenario: Scenario, barricades: PlanBarricade[]): PlanBarricade[] {
+  const kinds = [...new Set(barricades.filter((b) => b.kind !== 'block').map((b) => b.kind))]
+  if (kinds.length === 0) return barricades
+  const base = runSimulation(layout, scenario, CHECK).metrics
+  const keep = new Map<string, string>()
+  for (const kind of kinds) {
+    const walls: LayoutElement[] = barricades.filter((b) => b.kind === kind).map((b) => ({ id: `check-${b.id}`, kind: 'barrier', points: b.points }))
+    const m = runSimulation({ ...layout, elements: [...layout.elements, ...walls] }, scenario, CHECK).metrics
+    if (score(m) <= score(base) * (1 + CHECK_TOLERANCE)) {
+      const minutes = (n: number) => `${Math.round(n)} minute${Math.round(n) === 1 ? '' : 's'}`
+      keep.set(
+        kind,
+        base.minutesAboveDanger > 0 || m.minutesAboveDanger > 0
+          ? ` Checked in the simulator: with these in place the crowd spends ${minutes(m.minutesAboveDanger)} at crush risk, against ${minutes(base.minutesAboveDanger)} without.`
+          : ` Checked in the simulator: with these in place the busiest spot reaches ${m.peakDensity.toFixed(1)} people per m², against ${base.peakDensity.toFixed(1)} without.`,
+      )
+    }
+  }
+  return barricades
+    .filter((b) => b.kind === 'block' || keep.has(b.kind))
+    .map((b, i) => ({ ...b, id: `B${i + 1}`, reason: b.kind === 'block' ? b.reason : b.reason + keep.get(b.kind) }))
 }

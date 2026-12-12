@@ -72,6 +72,11 @@ describe('verdictLine', () => {
     expect(line).toBe('Not safe for 920 people. This layout holds about 800 at once. Crush risk near the main gate, 7:30 to 8:00 PM.')
   })
 
+  it('shows the safe limit as a range, or one figure when low and high agree (A28)', () => {
+    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1500, high: 1900 } }, newYearEvening, 'x')).toContain('holds about 1,500 to 1,900 at once')
+    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1700, high: 1700 } }, newYearEvening, 'x')).toContain('holds about 1,700 at once')
+  })
+
   it('says it is checking while the safe limit is unknown', () => {
     expect(verdictLine({ ...plan, safeLimit: null }, newYearEvening, 'the main gate')).toContain('Checking how many it holds')
   })

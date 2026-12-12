@@ -26,9 +26,19 @@ interface Banner {
   weight: number
 }
 
-/** Banners for one run, drive banners first (S1, S2, ...), each in route order. */
-export function planSigns(layout: Layout, result: SimResult): PlanSign[] {
-  const banners = [...limit(driveBanners(layout, result), MAX_DRIVE), ...limit(walkBanners(layout, result), MAX_WALK)]
+/** How many banners an event of `people` is worth (A28): a small party does not need what a mela does.
+ * These are our own sizes, not a standard. With no `people` the most there can be. */
+function bannerCaps(people?: number): { drive: number; walk: number } {
+  if (people === undefined) return { drive: MAX_DRIVE, walk: MAX_WALK }
+  const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+  return { drive: clamp(1 + Math.round(people / 250), 2, MAX_DRIVE), walk: clamp(1 + Math.round(people / 200), 3, MAX_WALK) }
+}
+
+/** Banners for one run, drive banners first (S1, S2, ...), each in route order. `opts.people` (everyone the
+ * event brings) sizes how many there are. */
+export function planSigns(layout: Layout, result: SimResult, opts: { people?: number } = {}): PlanSign[] {
+  const caps = bannerCaps(opts.people)
+  const banners = [...limit(shareLots(driveBanners(layout, result)), caps.drive), ...limit(walkBanners(layout, result), caps.walk)]
   return banners.map((b, i) => ({
     id: `S${i + 1}`,
     p: b.p,
@@ -38,6 +48,32 @@ export function planSigns(layout: Layout, result: SimResult): PlanSign[] {
     kind: b.kind,
     label: b.label,
   }))
+}
+
+/** One banner where drivers to several lots turn the same way at the same junction: "Parking A and B", or just
+ * "Parking" for three or more or for lots with their own names. */
+function shareLots(banners: Banner[]): Banner[] {
+  const groups: { first: Banner; labels: string[]; weight: number }[] = []
+  for (const b of banners) {
+    const group = groups.find((g) => g.first.audience === b.audience && g.first.kind === b.kind && g.first.arrow === b.arrow && dist(g.first.p, b.p) <= 3)
+    if (!group) groups.push({ first: b, labels: [b.label], weight: b.weight })
+    else {
+      if (!group.labels.includes(b.label)) group.labels.push(b.label)
+      group.weight += b.weight
+    }
+  }
+  return groups.map(({ first, labels, weight }) => {
+    const letters = labels.map((l) => /^Parking ([A-Z])$/.exec(l)?.[1])
+    const label =
+      labels.length === 1
+        ? first.label
+        : first.kind !== 'parking'
+          ? first.label
+          : labels.length === 2 && letters.every(Boolean)
+            ? `Parking ${(letters as string[]).sort().join(' and ')}`
+            : 'Parking'
+    return { ...first, label, weight }
+  })
 }
 
 /** The way a visitor walks from `from` to the target, one point per cell, by

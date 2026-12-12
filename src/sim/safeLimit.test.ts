@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple } from '../shared/examples'
 import { runSimulation } from './engine'
-import { expectedPeople, safeLimit, scaleScenario } from './safeLimit'
+import { expectedPeople, roundLimit, safeLimit, scaleScenario } from './safeLimit'
 
 const FAST = { cellSize: 1, dtSec: 0.5, frameEverySec: 2, fast: true }
 const minutesAbove = (scenario: Parameters<typeof scaleScenario>[0]) => runSimulation(exampleTemple, scenario, FAST).metrics.minutesAboveDanger
@@ -15,12 +15,24 @@ describe('expectedPeople', () => {
   })
 })
 
+describe('roundLimit', () => {
+  it('rounds to the nearest 100, or the nearest 10 under 1,000', () => {
+    expect(roundLimit(1733)).toBe(1700)
+    expect(roundLimit(1750)).toBe(1800)
+    expect(roundLimit(487)).toBe(490)
+    expect(roundLimit(4)).toBe(0)
+    expect(roundLimit(999)).toBe(1000)
+  })
+})
+
 describe('safeLimit', () => {
   const crush = { ...exampleEveningRush, walkers: 6000 }
   it('finds a limit below a crushing crowd, safe at the limit and unsafe above it', () => {
     expect(minutesAbove(crush)).toBeGreaterThan(0)
-    const { people, runs } = safeLimit(exampleTemple, crush)
-    expect(runs).toBeLessThanOrEqual(7)
+    const { people, runs, range } = safeLimit(exampleTemple, crush)
+    expect(runs).toBeLessThanOrEqual(17) // 7 for the first seed, at most 5 for each of two more
+    expect(range!.low).toBeLessThanOrEqual(roundLimit(people))
+    expect(range!.high).toBeGreaterThanOrEqual(roundLimit(people))
     expect(people).toBeGreaterThan(0)
     expect(people).toBeLessThan(expectedPeople(crush))
     const f = people / expectedPeople(crush)
@@ -52,9 +64,12 @@ describe('safeLimit', () => {
   }, 60_000)
 
   it('limits the Pushkar demo below its 5,000 expected people', () => {
-    const { people, runs } = safeLimit(pushkarTemple, kartikPurnimaMorning)
-    expect(runs).toBeLessThanOrEqual(7)
+    const { people, runs, range } = safeLimit(pushkarTemple, kartikPurnimaMorning)
+    expect(runs).toBeLessThanOrEqual(17)
     expect(people).toBeGreaterThan(0)
     expect(people).toBeLessThan(expectedPeople(kartikPurnimaMorning))
+    expect(range!.low).toBeGreaterThan(0)
+    expect(range!.low).toBeLessThanOrEqual(range!.high)
+    expect(range!.high).toBeLessThan(expectedPeople(kartikPurnimaMorning))
   }, 300_000)
 })

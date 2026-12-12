@@ -65,7 +65,8 @@ export function EventPlanPanel({
           ...queueArithmetic(layout, scenario),
           ...areaArithmetic(layout),
           crushArithmetic(metrics),
-          ...(plan.safeLimit !== null ? [`Holds about ${plan.safeLimit.toLocaleString('en-IN')}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds.`] : []),
+          ...(plan.safeLimit !== null ? [`Holds about ${(plan.safeLimitRange ? plan.safeLimitRange.low : plan.safeLimit).toLocaleString('en-IN')}${plan.safeLimitRange && plan.safeLimitRange.high !== plan.safeLimitRange.low ? ` to ${plan.safeLimitRange.high.toLocaleString('en-IN')}` : ''}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`] : []),
+          ...(plan.limitBecause ? [`What sets it: ${plan.limitBecause}`] : []),
         ]}
         range={plan.range}
         assumptions={assumed}
