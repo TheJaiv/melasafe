@@ -3,8 +3,8 @@
 - Lane: A (simulation)
 - Depends on: A19 (same pattern: fixes that change the scenario, not only the layout), A21
 - Files: src/sim/fixit.ts, src/sim/crowd.ts, src/sim/traffic.ts, src/shared/types.ts (add FixKind members only), ai/build_rows.py (FIX_KINDS), tests
-- Owner:
-- Started:
+- Owner: Aditya (lane A agent, MacBook)
+- Started: Sat 09:35 IST
 
 ## Goal
 
