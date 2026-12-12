@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import type { Layout, Scenario } from '../../shared/types'
+import { useEffect, useMemo, useState } from 'react'
+import type { Layout, Scenario, Vec2 } from '../../shared/types'
 import { DrawingWarnings } from '../DrawingWarnings'
 import { loadLayout } from '../editor/editorModel'
 import { EventPlanLayer } from '../EventPlanLayer'
 import { crushWindow, nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { MapGrab, PrintPack } from '../PrintPack'
+import { isMapBuilding, withBuildings } from '../tileBuildings'
 import { whatsappUrl } from '../printText'
 import { clockAt } from '../scenario'
 import { useEventPlan } from '../useEventPlan'
@@ -14,19 +15,24 @@ import { CrowdMap } from './CrowdMap'
 import { PlaceMap } from './PlaceMap'
 import { answerMessage, expertWouldReplace, headline, isRough, NOTHING_FOUND, notCounted, onOpenGround, printNote, theirFigure } from './simple'
 
-/** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run. */
-export function Answer({ layout, scenario, example }: { layout: Layout; scenario: Scenario; example: boolean }) {
+/** Screen 4: is it safe, how many can it hold, what do I do. `layout` and `scenario` are frozen for the run.
+ * `buildings`: the map's buildings around a place of the person's own; null for the example, or if they did not load. */
+export function Answer({ layout, scenario, example, buildings }: { layout: Layout; scenario: Scenario; example: boolean; buildings: Vec2[][] | 'loading' | null }) {
   const sim = useSimulation()
   const [note, setNote] = useState('')
+  const waiting = buildings === 'loading'
+  // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
+  const walked = useMemo(() => (Array.isArray(buildings) ? withBuildings(layout, buildings) : layout), [layout, buildings])
+  const blocked = walked.elements.some(isMapBuilding)
   useEffect(() => {
-    void sim.run(layout, scenario)
-  }, [layout, scenario])
+    if (!waiting) void sim.run(walked, scenario)
+  }, [walked, scenario, waiting])
 
-  const result = sim.state.status === 'done' && sim.state.inputKey === inputKey(layout, scenario) ? sim.state.result : null
-  const event = useEventPlan(layout, scenario, result)
+  const result = !waiting && sim.state.status === 'done' && sim.state.inputKey === inputKey(walked, scenario) ? sim.state.result : null
+  const event = useEventPlan(walked, scenario, result)
   const plan = result ? event.plan : null
 
-  const skipped = notCounted(layout, scenario)
+  const skipped = notCounted(layout, scenario, blocked)
   const onPaper = printNote(skipped)
   // The printed plan carries the same warning (see simple.css); PrintPack itself is unchanged.
   useEffect(() => {
@@ -57,7 +63,7 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
 
   const rough = isRough(layout)
   const made = plan && result ? verdictCard(plan, scenario, nearestLabel(layout, result.metrics.peakDensityAt), event.checking) : null
-  const card = made && rough ? { ...made, limit: onOpenGround(made.limit) } : made
+  const card = made && rough ? { ...made, limit: onOpenGround(made.limit, blocked) } : made
   const head = plan ? headline(plan.verdict, rough) : ''
   const found = plan ? nextActions(plan, scenario) : []
   const actions = found.length ? found : [NOTHING_FOUND]
@@ -74,14 +80,14 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
         {sim.state.status === 'error' && (
           <>
             <p role="alert">The check did not finish: {sim.state.message}</p>
-            <button type="button" className="btn btn-main simple-big" onClick={() => void sim.run(layout, scenario)}>
+            <button type="button" className="btn btn-main simple-big" onClick={() => void sim.run(walked, scenario)}>
               Try again
             </button>
           </>
         )}
-        {(sim.state.status === 'running' || sim.state.status === 'idle') && (
+        {(waiting || sim.state.status === 'running' || sim.state.status === 'idle') && (
           <>
-            <p aria-live="polite">Walking your crowd through the place…</p>
+            <p aria-live="polite">{waiting ? 'Reading the buildings from the map…' : 'Walking your crowd through the place…'}</p>
             <span className="progress" role="progressbar" aria-label="Checking">
               <span className="progress-bar" style={{ width: `${Math.round((sim.state.status === 'running' ? sim.state.progress : 0) * 100)}%` }} />
             </span>
@@ -124,7 +130,7 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
             <DrawingWarnings layout={layout} />
 
             <h2>Where the crowd packs</h2>
-            <CrowdMap layout={layout} result={result} drawn={!example} />
+            <CrowdMap layout={walked} result={result} noBuildings={!example && buildings === null} />
 
             <h2>What to do</h2>
             <ol className="simple-actions">

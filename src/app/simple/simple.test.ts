@@ -125,3 +125,15 @@ describe('opening the Expert view', () => {
     expect(expertWouldReplace(other, drawn)).toBe(true)
   })
 })
+
+describe('with the map’s buildings in the run', () => {
+  const bare: Layout = { version: 1, name: 'x', origin: { lat: 0, lng: 0 }, walkArea: { min: { x: -150, y: -150 }, max: { x: 150, y: 150 } }, elements: [], roads: { nodes: [], segments: [] } }
+
+  it('no longer says the crowd walks over buildings', () => {
+    const [shapes] = notCounted(bare, simpleScenario(100, 1, '18:00'), true)
+    expect(shapes).toContain('Buildings from the map do block the crowd here')
+    expect(shapes).not.toContain('open ground')
+    expect(onOpenGround('About 500 people', true)).toBe('About 500 people, with no walls or gates counted')
+  })
+})
+

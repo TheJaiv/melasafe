@@ -5,7 +5,6 @@ import type { LatLng, Layout, Scenario, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
 import { PlaceSearch } from '../PlaceSearch'
-import { withBuildings } from '../tileBuildings'
 import { fetchTileMap, ROAD_RADIUS_M, withRoads } from '../tileRoads'
 import { Answer } from './Answer'
 import { PlaceMap } from './PlaceMap'
@@ -57,9 +56,9 @@ export default function SimpleFlow() {
   const [queue, setQueue] = useState('')
   const [startClock, setStartClock] = useState(DEFAULT_START)
   const [run, setRun] = useState<Run | null>(null)
-  // The map's buildings for the picked place (B30): they block walking in the check's run, as in the Expert view.
-  const [buildings, setBuildings] = useState<{ origin: LatLng; found: Vec2[][] } | null>(null)
   const [message, setMessage] = useState('')
+  /** The map's buildings around the drawing's origin (B30). `list` is null if the tiles would not load. */
+  const [map, setMap] = useState<{ origin: LatLng; list: Vec2[][] | null } | null>(null)
   const roads = useRef<AbortController | null>(null)
 
   // Each screen is a history entry, so the phone's back button goes to the last question, not off the site.
@@ -80,25 +79,29 @@ export default function SimpleFlow() {
     window.scrollTo({ top: 0 })
   }
 
-  /** Roads for the place, from the map's tiles, as App.tsx loads them. The check does not wait: everyone is on foot. */
+  /** Roads and buildings for the place, from the map's tiles, as App.tsx loads them. */
   function loadRoads(origin: LatLng) {
     roads.current?.abort()
     const ctrl = new AbortController()
     roads.current = ctrl
     const timer = setTimeout(() => ctrl.abort(), 20_000)
     fetchTileMap(origin, ROAD_RADIUS_M, ctrl.signal)
-      .then((m) => {
-        setLayout((l) => (l && l.origin.lat === origin.lat && l.origin.lng === origin.lng ? withRoads(l, m.roads) : l))
-        setBuildings({ origin, found: m.buildings })
+      .then(({ roads: r, buildings }) => {
+        if (roads.current !== ctrl) return
+        setMap({ origin, list: buildings })
+        setLayout((l) => (l && l.origin.lat === origin.lat && l.origin.lng === origin.lng ? withRoads(l, r) : l))
       })
-      .catch(() => {}) // no roads: the Expert view loads them again
+      .catch(() => {
+        if (roads.current === ctrl) setMap({ origin, list: null }) // the answer says the buildings are missing
+      })
       .finally(() => clearTimeout(timer))
   }
 
   function pick(place: { name: string; lat: number; lng: number }) {
     const next = placeAt(layout ?? NOWHERE, place)
     setLayout(next)
-    if (!layout || next.elements.length === 0) loadRoads(next.origin)
+    // A moved origin needs the map again even when the drawing is kept, or the check waits for buildings for ever.
+    if (!layout || next.elements.length === 0 || next.origin.lat !== layout.origin.lat || next.origin.lng !== layout.origin.lng) loadRoads(next.origin)
     go('go')
   }
 
@@ -135,11 +138,13 @@ export default function SimpleFlow() {
     if (count > MAX_PEOPLE) return setMessage(`This quick check goes up to ${MAX_PEOPLE.toLocaleString('en-IN')} people.`)
     const perMin = queue.trim() ? parseCount(queue) : null
     if (queue.trim() && !perMin) return setMessage('Type how many get in each minute as a whole number, or leave it empty.')
-    const own = withQueue(layout, perMin)
-    const b = buildings && buildings.origin.lat === layout.origin.lat && buildings.origin.lng === layout.origin.lng ? buildings.found : []
-    setRun({ layout: withBuildings(own, b), scenario: simpleScenario(count, hours, startClock), example: false })
+    setRun({ layout: withQueue(layout, perMin), scenario: simpleScenario(count, hours, startClock), example: false })
     go('answer')
   }
+
+  // The check waits for the buildings of the place it is about, so it never answers without them first.
+  const at = run?.layout.origin
+  const buildings = !run || run.example ? null : map && at && map.origin.lat === at.lat && map.origin.lng === at.lng ? map.list : 'loading'
 
   const ready = screen === 'place' || (screen === 'answer' ? !!run : !!layout)
   const shown: Screen = ready ? screen : 'place'
@@ -251,7 +256,7 @@ export default function SimpleFlow() {
         </form>
       )}
 
-      {shown === 'answer' && run && <Answer layout={run.layout} scenario={run.scenario} example={run.example} />}
+      {shown === 'answer' && run && <Answer layout={run.layout} scenario={run.scenario} example={run.example} buildings={buildings} />}
     </div>
   )
 }

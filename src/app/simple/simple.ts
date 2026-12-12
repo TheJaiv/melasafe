@@ -89,7 +89,8 @@ export function parseCount(text: string): number | null {
 }
 
 /** What this run knows nothing about, read from the drawing and the numbers, so it stays right for the example too. */
-export function notCounted(layout: Layout, scenario: Scenario): string[] {
+/** `blocked`: the map's buildings are in this run (B30), so it is no longer open ground. */
+export function notCounted(layout: Layout, scenario: Scenario, blocked = false): string[] {
   const has = (kind: ElementKind) => layout.elements.some((e) => e.kind === kind)
   const lines: string[] = []
   const shapes = [
@@ -100,7 +101,11 @@ export function notCounted(layout: Layout, scenario: Scenario): string[] {
   ]
   if (shapes.length) {
     const list = shapes.length === 1 ? shapes[0] : `${shapes.slice(0, -1).join(', ')} and ${shapes[shapes.length - 1]}`
-    const through = has('wall') ? '' : ' The crowd in this check walks over open ground, buildings included.'
+    const through = has('wall')
+      ? ''
+      : blocked
+        ? ' Buildings from the map do block the crowd here; ways through them that the map does not know are treated as solid.'
+        : ' The crowd in this check walks over open ground, buildings included.'
     lines.push(`${list.charAt(0).toUpperCase()}${list.slice(1)}: none are drawn.${through}`)
   }
   if (scenario.cars + scenario.twoWheelers === 0) lines.push('Cars, two-wheelers and parking: everyone is counted as on foot.')
@@ -119,8 +124,9 @@ export function headline(verdict: EventPlan['verdict'], rough: boolean): string 
   return rough ? 'No crush risk found in this rough check' : 'No crush risk found'
 }
 
-/** A limit worked out with nothing in the way says so beside the number. */
-export const onOpenGround = (limit: string | null) => (limit && limit !== 'checking' ? `${limit}, on open ground` : limit)
+/** A limit worked out from a rough drawing says so beside the number. */
+export const onOpenGround = (limit: string | null, blocked = false) =>
+  limit && limit !== 'checking' ? `${limit}, ${blocked ? 'with no walls or gates counted' : 'on open ground'}` : limit
 
 /** "What to do" when the plan has no action of its own. It is about this check, not advice about the event. */
 export const NOTHING_FOUND = 'Add the real walls, gates and any queue in Expert view, and check again before relying on this.'

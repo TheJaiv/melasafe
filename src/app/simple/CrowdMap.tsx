@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import type { Layout, SimResult, Vec2 } from '../../shared/types'
+import { isMapBuilding } from '../tileBuildings'
 import { CELL_M, crowdCells, focusBox, placeLabels, scaleBar, shade } from './crowd'
 
 /** A still picture of where the crowd packed, drawn like the back-test maps: nothing to open or play. */
-export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult; drawn: boolean }) {
-  // `drawn` (a place the person drew) no longer changes the caption: the map's buildings block walking in its run (B30).
+export function CrowdMap({ layout, result, noBuildings }: { layout: Layout; result: SimResult; noBuildings: boolean }) {
   const cells = useMemo(() => crowdCells(result.frames, layout.walkArea), [result, layout])
   const box = focusBox(layout, cells)
   const span = box.max.x - box.min.x
@@ -13,7 +13,7 @@ export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult
   const path = (points: Vec2[]) => points.map(at).join(' ')
   const longest = Math.max(0, ...cells.map((c) => c.danger))
   const bar = scaleBar(span)
-  const shown = layout.elements.filter((e) => !e.id.startsWith('mask-'))
+  const shown = layout.elements.filter((e) => !e.id.startsWith('mask-') || isMapBuilding(e))
   const size = 3.8 * u
   // The event spot's name first: it is the one that matters when two would collide.
   const names = placeLabels(
@@ -38,7 +38,7 @@ export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult
         </g>
         {shown.map((e) =>
           e.kind === 'stall' || e.kind === 'parking' ? (
-            <polygon key={e.id} points={path(e.points)} fill="#eeeee9" stroke="#c9c9c2" strokeWidth={0.4 * u} />
+            <polygon key={e.id} points={path(e.points)} fill={isMapBuilding(e) ? '#d6d6ce' : '#eeeee9'} stroke="#c9c9c2" strokeWidth={0.4 * u} />
           ) : e.kind === 'wall' || e.kind === 'barrier' ? (
             <polyline key={e.id} points={path(e.points)} fill="none" stroke="#8a8a82" strokeWidth={0.6 * u} />
           ) : null,
@@ -87,6 +87,8 @@ export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult
           </>
         )}
         <span className="crowd-key crowd-key-walked" /> Where people walked.
+        {shown.some(isMapBuilding) && <> Darker blocks are buildings from the map; people go round them.</>}
+        {noBuildings && <strong> The buildings could not be loaded, so the walk may cross them.</strong>}
       </figcaption>
     </figure>
   )
