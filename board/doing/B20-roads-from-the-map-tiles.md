@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: none
 - Files: src/app/tileRoads.ts (new), src/app/tileRoads.test.ts (new), src/app/MapView.tsx, src/app/PlaceSearch.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 08:10 IST
 
 ## Goal
 
