@@ -1,0 +1,19 @@
+/* Permission annexure (B22): A4 portrait, may run to several pages. Print only. */
+@page annexure { size: A4 portrait; margin: 14mm 14mm 12mm; }
+
+@media print {
+  .ax-page { page: annexure; font-size: 9.5pt; line-height: 1.3; }
+  .ax-page h1 { font-size: 16pt; }
+  .ax-intro { font-size: 8.5pt; margin-bottom: 3mm; }
+  .ax-section { margin: 0 0 3mm; }
+  .ax-section > h2 { font-size: 11pt; margin: 0 0 1mm; padding-bottom: 0.5mm; border-bottom: 0.5pt solid #000; break-after: avoid; }
+  .ax-item { margin: 0 0 1.5mm; break-inside: avoid; }
+  .ax-item h3 { font-size: 9.5pt; margin: 0 0 0.5mm; font-weight: 600; }
+  .ax-num { display: inline-block; min-width: 9mm; }
+  .print-root .ax-item ul { padding-left: 9mm; }
+  .ax-item li { margin-bottom: 0.4mm; }
+  .ax-fill { padding-left: 9mm; font-style: italic; }
+  .ax-blank { margin: 0 0 0 9mm; height: 8mm; border-bottom: 0.5pt solid #000; }
+  .ax-rest { font-size: 8pt; padding-left: 9mm; }
+  .ax-small { font-size: 8pt; }
+}

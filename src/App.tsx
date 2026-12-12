@@ -307,6 +307,8 @@ function Main() {
                     peakAt={base.metrics.peakDensityAt}
                     realMap={!planView}
                     safety={safety}
+                    metrics={base.metrics}
+                    language={language}
                     traffic={
                       SHOW_TRAFFIC && traffic.plan
                         ? {

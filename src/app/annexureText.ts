@@ -1,0 +1,282 @@
+// The permission annexure (B22): the plan under the headings of NDMA's sample outline for a crowd
+// management plan ("Managing Crowds at Events and Venues of Mass Gathering", Appendix 3.2, the
+// "Event application" list, sections 1 to 9). Pure, tested. Headings MelaSafe cannot fill print
+// empty with "To be filled by the organiser"; nothing is invented for them.
+import type { EventPlan, Language, Layout, Metrics, Scenario } from '../shared/types'
+import { arrivalWindowText, limitText } from './eventPlanView'
+import { assumptions, GATE_FLOW_PER_M_PER_MIN, SOURCES } from './numbersText'
+import { planLists } from './printText'
+import { clockAt } from './scenario'
+
+export interface AnnexureItem {
+  num: string
+  title: string
+  /** Filled lines; null prints "To be filled by the organiser". */
+  lines: string[] | null
+}
+
+export interface AnnexureSection {
+  num: string
+  title: string
+  items: AnnexureItem[]
+  /** The outline's other items under this heading, which MelaSafe leaves to the organiser. */
+  rest?: string
+}
+
+export interface AnnexureText {
+  title: string
+  intro: string
+  toFill: string
+  sections: AnnexureSection[]
+  assumptionsTitle: string
+  assumptions: string[]
+  footer: string
+}
+
+const n = (v: number) => Math.round(v).toLocaleString('en-IN')
+const length = (pts: { x: number; y: number }[]) =>
+  pts.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0)
+const round1 = (v: number) => Math.round(v * 10) / 10
+
+/** Fixed words, English and Hindi. Item titles follow NDMA's wording. */
+const WORDS = {
+  en: {
+    title: 'Crowd management annexure',
+    intro:
+      'For a permission application. Headings and their order follow NDMA, "Managing Crowds at Events and Venues of Mass Gathering", Appendix 3.2 (event application).',
+    toFill: 'To be filled by the organiser',
+    others: 'Other items under this heading',
+    assumptionsTitle: 'Assumptions and sources',
+    footer: 'Prepared with MelaSafe, a planning aid. Figures are estimates from a simulation.',
+    s: [
+      'Event / venue details',
+      'Site plan',
+      'Hazard and risk assessment',
+      'Safety and security plan',
+      'Preparedness and capacity building',
+      'Health, hygiene and medical services',
+      'Emergency response plan',
+      'Event / venue plan management: rehearsal, review and revision',
+      'Event approval',
+    ],
+    location: 'Event location',
+    duration: 'Duration of event (schedule and timing)',
+    expected: 'Expected number of people',
+    activities: 'Details of activities and how, when and where they take place',
+    entryExit: 'Entry and exit points at event venue',
+    holding: 'Holding area(s), queue complex(s), routes for movement',
+    parking: 'Parking lots',
+    hazardPoints: 'Hazard points',
+    emergencyExits: 'Emergency exits',
+    crowdRisk: 'Crowd crush risk, from the simulation',
+    otherHazards: 'Other hazards (fire, structures, electrical, weather)',
+    signage: 'Signage',
+    barricading: 'Critical control points: location, type and purpose of barricading',
+    crowdMgmt: 'Crowd management (number of volunteers, police and others, responsibilities, location)',
+    entryArr: 'Entry and exit arrangements',
+    holdingCap: 'Safe holding capacity calculation',
+    vehicles: 'Vehicular access and exit, car parking arrangements',
+    flow: 'Visitors flow management',
+    approvalLines: ['Approving officer (name, designation):', 'Date:', 'Decision and conditions:', 'Signature and seal:'],
+    rest2: '2.1 to 2.5 transport hubs, stay, kiosks, places of interest, meeting points; 2.8 to 2.12 watch towers, CCTV, police deployment and posts, lost and found; 2.14 to 2.16 health facilities, shops, food; 2.19 to 2.22 assembly points, first aid, fire and ambulance, emergency operations centre',
+    rest1: '1.2 history, 1.5 admission, 1.7 to 1.8 management structure and control room, 1.9 special arrangements, 1.10 temporary structures, 1.11 contact details',
+    rest4: '4.1 safety policy, 4.6 to 4.7 home guards, civil defence and security agencies, 4.9 fire precautions, 4.10 to 4.12 structures, electrical, environment, 4.14 medical cover, 4.15 to 4.19 site traffic, emergency power, fireworks, gas cylinders, fire drills, 4.20 to 4.21 communication plan and command chain, 4.22 to 4.24 security screening',
+    rest5: '5.1 to 5.5 control room, public information, awareness, utilities, first aid; 5.7 access for ambulances; 5.8 to 5.20 hazards, special needs, transport, lost and found, contractors, chain of command, incident reporting, training',
+    gate: (label: string, w: number, role: string) => `${label}: ${w} m wide${role}, about ${n(w * GATE_FLOW_PER_M_PER_MIN)} people a minute at the Green Guide rate`,
+    wayOut: ', way out only',
+    wayIn: ', way in only',
+    claimed: (people: number, window: string) => `Claimed: ${n(people)} people ${window}.`,
+    holds: (limit: string, same: string) => `This layout holds about ${limit} ${same}, with no spot at crush risk (MelaSafe, several runs).`,
+    holdsUnknown: 'Safe limit not worked out yet: run the check in MelaSafe before attaching this page.',
+    because: (b: string) => `What sets the limit: ${b}`,
+    duration2: (from: string, to: string, window: string) => `${from} to ${to}; people ${window}.`,
+    target: (label: string, perMin: number) => `${label}: people queue and are let in about ${n(perMin)} a minute (an assumption).`,
+    batch: (size: number, every: number) => `People are held and let in ${n(size)} at a time every ${n(every)} minutes.`,
+    noHolding: 'No holding area drawn.',
+    noExits: 'No exit-only gate drawn; all gates are used both ways.',
+    crush: (from: string, to: string, near: string) => `Crush risk (5 or more people per m²) near ${near}, ${from} to ${to}.`,
+    noCrush: 'No spot reached crush risk (5 people per m²) in the run.',
+    minutes: (min: number, max: number, runs: number) => `Minutes at crush risk across ${runs} runs: ${n(min)} to ${n(max)}.`,
+    peak: (v: string) => `Peak density: ${v} people per m².`,
+    sameTime: 'in the same time',
+    leaving: 'leaving together',
+  },
+  hi: {
+    title: 'भीड़ प्रबंधन संलग्नक',
+    intro:
+      'अनुमति आवेदन के लिए। शीर्षक और उनका क्रम NDMA, "Managing Crowds at Events and Venues of Mass Gathering", परिशिष्ट 3.2 (कार्यक्रम आवेदन) के अनुसार।',
+    toFill: 'आयोजक द्वारा भरा जाए',
+    others: 'इस शीर्षक के अन्य बिंदु',
+    assumptionsTitle: 'मान्यताएँ और स्रोत',
+    footer: 'MelaSafe की मदद से तैयार, एक योजना सहायक। आँकड़े सिमुलेशन से अनुमान हैं।',
+    s: [
+      'कार्यक्रम / स्थल का विवरण',
+      'स्थल योजना',
+      'खतरा और जोखिम आकलन',
+      'सुरक्षा योजना',
+      'तैयारी और क्षमता निर्माण',
+      'स्वास्थ्य, स्वच्छता और चिकित्सा सेवाएँ',
+      'आपातकालीन प्रतिक्रिया योजना',
+      'योजना प्रबंधन: अभ्यास, समीक्षा और संशोधन',
+      'कार्यक्रम की स्वीकृति',
+    ],
+    location: 'कार्यक्रम का स्थान',
+    duration: 'कार्यक्रम की अवधि (समय-सारणी)',
+    expected: 'अपेक्षित लोगों की संख्या',
+    activities: 'गतिविधियों का विवरण: कैसे, कब और कहाँ',
+    entryExit: 'स्थल पर प्रवेश और निकास द्वार',
+    holding: 'होल्डिंग क्षेत्र, कतार और आवाजाही के रास्ते',
+    parking: 'पार्किंग',
+    hazardPoints: 'खतरे वाले स्थान',
+    emergencyExits: 'आपातकालीन निकास',
+    crowdRisk: 'भीड़ में दबने का जोखिम, सिमुलेशन से',
+    otherHazards: 'अन्य खतरे (आग, ढाँचे, बिजली, मौसम)',
+    signage: 'संकेत बोर्ड',
+    barricading: 'महत्वपूर्ण नियंत्रण बिंदु: बैरिकेड का स्थान, प्रकार और उद्देश्य',
+    crowdMgmt: 'भीड़ प्रबंधन (स्वयंसेवक, पुलिस आदि की संख्या, ज़िम्मेदारी, स्थान)',
+    entryArr: 'प्रवेश और निकास की व्यवस्था',
+    holdingCap: 'सुरक्षित क्षमता की गणना',
+    vehicles: 'वाहनों का आना-जाना और पार्किंग व्यवस्था',
+    flow: 'आगंतुकों के प्रवाह का प्रबंधन',
+    approvalLines: ['स्वीकृति अधिकारी (नाम, पद):', 'दिनांक:', 'निर्णय और शर्तें:', 'हस्ताक्षर और मुहर:'],
+    rest2: '2.1 से 2.5 परिवहन, ठहरने की जगह, सूचना केंद्र, दर्शनीय स्थल, मिलन स्थल; 2.8 से 2.12 निगरानी टावर, CCTV, पुलिस तैनाती और चौकी, खोया-पाया; 2.14 से 2.16 स्वास्थ्य, दुकानें, भोजन; 2.19 से 2.22 एकत्र होने के स्थान, प्राथमिक चिकित्सा, अग्निशमन और एम्बुलेंस, आपात संचालन केंद्र',
+    rest1: '1.2 इतिहास, 1.5 प्रवेश व्यवस्था, 1.7 से 1.8 प्रबंधन ढाँचा और नियंत्रण कक्ष, 1.9 विशेष व्यवस्था, 1.10 अस्थायी ढाँचे, 1.11 संपर्क विवरण',
+    rest4: '4.1 सुरक्षा नीति, 4.6 से 4.7 होम गार्ड, नागरिक सुरक्षा और सुरक्षा एजेंसियाँ, 4.9 अग्नि सुरक्षा, 4.10 से 4.12 ढाँचे, बिजली, पर्यावरण, 4.14 चिकित्सा, 4.15 से 4.19 स्थल यातायात, आपात बिजली, आतिशबाज़ी, गैस सिलेंडर, अग्नि अभ्यास, 4.20 से 4.21 संचार योजना और कमान, 4.22 से 4.24 सुरक्षा जाँच',
+    rest5: '5.1 से 5.5 नियंत्रण कक्ष, जन सूचना, जागरूकता, सुविधाएँ, प्राथमिक चिकित्सा; 5.7 एम्बुलेंस का रास्ता; 5.8 से 5.20 खतरे, विशेष आवश्यकता, परिवहन, खोया-पाया, ठेकेदार, कमान, घटना रिपोर्टिंग, प्रशिक्षण',
+    gate: (label: string, w: number, role: string) => `${label}: ${w} मीटर चौड़ा${role}, Green Guide दर पर लगभग ${n(w * GATE_FLOW_PER_M_PER_MIN)} लोग प्रति मिनट`,
+    wayOut: ', केवल निकास',
+    wayIn: ', केवल प्रवेश',
+    claimed: (people: number, window: string) => `दावा: ${n(people)} लोग, ${window}।`,
+    holds: (limit: string, same: string) => `यह स्थल ${same} लगभग ${limit} लोगों को बिना दबाव के जोखिम के सँभालता है (MelaSafe, कई रन)।`,
+    holdsUnknown: 'सुरक्षित सीमा अभी नहीं निकाली गई: यह पृष्ठ लगाने से पहले MelaSafe में जाँच चलाएँ।',
+    because: (b: string) => `सीमा किससे तय होती है: ${b}`,
+    duration2: (from: string, to: string) => `${from} से ${to} तक।`,
+    target: (label: string, perMin: number) => `${label}: लोग कतार में, लगभग ${n(perMin)} प्रति मिनट अंदर (एक मान्यता)।`,
+    batch: (size: number, every: number) => `लोगों को रोककर हर ${n(every)} मिनट में ${n(size)} को अंदर जाने दिया जाता है।`,
+    noHolding: 'कोई होल्डिंग क्षेत्र नहीं बनाया गया।',
+    noExits: 'कोई केवल-निकास द्वार नहीं; सभी द्वार दोनों ओर।',
+    crush: (from: string, to: string, near: string) => `${near} के पास दबने का जोखिम (5 या अधिक लोग प्रति m²), ${from} से ${to}।`,
+    noCrush: 'रन में कोई स्थान दबने के जोखिम (5 लोग प्रति m²) तक नहीं पहुँचा।',
+    minutes: (min: number, max: number, runs: number) => `${runs} रन में जोखिम के मिनट: ${n(min)} से ${n(max)}।`,
+    peak: (v: string) => `सबसे अधिक घनत्व: ${v} लोग प्रति m²।`,
+    sameTime: 'उसी समय में',
+    leaving: 'एक साथ निकलते हुए',
+  },
+}
+
+/** Hindi for arrivalWindowText. */
+function hindiWindow(scenario: Scenario): string {
+  if (scenario.mode === 'exit-all') return 'एक साथ निकलते हुए'
+  const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
+  if (minutes <= 0) return 'एक साथ आते हुए'
+  if (minutes < 90) return `${Math.round(minutes)} मिनट में आते हुए`
+  return `${Math.round((minutes / 60) * 2) / 2} घंटे में आते हुए`
+}
+
+/** The annexure's text for one plan. `metrics` is the base run; `nearPeak` names the busiest spot. */
+export function annexureText(
+  plan: EventPlan,
+  layout: Layout,
+  scenario: Scenario,
+  metrics: Metrics,
+  nearPeak: string,
+  language: Language,
+  dateText = '',
+): AnnexureText {
+  const w = WORDS[language === 'hi' ? 'hi' : 'en']
+  const at = (min: number) => clockAt(scenario.startClock, min)
+  const lists = planLists(plan, layout, scenario)
+  const window = language === 'hi' ? hindiWindow(scenario) : arrivalWindowText(scenario)
+  const same = scenario.mode === 'exit-all' ? w.leaving : w.sameTime
+  const limit = limitText(plan)
+
+  const gates = layout.elements.filter((e) => e.kind === 'gate')
+  const gateLine = (g: (typeof gates)[number]) =>
+    w.gate(g.label || 'Gate', round1(g.width ?? length(g.points)), g.role === 'exit' ? w.wayOut : g.role === 'entry' ? w.wayIn : '')
+  const exits = gates.filter((g) => g.role === 'exit')
+  const holding = [
+    ...layout.elements.filter((e) => e.kind === 'target' && e.throughputPerMin).map((t) => w.target(t.label || 'Target', t.throughputPerMin!)),
+    ...(scenario.releaseBatch ? [w.batch(scenario.releaseBatch.size, scenario.releaseBatch.everyMin)] : []),
+  ]
+  const crush = plan.timeline.find((t) => t.untilMin !== undefined && /crush/i.test(t.text))
+  const crowdRisk = [
+    crush ? w.crush(at(crush.atMin), at(crush.untilMin!), nearPeak) : w.noCrush,
+    ...(plan.range ? [w.minutes(plan.range.minutesAboveDanger.min, plan.range.minutesAboveDanger.max, plan.range.runs)] : []),
+  ]
+  const capacity = [
+    w.claimed(plan.expectedPeople, window),
+    limit ? w.holds(limit, same) : w.holdsUnknown,
+    ...(plan.limitBecause ? [w.because(plan.limitBecause)] : []),
+  ]
+  const when = dateText ? `${dateText}, ` : ''
+
+  const sections: AnnexureSection[] = [
+    {
+      num: '1',
+      title: w.s[0],
+      items: [
+        { num: '1.1', title: w.location, lines: [`${layout.name} (${layout.origin.lat.toFixed(4)}, ${layout.origin.lng.toFixed(4)})`] },
+        { num: '1.3', title: w.duration, lines: [when + w.duration2(at(0), at(scenario.durationMin), window)] },
+        { num: '1.4', title: w.expected, lines: capacity },
+        { num: '1.6', title: w.activities, lines: [scenario.name] },
+      ],
+      rest: w.rest1,
+    },
+    {
+      num: '2',
+      title: w.s[1],
+      items: [
+        { num: '2.6', title: w.entryExit, lines: gates.length ? gates.map(gateLine) : null },
+        { num: '2.7', title: w.holding, lines: holding.length ? holding : [w.noHolding] },
+        { num: '2.13', title: w.parking, lines: lists.parking },
+        { num: '2.17', title: w.hazardPoints, lines: crowdRisk },
+        { num: '2.18', title: w.emergencyExits, lines: exits.length ? exits.map(gateLine) : [w.noExits] },
+      ],
+      rest: w.rest2,
+    },
+    {
+      num: '3',
+      title: w.s[2],
+      items: [
+        { num: '', title: w.crowdRisk, lines: [...crowdRisk, w.peak(metrics.peakDensity >= 8 ? (language === 'hi' ? '8 या अधिक (मॉडल की सीमा)' : '8 or more (model limit)') : String(round1(metrics.peakDensity)))] },
+        { num: '', title: w.otherHazards, lines: null },
+      ],
+    },
+    {
+      num: '4',
+      title: w.s[3],
+      items: [
+        { num: '4.3', title: w.signage, lines: lists.banners },
+        { num: '4.4', title: w.barricading, lines: lists.barricades },
+        { num: '4.5', title: w.crowdMgmt, lines: lists.volunteers },
+        { num: '4.8', title: w.entryArr, lines: gates.length ? gates.map(gateLine) : null },
+        { num: '4.9', title: w.holdingCap, lines: capacity },
+        { num: '4.13', title: w.vehicles, lines: lists.parking },
+      ],
+      rest: w.rest4,
+    },
+    {
+      num: '5',
+      title: w.s[4],
+      items: [{ num: '5.6', title: w.flow, lines: lists.timeline }],
+      rest: w.rest5,
+    },
+    { num: '6', title: w.s[5], items: [] },
+    { num: '7', title: w.s[6], items: [] },
+    { num: '8', title: w.s[7], items: [] },
+    { num: '9', title: w.s[8], items: w.approvalLines.map((t) => ({ num: '', title: t, lines: [] })) },
+  ]
+
+  return {
+    title: w.title,
+    intro: w.intro,
+    toFill: w.toFill,
+    sections,
+    assumptionsTitle: w.assumptionsTitle,
+    assumptions: [...assumptions(layout, scenario).map((a) => `${a.label}: ${a.value}`), ...SOURCES],
+    footer: w.footer,
+  }
+}
+
+/** The label for a section's "other items" line. */
+export const othersLabel = (language: Language) => WORDS[language === 'hi' ? 'hi' : 'en'].others

@@ -1,7 +1,9 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import type { EventPlan, Layout, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
+import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
+import { AnnexurePage } from './Annexure'
+import { annexureText } from './annexureText'
 import { nearestLabel, verdictLine } from './eventPlanView'
 import { useMap } from './MapView'
 import { captureMapImage } from './printMap'
@@ -20,7 +22,7 @@ import {
 import './printPack.css'
 import { TrafficAdvisoryPage } from './TrafficPanel'
 
-type View = 'plan' | 'banners' | 'cards' | 'traffic'
+type View = 'plan' | 'banners' | 'cards' | 'traffic' | 'annexure'
 
 // The main map, for the picture on the printed plan. MapGrab sits inside <MapView> and registers it.
 let mainMap: MapLibreMap | null = null
@@ -65,6 +67,8 @@ export function PrintPack({
   safety,
   realMap,
   traffic,
+  metrics,
+  language = 'en',
 }: {
   plan: EventPlan
   mock: boolean
@@ -79,6 +83,10 @@ export function PrintPack({
   realMap: boolean
   /** The traffic plan for this run and its advisory text (B21), for the "Traffic advisory" page. */
   traffic?: { plan: TrafficPlan; mock: boolean; text: string }
+  /** The base run's numbers, for the permission annexure (B22). */
+  metrics?: Metrics
+  /** Language of the annexure: the one picked for the safety plan. */
+  language?: Language
 }) {
   const [date, setDate] = useState('')
   const [view, setView] = useState<View | null>(null)
@@ -161,6 +169,9 @@ export function PrintPack({
         <button type="button" className="btn" disabled={plan.posts.length === 0} onClick={() => print('cards')}>
           Volunteer cards
         </button>
+        <button type="button" className="btn" disabled={!metrics || checking} onClick={() => print('annexure')}>
+          Permission annexure
+        </button>
         {traffic && (
           <button type="button" className="btn" onClick={() => print('traffic')}>
             Traffic advisory
@@ -199,6 +210,15 @@ export function PrintPack({
                 mapImage={mapImage}
                 realMap={realMap}
                 mockLine={mock ? mockLine : ''}
+              />
+            )}
+            {view === 'annexure' && metrics && (
+              <AnnexurePage
+                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText)}
+                venue={venue}
+                when={whenText}
+                mockLine={mock ? mockLine : ''}
+                language={language}
               />
             )}
             {view === 'traffic' && traffic && (
