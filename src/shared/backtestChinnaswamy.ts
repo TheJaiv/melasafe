@@ -5,6 +5,24 @@
 // minute each with 40,000 people, so they are not part of `npm run check`.
 
 /** Gates where the model had someone at 5 people/m^2 or more, within 25 m, for at least a minute (others had none). */
+import type { Scenario } from './types'
+
+/** The demo's day (the "ticket checks" setup): 40,000 people from 14:00 to 17:00, most between about 15:12 and 15:48. Every value is
+ * an ASSUMPTION from the brief, not a count. The gates in src/demos/chinnaswamy.layout.json let 30 people a minute through each. */
+export const chinnaswamyDay: Scenario = {
+  name: 'RCB victory event, 4 June 2025 (reconstruction)',
+  mode: 'rush',
+  walkers: 40000,
+  cars: 0,
+  twoWheelers: 0,
+  peoplePerCar: 1,
+  arrivalStartMin: 0,
+  arrivalEndMin: 180,
+  durationMin: 210,
+  seed: 2025,
+  startClock: '14:00',
+}
+
 export interface ChinnaswamyGateRow {
   gate: string
   crushRuns: number

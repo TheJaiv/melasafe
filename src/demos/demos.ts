@@ -1,4 +1,5 @@
 import { exampleWithRoads, fetchExampleRoads } from '../app/exampleVenue'
+import { chinnaswamyBacktest, chinnaswamyDay } from '../shared/backtestChinnaswamy'
 import { elphinstoneBridge, elphinstoneHeldWider, elphinstoneMorning, elphinstoneResults, elphinstoneWiderStairs } from '../shared/backtest'
 import { exampleEveningRush, exampleTemple, kartikPurnimaMorning } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
@@ -83,6 +84,18 @@ export const DEMOS: Demo[] = [
     planNote: BACKTEST_NOTE,
     scenario: elphinstoneHeldWider,
     load: async () => elphinstoneWiderStairs,
+  },
+  {
+    id: 'backtest-chinnaswamy',
+    title: 'Back-test: Chinnaswamy Stadium, Bengaluru, 4 June 2025',
+    source:
+      'Approximate reconstruction on the OpenStreetMap streets of 1 June 2025: 14 gates placed from a gate map (3 m wide), ticket checks letting 30 people a minute ' +
+      `through each, and ${chinnaswamyBacktest.crowd.toLocaleString('en-IN')} people arriving from 14:00 to 17:00 (all assumptions). Over 3 runs the model puts the crush on Queen's Road, ` +
+      'where 7 of the 11 deaths were, and at Gates 1, 2, 7, 17 and 21; it misses Gate 6. A big run: it takes a minute or two on your device, and the plan ' +
+      "screen's extra checks are skipped at this size. Results and limits on /validation.",
+    kind: 'real',
+    scenario: chinnaswamyDay,
+    load: async () => (await import('./chinnaswamy.layout.json')).default as unknown as Layout,
   },
   {
     id: 'society',

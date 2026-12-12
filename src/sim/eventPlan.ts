@@ -83,13 +83,21 @@ function limitBecause(layout: Layout, scenario: Scenario, result: SimResult): { 
   const gates = crowdGates(layout, scenario)
   const width = gates.reduce((sum, g) => sum + gateWidth(g), 0)
   if (width > 0) {
-    const capacity = width * GATE_PEOPLE_PER_MIN_PER_M
+    // A gate with `throughputPerMin` (checks or volunteers metering it, A23) lets in no more than that, however wide it is.
+    const full = (g: (typeof gates)[number]) => gateWidth(g) * GATE_PEOPLE_PER_MIN_PER_M
+    const metered = (g: (typeof gates)[number]) => g.throughputPerMin !== undefined && g.throughputPerMin > 0 && g.throughputPerMin < full(g)
+    const capacity = gates.reduce((sum, g) => sum + (metered(g) ? g.throughputPerMin! : full(g)), 0)
     const widest = gates.length === 1 ? gates[0] : undefined
+    const anyMetered = gates.some(metered)
     options.push({
       ratio: demand / capacity,
-      text: widest
-        ? `${widest.label ?? 'The gate'} is ${round1(width)} m wide: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`
-        : `The ${gates.length} gates are ${round1(width)} m wide in all: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`,
+      text: anyMetered
+        ? widest
+          ? `${widest.label ?? 'The gate'} lets in about ${perMin(capacity)} people a minute (checked or metered, our assumption), against ${perMin(demand)} arriving at the peak`
+          : `The ${gates.length} gates let in about ${perMin(capacity)} people a minute in all (checked or metered, our assumption), against ${perMin(demand)} arriving at the peak`
+        : widest
+          ? `${widest.label ?? 'The gate'} is ${round1(width)} m wide: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`
+          : `The ${gates.length} gates are ${round1(width)} m wide in all: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} arriving at the peak`,
     })
   }
 

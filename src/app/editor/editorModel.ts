@@ -116,6 +116,7 @@ function distanceTo(p: Vec2, el: LayoutElement): number {
 export function hitTest(p: Vec2, elements: LayoutElement[], toleranceM: number): string | null {
   let best: { id: string; d: number; rank: number } | null = null
   for (const el of elements) {
+    if (el.id.startsWith(MASK_PREFIX)) continue // not drawn, so not picked
     const d = distanceTo(p, el)
     if (d > toleranceM) continue
     const rank = KIND_INFO[el.kind].shape === 'polygon' && d === 0 ? 1 : 0
@@ -201,6 +202,10 @@ export type ElementFeature = {
   geometry: Geometry
 }
 
+/** Elements whose id starts with this are only there for the simulator: a reconstruction from a street map (the Chinnaswamy back-test)
+ * blocks everything that is not street with thousands of small shapes. Drawn, they would hide the map, so they are not drawn or picked. */
+export const MASK_PREFIX = 'mask-'
+
 export function layoutToFeatures(layout: Layout, selectedId: string | null) {
   const ll = (v: Vec2): [number, number] => {
     const p = toLatLng(v, layout.origin)
@@ -208,7 +213,7 @@ export function layoutToFeatures(layout: Layout, selectedId: string | null) {
   }
   const features: ElementFeature[] = []
   for (const el of layout.elements) {
-    if (!el.points.length) continue
+    if (!el.points.length || el.id.startsWith(MASK_PREFIX)) continue
     const shape = KIND_INFO[el.kind].shape
     const coords = el.points.map(ll)
     const geometry: Geometry =

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { EventPlan, Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
 import * as sim from '../sim'
-import { planPosts, startLadder } from '../sim'
+import { expectedPeople, planPosts, startLadder } from '../sim'
 import { checkBarricadesInWorker } from './barricadeCheck'
 import { mockEventPlan } from './eventPlanFixture'
 import { forExitRun, isExitRun } from './firstScreens'
@@ -20,7 +20,13 @@ const exported = sim as unknown as Record<string, unknown>
 const build = exported['buildEventPlan'] as Build | undefined
 const safeLimitInWorker = exported['safeLimitInWorker'] as SafeLimit | undefined
 
+/** Above this many people the follow-up checks (the safe limit, "If more come" and the barricade check) are each 7 to 16 more full
+ * runs, many minutes of work in the browser, so they are skipped. The Chinnaswamy back-test (40,000 people) is the case;
+ * its own ranges are on /validation. */
+export const BROWSER_CHECKS_MAX_PEOPLE = 20000
+
 export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResult | null, fix?: Fix) {
+  const tooBig = expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE
   const [limit, setLimit] = useState<{ result: SimResult; people: number; range?: { low: number; high: number } } | null>(null)
 
   // The run whose safe-limit check is over, either way: "If more come" waits for it, so the verdict is not slowed.
@@ -29,6 +35,10 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
 
   useEffect(() => {
     if (!result || !safeLimitInWorker) return
+    if (tooBig) {
+      setChecked(result)
+      return
+    }
     let live = true
     safeLimitInWorker(layout, scenario)
       .then((r) => live && setLimit({ result, people: r.people, range: r.range }))
@@ -43,6 +53,10 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
   const ready = !!result && checked === result
   useEffect(() => {
     if (!result || !ready || !build) return
+    if (tooBig) {
+      setLadderFor({ result, steps: [] })
+      return
+    }
     let live = true
     const run = startLadder(layout, scenario)
     run.done.then(
@@ -60,7 +74,7 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
   const [barricadesFor, setBarricadesFor] = useState<{ result: SimResult; fix?: Fix; barricades: PlanBarricade[] } | null>(null)
   const ladderDone = !!ladderFor && ladderFor.result === result
   useEffect(() => {
-    if (!result || !ladderDone || !build) return
+    if (!result || !ladderDone || !build || tooBig) return
     const planned = build(layout, scenario, result, { fix }).barricades
     if (!planned.some((b) => b.kind !== 'block')) return
     let live = true
@@ -89,5 +103,5 @@ export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResu
     return isExitRun(scenario) ? forExitRun(made) : made
   }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix, barricadesFor])
 
-  return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null }
+  return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null && !tooBig }
 }

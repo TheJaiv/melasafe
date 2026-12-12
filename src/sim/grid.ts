@@ -78,7 +78,8 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
   grid.targetRates = []
   for (const e of ofKind('target')) {
     const cells = polygonCells(grid, e.points).filter((c) => !grid.blocked[c])
-    grid.targetCells.push(...cells)
+    // A loop, not push(...cells): a big target (the Chinnaswamy grounds, 64,000 cells) overflows a browser worker's stack as spread arguments.
+    for (const c of cells) grid.targetCells.push(c)
     if (e.throughputPerMin !== undefined && e.throughputPerMin > 0) {
       // A darshan line or ticket check: only so many get in each minute, the rest queue outside.
       const inside = new Set(cells)
