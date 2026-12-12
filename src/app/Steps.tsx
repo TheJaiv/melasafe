@@ -1,12 +1,9 @@
 import { Icon } from './icons'
 
 export const STEPS = [
-  { id: 'place', label: 'Place', hint: 'Find the venue on the map.' },
-  { id: 'draw', label: 'Draw', hint: 'Draw gates, walls, stalls, parking and where people go.' },
-  { id: 'scenario', label: 'Scenario', hint: 'How many people and cars, and when they arrive.' },
-  { id: 'run', label: 'Run', hint: 'Simulate the crowd and the traffic.' },
-  { id: 'fix', label: 'Fix it', hint: 'Try safer layouts and compare.' },
-  { id: 'plan', label: 'Plan', hint: 'What to do on the day: parking, banners, barricades, volunteers and times.' },
+  { id: 'place', label: 'Your place', icon: 'place', hint: 'Find the place, line up your plan image, and draw gates, parking and roads.' },
+  { id: 'event', label: 'Your event', icon: 'scenario', hint: 'How many people and cars come, when they arrive, and what we assume.' },
+  { id: 'plan', label: 'Your plan', icon: 'plan', hint: 'Where cars park, where banners, barricades and volunteers go, and when.' },
 ] as const
 
 export type StepId = (typeof STEPS)[number]['id']
@@ -23,7 +20,7 @@ export function Steps({ current, onChange }: { current: StepId; onChange: (id: S
             onClick={() => onChange(s.id)}
           >
             <span className="step-num">{i + 1}</span>
-            <Icon name={s.id} /> {s.label}
+            <Icon name={s.icon} /> {s.label}
           </button>
         </li>
       ))}

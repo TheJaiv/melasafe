@@ -4,7 +4,7 @@ import { newYearEvening, shantiVihar } from '../shared/society'
 import type { Layout, Scenario } from '../shared/types'
 import { generateVenue, type VenueParams } from '../sim/generate'
 
-// Ready-made demos for /demos (task B13). Each opens in the main app at /?demo=<id>.
+// Ready-made demos for /demos (task B13). Each opens in the main app at /plan?demo=<id>.
 
 export interface Demo {
   id: string

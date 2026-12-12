@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
@@ -8,11 +8,14 @@ import { Playback } from './app/PlaybackLayer'
 import { PlanOverlayLayer, PlanOverlayPanel, usePlanOverlay } from './app/PlanOverlay'
 import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
+import { Assumptions } from './app/Assumptions'
 import { Compare } from './app/Compare'
 import { EventPlanLayer, MapFocus } from './app/EventPlanLayer'
 import { EventPlanPanel } from './app/EventPlanPanel'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
+import { route } from './app/flow'
+import { Home } from './app/Home'
 import { MapLegend, SpawnTags } from './app/MapLegend'
 import { adviseRequest } from './app/plan'
 import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
@@ -29,6 +32,13 @@ import { kartikPurnimaMorning } from './shared/examples'
 import type { Language, Layout, Scenario, Vec2 } from './shared/types'
 import { StatusPage } from './status/StatusPage'
 
+type PlanView = 'plan' | 'crowd' | 'safer'
+const PLAN_VIEWS: { id: PlanView; label: string }[] = [
+  { id: 'plan', label: 'Plan' },
+  { id: 'crowd', label: 'See the crowd' },
+  { id: 'safer', label: 'Make it safer' },
+]
+
 const SCENARIO_KEY = 'melasafe.scenario.v1'
 const PLAN_VIEW_KEY = 'melasafe.planView.v1'
 
@@ -43,9 +53,10 @@ function loadScenario(): Scenario {
 }
 
 export default function App() {
-  const path = location.pathname.replace(/\/+$/, '')
-  if (path === '/status') return <StatusPage />
-  if (path === '/demos') return <DemosPage />
+  const page = route(location.pathname, location.search)
+  if (page === 'status') return <StatusPage />
+  if (page === 'demos') return <DemosPage />
+  if (page === 'home') return <Home />
   return <Main />
 }
 
@@ -59,6 +70,8 @@ function Main() {
   const plan = usePlan()
   const [language, setLanguage] = useState<Language>('en')
   const [step, setStep] = useState<StepId>('place')
+  // Inside "Your plan": the plan itself, the crowd animation, or Make it safer (Fix it and compare).
+  const [view, setView] = useState<PlanView>('plan')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
   const [planView, setPlanView] = useState(() => {
     try {
@@ -79,28 +92,22 @@ function Main() {
   const event = useEventPlan(layout, scenario, base, tested?.fix)
   const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
 
-  // A run that finishes while on the Run step lands on the plan: the answer first, the animation on request.
-  const lastStatus = useRef(sim.state.status)
-  useEffect(() => {
-    if (lastStatus.current === 'running' && sim.state.status === 'done') setStep((s) => (s === 'run' ? 'plan' : s))
-    lastStatus.current = sim.state.status
-  }, [sim.state.status])
-
   function openDemo(demo: Layout, demoScenario: Scenario = kartikPurnimaMorning, madeUp = false) {
     fixit.reset()
     editor.replaceLayout(demo)
     setPlanView(madeUp)
     setScenario(demoScenario)
-    setStep('run')
+    setStep('plan')
+    setView('plan')
     sim.run(demo, demoScenario)
   }
 
-  // /?demo=<id> from the /demos page (B13): open that demo and run it. The URL is cleared first,
+  // /plan?demo=<id> from the /demos page (B13) and the front page (B18): open that demo and run it. The URL is cleared first,
   // so a reload (or StrictMode's second effect run) does not open it twice.
   useEffect(() => {
     const demo = findDemo(new URLSearchParams(location.search).get('demo'))
     if (!demo) return
-    history.replaceState(null, '', '/')
+    history.replaceState(null, '', '/plan')
     void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real'))
   }, [])
 
@@ -127,7 +134,8 @@ function Main() {
       map={(step) => {
         // Fix it with a checked fix open: before and after side by side.
         const { search, check } = fixit
-        if (step === 'fix' && base && search.status === 'done' && check?.status === 'done') {
+        const onPlan = step === 'plan'
+        if (step === 'plan' && view === 'safer' && base && search.status === 'done' && check?.status === 'done') {
           const chosen = search.fixes[check.index]
           return (
             <Compare
@@ -144,19 +152,19 @@ function Main() {
         }
         return (
           <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} onShowRealMap={() => setPlanView(false)}>
-            <PlanOverlayLayer overlay={planImage} visible={step === 'draw'} />
-            <EditorLayer editor={editor} active={step === 'draw'} />
+            <PlanOverlayLayer overlay={planImage} visible={step === 'place'} />
+            <EditorLayer editor={editor} active={step === 'place'} />
             <MapGrab />
             <SpawnTags layout={layout} />
             <MapLegend
               layout={layout}
-              running={sim.state.status === 'done' && (step === 'run' || step === 'fix')}
-              plan={step === 'plan' && !!event.plan}
+              running={sim.state.status === 'done' && onPlan && view !== 'plan'}
+              plan={onPlan && view === 'plan' && !!event.plan}
             />
-            {sim.state.status === 'done' && (step === 'run' || step === 'fix') && <Playback result={sim.state.result} layout={layout} />}
-            {step === 'plan' && event.plan && <EventPlanLayer plan={event.plan} layout={layout} />}
-            {step === 'plan' && <MapFocus to={focus} layout={layout} />}
-            {step === 'plan' && !event.plan && plan.state.status === 'done' && (
+            {sim.state.status === 'done' && onPlan && view !== 'plan' && <Playback result={sim.state.result} layout={layout} />}
+            {onPlan && view === 'plan' && event.plan && <EventPlanLayer plan={event.plan} layout={layout} />}
+            {onPlan && view === 'plan' && <MapFocus to={focus} layout={layout} />}
+            {onPlan && view === 'plan' && !event.plan && plan.state.status === 'done' && (
               <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />
             )}
           </MapView>
@@ -173,93 +181,110 @@ function Main() {
                   editor.setOrigin({ lat: p.lat, lng: p.lng })
                 }}
               />
-            </>
-          )
-        if (step === 'draw')
-          return (
-            <>
+              <h3 className="plan-section">Draw the place</h3>
               <EditorPanel editor={editor} />
               <PlanOverlayPanel overlay={planImage} editor={editor} />
               <SketchUpload shapeCount={layout.elements.length} onLoad={(elements) => editor.replaceLayout({ ...layout, elements })} />
             </>
           )
-        if (step === 'scenario') return <ScenarioPanel scenario={scenario} onChange={setScenario} />
-        if (step === 'run')
-          return (
-            <RunPanel
-              layout={layout}
-              scenario={scenario}
-              sim={sim.state}
-              onRun={() => sim.run(layout, normalizeScenario(scenario))}
-              onCancel={sim.cancel}
-            />
-          )
-        if (step === 'fix')
-          return (
-            <FixPanel
-              layout={layout}
-              scenario={scenario}
-              sim={sim.state}
-              fixit={fixit}
-              onRunBaseline={() => sim.run(layout, normalizeScenario(scenario))}
-              onUse={(fixed) => {
-                fixit.reset()
-                editor.replaceLayout(fixed)
-                setStep('run')
-                sim.run(fixed, normalizeScenario(scenario))
-              }}
-            />
-          )
-        if (step === 'plan')
+        if (step === 'event')
           return (
             <>
-              {event.plan && base && (
-                <EventPlanPanel
-                  plan={event.plan}
-                  mock={event.mock}
-                  checking={event.checking}
-                  layout={layout}
-                  scenario={scenario}
-                  peakAt={base.metrics.peakDensityAt}
-                  onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
-                  onSeeCrowd={() => setStep('run')}
-                />
-              )}
-              {event.plan && base && (
-                <PrintPack
-                  plan={event.plan}
-                  mock={event.mock}
-                  checking={event.checking}
-                  layout={layout}
-                  scenario={scenario}
-                  peakAt={base.metrics.peakDensityAt}
-                  realMap={!planView}
-                  safety={plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null}
-                />
-              )}
-              {event.plan && <h3 className="plan-section">Safety plan text</h3>}
-              <PlanPanel
-                ready={!!base}
-                running={sim.state.status === 'running'}
-                state={plan.state}
-                stale={plan.state.status === 'done' && plan.state.key !== planKey}
-                language={language}
-                onLanguage={setLanguage}
-                onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
-                onAsk={() =>
-                  base &&
-                  plan.ask(
-                    {
-                      ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
-                      ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
-                    },
-                    planKey,
-                  )
-                }
-              />
+              <ScenarioPanel scenario={scenario} onChange={setScenario} />
+              <Assumptions layout={layout} scenario={scenario} onScenario={setScenario} onElement={editor.update} />
             </>
           )
-        return null
+        const runPanel = (
+          <RunPanel
+            layout={layout}
+            scenario={scenario}
+            sim={sim.state}
+            onRun={() => sim.run(layout, normalizeScenario(scenario))}
+            onCancel={sim.cancel}
+          />
+        )
+        return (
+          <>
+            <div className="row" role="group" aria-label="Your plan">
+              {PLAN_VIEWS.map((v) => (
+                <button
+                  type="button"
+                  key={v.id}
+                  className={view === v.id ? 'tool tool-on' : 'tool'}
+                  aria-pressed={view === v.id}
+                  onClick={() => setView(v.id)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            {view === 'crowd' && runPanel}
+            {view === 'safer' && (
+              <FixPanel
+                layout={layout}
+                scenario={scenario}
+                sim={sim.state}
+                fixit={fixit}
+                onRunBaseline={() => sim.run(layout, normalizeScenario(scenario))}
+                onUse={(fixed) => {
+                  fixit.reset()
+                  editor.replaceLayout(fixed)
+                  setView('plan')
+                  sim.run(fixed, normalizeScenario(scenario))
+                }}
+              />
+            )}
+            {view === 'plan' && !base && runPanel}
+            {view === 'plan' && base && (
+              <>
+                {event.plan && base && (
+                  <EventPlanPanel
+                    plan={event.plan}
+                    mock={event.mock}
+                    checking={event.checking}
+                    layout={layout}
+                    scenario={scenario}
+                    peakAt={base.metrics.peakDensityAt}
+                    onFocus={(p) => setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))}
+                    onSeeCrowd={() => setView('crowd')}
+                  />
+                )}
+                {event.plan && base && (
+                  <PrintPack
+                    plan={event.plan}
+                    mock={event.mock}
+                    checking={event.checking}
+                    layout={layout}
+                    scenario={scenario}
+                    peakAt={base.metrics.peakDensityAt}
+                    realMap={!planView}
+                    safety={plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null}
+                  />
+                )}
+                {event.plan && <h3 className="plan-section">Safety plan text</h3>}
+                <PlanPanel
+                  ready={!!base}
+                  running={sim.state.status === 'running'}
+                  state={plan.state}
+                  stale={plan.state.status === 'done' && plan.state.key !== planKey}
+                  language={language}
+                  onLanguage={setLanguage}
+                  onRunFirst={() => sim.run(layout, normalizeScenario(scenario))}
+                  onAsk={() =>
+                    base &&
+                    plan.ask(
+                      {
+                        ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
+                        ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
+                      },
+                      planKey,
+                    )
+                  }
+                />
+              </>
+            )}
+          </>
+        )
       }}
     />
   )

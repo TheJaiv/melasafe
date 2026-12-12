@@ -29,18 +29,18 @@ describe('first-run hints', () => {
 
   it('remembers a dismissed step under one key, and keeps the others', () => {
     const s = fakeStorage()
-    expect(dismissHint(s, 'draw')).toEqual(['draw'])
-    expect(dismissHint(s, 'run')).toEqual(['draw', 'run'])
-    expect(dismissHint(s, 'draw')).toEqual(['draw', 'run'])
-    expect(JSON.parse(s.value!)).toEqual(['draw', 'run'])
-    expect(readDismissed(s)).toEqual(['draw', 'run'])
+    expect(dismissHint(s, 'place')).toEqual(['place'])
+    expect(dismissHint(s, 'event')).toEqual(['place', 'event'])
+    expect(dismissHint(s, 'place')).toEqual(['place', 'event'])
+    expect(JSON.parse(s.value!)).toEqual(['place', 'event'])
+    expect(readDismissed(s)).toEqual(['place', 'event'])
     expect(HINTS_KEY).toBe('melasafe.hints.v1')
   })
 
   it('ignores broken or wrong storage contents', () => {
     expect(readDismissed(fakeStorage('not json'))).toEqual([])
     expect(readDismissed(fakeStorage('{"a":1}'))).toEqual([])
-    expect(readDismissed(fakeStorage('["draw", 4, "nope"]'))).toEqual(['draw'])
+    expect(readDismissed(fakeStorage('["event", 4, "draw"]'))).toEqual(['event'])
   })
 
   it('still works when storage throws (blocked)', () => {

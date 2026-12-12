@@ -36,7 +36,7 @@ export function DemosPage() {
             <h2>{d.title}</h2>
             <p>{scenarioLine(d.scenario)}</p>
             <p className="muted small">{d.source}</p>
-            <a className="btn btn-main" href={`/?demo=${d.id}`}>
+            <a className="btn btn-main" href={`/plan?demo=${d.id}`}>
               Open and run
             </a>
           </li>

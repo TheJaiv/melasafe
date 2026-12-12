@@ -19,8 +19,12 @@ export function Shell({
     <div className="app">
       <aside className="side">
         <header className="side-head">
-          <h1>MelaSafe</h1>
-          <p className="muted">Test a mela or temple event on a map before it happens.</p>
+          <h1>
+            <a href="/" className="home-link">
+              MelaSafe
+            </a>
+          </h1>
+          <p className="muted">Plan where your crowd parks, walks and queues, before the day.</p>
         </header>
         <Steps current={step} onChange={onStep} />
         <section className="panel">
