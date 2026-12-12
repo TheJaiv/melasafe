@@ -29,6 +29,8 @@ export interface VerdictCard {
   limit: string | null
   risk: { label: string; text: string } | null
   cause: string | null
+  /** The crowd's own line when the parking is the main cause (A33). */
+  crowdLine?: string | null
   parking: string | null
 }
 
@@ -43,7 +45,9 @@ export function verdictCard(plan: EventPlan, scenario: Scenario, nearLabel: stri
     limit: limit ? `About ${limit} people ${same}` : checking ? 'checking' : null,
     risk: w ? { label: w.crush ? 'Crush risk' : 'Crowded', text: `Near ${nearLabel}, ${timeRange(scenario, w.atMin, w.untilMin)}` } : null,
     cause: plan.limitBecause ?? null,
-    parking: plan.overflowCars > 0 ? (plan.overflowCars === 1 ? '1 car finds no parking.' : `${n(plan.overflowCars)} cars find no parking.`) : null,
+    crowdLine: plan.crowdNote ?? null,
+    // When the parking is the main cause, the cause row already says how many cars find no space.
+    parking: plan.overflowCars > 0 && !plan.crowdNote ? (plan.overflowCars === 1 ? '1 car finds no parking.' : `${n(plan.overflowCars)} cars find no parking.`) : null,
   }
 }
 

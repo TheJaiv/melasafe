@@ -376,6 +376,8 @@ export interface EventPlan {
   /** One plain line on what sets the limit, with its two numbers (task A28), e.g.
    * "At the peak 43 people a minute reach the sanctum, which lets in 40 a minute (our assumption)". */
   limitBecause?: string
+  /** When the crowd is fine but cars overflow, `limitBecause` is the parking and the crowd's own line moves here (task A33). */
+  crowdNote?: string
 }
 
 /** One rung of "If more come" (task A29). */

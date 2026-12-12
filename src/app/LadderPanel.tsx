@@ -4,7 +4,16 @@ import { factorText, ladderSummary, minutesText } from './ladderText'
 import { clockAt } from './scenario'
 
 /** "If more come" (A29): the margin under the verdict. `ladder` is undefined while it is being worked out. */
-export function LadderPanel({ ladder, startClock }: { ladder: LadderStep[] | undefined; startClock: string | undefined }) {
+export function LadderPanel({
+  ladder,
+  startClock,
+  worst,
+}: {
+  ladder: LadderStep[] | undefined
+  startClock: string | undefined
+  /** The verdict's place, so both name the same worst spot (A33). */
+  worst?: string
+}) {
   if (!ladder) return <p className="muted small">Working out what happens if more people come…</p>
   if (ladder.length === 0) return null
   // The line above names the first crush spot, so a row repeats the place only when it differs.
@@ -12,7 +21,7 @@ export function LadderPanel({ ladder, startClock }: { ladder: LadderStep[] | und
   return (
     <div className="ladder">
       <h3>If more come</h3>
-      <p className="small">{ladderSummary(ladder, startClock)}</p>
+      <p className="small">{ladderSummary(ladder, startClock, worst)}</p>
       <table>
         <thead>
           <tr>

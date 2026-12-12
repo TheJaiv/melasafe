@@ -255,7 +255,8 @@ export function annexureText(
     w.claimed(plan.expectedPeople, window),
     limit ? w.holds(limit, same) : w.holdsUnknown,
     ...(plan.limitBecause ? [w.because(plan.limitBecause)] : []),
-    ...(plan.ladder?.length ? [ladderLine(plan.ladder, scenario.startClock, language)] : []),
+    ...(plan.crowdNote ? [plan.crowdNote] : []),
+    ...(plan.ladder?.length ? [ladderLine(plan.ladder, scenario.startClock, language, nearPeak)] : []),
   ]
   const when = dateText ? `${dateText}, ` : ''
 

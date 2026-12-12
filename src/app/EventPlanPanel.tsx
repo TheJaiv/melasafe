@@ -117,6 +117,12 @@ export function EventPlanPanel({
               <dd>{card.cause}</dd>
             </>
           )}
+          {card.crowdLine && (
+            <>
+              <dt>The crowd</dt>
+              <dd>{card.crowdLine}</dd>
+            </>
+          )}
         </dl>
         {card.parking && <p className="small">{card.parking}</p>}
       </div>
@@ -143,6 +149,7 @@ export function EventPlanPanel({
       <HowWeKnow
         lines={[
           ...(plan.limitBecause ? [`What sets the limit: ${plan.limitBecause}`] : []),
+          ...(plan.crowdNote ? [`The crowd: ${plan.crowdNote}`] : []),
           `People: ${peopleArithmetic(scenario)}.`,
           ...[arrivalArithmetic(scenario)].filter((l): l is string => l !== null),
           ...gateArithmetic(layout),
@@ -155,7 +162,7 @@ export function EventPlanPanel({
         assumptions={assumed}
         onEditAssumptions={onEditAssumptions}
       />
-      <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} />
+      <LadderPanel ladder={plan.ladder} startClock={scenario.startClock} worst={nearestLabel(layout, peakAt)} />
 
       <Group title="Parking" count={plan.overflowCars > 0 ? `${n(plan.overflowCars)} cars will not fit` : `${plan.parking.length}`}>
       {plan.parking.length === 0 ? (

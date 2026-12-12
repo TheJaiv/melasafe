@@ -37,6 +37,22 @@ describe('"If more come" wording', () => {
     expect(ladderLine(steps, '18:00', 'en')).toBe('Up to 3× the claim: no run reached crush risk.')
   })
 
+  it("names the verdict's worst spot, and where the crush starts when that differs (A33)", () => {
+    const steps = [{ ...rung(1, 4), where: 'the platform 2' }, rung(2, 4)]
+    const worst = 'the south exit stairs'
+    expect(ladderSummary(steps, '10:15', worst)).toBe(
+      'Already at the claimed crowd there is crush risk from 10:55 AM, worst near the south exit stairs; it starts near the platform 2.',
+    )
+    expect(ladderLine(steps, '10:15', 'en', worst)).toBe(
+      'At the claimed crowd: crush risk in 4 of 4 runs from 10:55 AM, worst near the south exit stairs (it starts near the platform 2).',
+    )
+    expect(ladderLine(steps, '10:15', 'hi', worst)).toBe(
+      'दावे की भीड़ पर: 4 में से 4 रन में south exit stairs के पास 10:55 AM से दबने का जोखिम (शुरुआत platform 2 के पास)।',
+    )
+    // Same place: said once.
+    expect(ladderSummary([rung(1, 4)], '18:00', 'the sanctum')).toBe('Already at the claimed crowd there is crush risk from 6:40 PM, worst near the sanctum.')
+  })
+
   it('writes the spread of minutes', () => {
     expect(minutesText({ min: 0, max: 0 })).toBe('0')
     expect(minutesText({ min: 0, max: 0.4 })).toBe('0 to under 1')

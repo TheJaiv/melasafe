@@ -18,12 +18,16 @@ The fourth review's first 60 seconds: on Elphinstone, the lead demo, the verdict
 
 ## Done when
 
-- [ ] Elphinstone's verdict and ladder name the same worst spot
-- [ ] Shanti Vihar's main cause is the parking
-- [ ] tests; `npm run check` passes
+- [x] Elphinstone's verdict and ladder name the same worst spot
+- [x] Shanti Vihar's main cause is the parking
+- [x] tests; `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- 16:50 Done in one go; checked on the dev server (Shanti Vihar card, Elphinstone verdict and ladder, no "arriving" on Elphinstone's panel). Tests: `src/sim/eventPlanCause.test.ts`, one new case in `src/app/ladderText.test.ts`.
+
 ## Result
+
+Elphinstone's ladder names the verdict's worst spot (south exit stairs) and says the crush starts at platform 2; Shanti Vihar's main cause is "Parking: 2 lots hold 70 cars, 152 come, 82 find no space" with the crowd on its own line; everyone-leaves plans say "leaving", never "arriving". 514 tests pass.
