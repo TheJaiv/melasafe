@@ -3,8 +3,8 @@
 - Lane: D (any lane if no D agent is running)
 - Depends on: A21, A22
 - Files: src/shared/backtest.ts (new), src/shared/backtest.test.ts (new), src/demos/demos.ts (one card), docs/backtest.md (new)
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook; lane D is free, DECISIONS 00:10)
+- Started: Sat 12 Dec 09:33 IST
 
 ## Goal
 
