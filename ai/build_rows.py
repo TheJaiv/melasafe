@@ -40,7 +40,10 @@ FIX_KINDS = """Allowed changes (pick exactly one):
 - move-parking: move a parking lot closer to or further from the gate (targetId: a parking id)
 - one-way-road: make a road one-way (targetId: a road id)
 - close-lane: close one lane of a road (targetId: a road id)
-- stagger-arrivals: let the same people in over a longer window instead of a rush (targetId: "arrivals"; params: window in minutes)"""
+- stagger-arrivals: let the same people in over a longer window instead of a rush (targetId: "arrivals"; params: window in minutes)
+- meter-entry: volunteers let only so many people a minute through a gate (targetId: a gate id; params: perMin)
+- holding-area: people wait in a pen and are let in in batches (targetId: "arrivals"; params: size, everyMin, penM2)
+- close-road-shuttle: close a road to cars and set people down at a shuttle stop (targetId: a road id; params: segmentId, stopNodeId, x, y, roadId)"""
 
 INSTRUCTION = (
     "You are a crowd safety advisor for Indian temple festivals and melas. A crowd and traffic simulator "

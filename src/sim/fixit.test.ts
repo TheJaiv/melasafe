@@ -3,7 +3,9 @@ import { exampleEveningRush, exampleTemple, kartikPurnimaMorning, pushkarTemple 
 import type { Fix, Layout } from '../shared/types'
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
-import { applyFix, applyStagger, candidateFixes, findBestFixes, staggerFix } from './fixit'
+import { applyFix, applyHolding, applyStagger, candidateFixes, findBestFixes, holdingFix, meterFixes, staggerFix } from './fixit'
+import { arrivalTimes } from './crowd'
+import { buildGrid } from './grid'
 import { expectedPeople } from './safeLimit'
 import { generateVenue } from './generate'
 import { score } from './score'
@@ -162,5 +164,64 @@ describe('stagger arrivals', { timeout: 120_000 }, () => {
     const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
     const after = runSimulation(pushkarTemple, stagger!.scenario!, full).metrics
     expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
+  })
+})
+
+// A23: fixes organisers can do on the day.
+describe('operational fixes', { timeout: 120_000 }, () => {
+  it('meter-entry caps the flow through a gate, and leaves the input alone', () => {
+    const before = structuredClone(exampleTemple)
+    const fixes = meterFixes(exampleTemple, 100) // a small safe limit asks for a slow gate
+    expect(fixes.length).toBeGreaterThan(0)
+    const metered = applyFix(exampleTemple, fixes[0])
+    expect(exampleTemple).toEqual(before)
+    const flow = (l: Layout) => [...buildGrid(l, 1).gateFlow.values()].reduce((a, b) => a + b, 0)
+    expect(flow(exampleTemple)).toBeGreaterThan(flow(metered))
+    expect(flow(metered) * 60).toBeCloseTo(Number(fixes[0].params.perMin), 5)
+    expect(meterFixes(exampleTemple, 1e9)).toEqual([]) // the gate is already the slower one
+  })
+
+  it('holding-area lets the same people in by batches, ends the arrivals at the last batch, and sizes the pen', () => {
+    const fix = holdingFix(pushkarTemple, kartikPurnimaMorning, 1733)
+    expect(fix).toBeDefined()
+    expect(fix!.description).toMatch(/pen of about \d+ m²/)
+    const before = structuredClone(kartikPurnimaMorning)
+    const after = applyHolding(kartikPurnimaMorning, fix!)
+    expect(kartikPurnimaMorning).toEqual(before)
+    expect(after.walkers).toBe(kartikPurnimaMorning.walkers)
+    const { size, everyMin } = after.releaseBatch!
+    const times = arrivalTimes(after, after.walkers, true)
+    expect(times.filter((t) => t === 0)).toHaveLength(size)
+    expect(times.at(-1)).toBe(after.arrivalEndMin * 60)
+    expect(after.durationMin - after.arrivalEndMin).toBe(kartikPurnimaMorning.durationMin - kartikPurnimaMorning.arrivalEndMin)
+    expect(everyMin).toBeGreaterThan(0)
+    // cars are not batched
+    expect(arrivalTimes(after, after.cars).at(-1)).toBeLessThan(after.arrivalEndMin * 60)
+  })
+
+  it('holding-area on the Pushkar demo cuts time at crush risk by at least 10% in the full run', () => {
+    const fixes = findBestFixes(pushkarTemple, kartikPurnimaMorning, 6)
+    const held = fixes.find((f) => f.fix.kind === 'holding-area')
+    expect(held?.scenario?.releaseBatch).toBeDefined()
+    const full = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 600 }
+    const before = runSimulation(pushkarTemple, kartikPurnimaMorning, full).metrics
+    const after = runSimulation(pushkarTemple, held!.scenario!, full).metrics
+    expect(after.minutesAboveDanger).toBeLessThanOrEqual(before.minutesAboveDanger * 0.9)
+  })
+
+  it('close-road-shuttle closes a road to cars and puts a shuttle stop on an open one', () => {
+    const fix = candidateFixes(pushkarTemple).find((f) => f.kind === 'close-road-shuttle')
+    expect(fix).toBeDefined()
+    expect(candidateFixes(pushkarTemple).filter((f) => f.kind === 'close-road-shuttle').length).toBeLessThanOrEqual(3)
+    const before = structuredClone(pushkarTemple)
+    const after = applyFix(pushkarTemple, fix!)
+    expect(pushkarTemple).toEqual(before)
+    expect(after.roads.segments.some((s) => s.id === fix!.targetId)).toBe(false)
+    const stop = after.elements.find((e) => e.id === `shuttle-${fix!.targetId}`)!
+    expect(stop.kind).toBe('dropoff')
+    expect(after.roads.segments.some((s) => s.id === stop.roadId)).toBe(true)
+    expect(after.elements.some((e) => e.kind === 'dropoff' && e.roadId === fix!.targetId)).toBe(false)
+    const run = runSimulation(after, { ...kartikPurnimaMorning, walkers: 100, cars: 30, twoWheelers: 10, arrivalEndMin: 20, durationMin: 30 }, { ...DEFAULT_SIM_OPTIONS, fast: true })
+    expect(run.metrics.peakDensity).toBeGreaterThanOrEqual(0)
   })
 })

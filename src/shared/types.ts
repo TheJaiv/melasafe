@@ -35,8 +35,9 @@ export interface LayoutElement {
   role?: GateRole
   /** parking only: number of cars. */
   capacity?: number
-  /** target only: people served per minute (darshan, ticket check). When set, people queue to get in
-   * instead of everyone entering at once (task A21). */
+  /** target: people served per minute (darshan, ticket check). When set, people queue to get in
+   * instead of everyone entering at once (task A21). gate: the most people let through a minute, even
+   * if it is wide enough for more, because volunteers meter it (task A23). */
   throughputPerMin?: number
   /** dropoff only: id of the RoadSegment it sits on. */
   roadId?: string
@@ -101,6 +102,8 @@ export interface Scenario {
   seed: number
   /** Local clock time the run starts, "HH:MM" 24-hour, e.g. "19:00". Used only to show plan times. */
   startClock?: string
+  /** People on foot enter in batches (a holding area, task A23): `size` people every `everyMin` minutes, from the arrival start. */
+  releaseBatch?: { size: number; everyMin: number }
   /** Share of cars that drop people off and leave instead of parking, 0 to 1. Default 0.6 (task A21). */
   dropoffShare?: number
   /** Ordinary cars per hour driving through the area, not going to the event (task A25). Default 0. */
@@ -182,6 +185,9 @@ export type FixKind =
   | 'close-lane'
   | 'move-parking'
   | 'stagger-arrivals'
+  | 'meter-entry' // a gate lets only so many through a minute (A23); params { perMin }
+  | 'holding-area' // people wait in a pen and are let in in batches (A23); changes the scenario
+  | 'close-road-shuttle' // a road is closed to cars, people are set down at a shuttle stop (A23); params { segmentId, stopNodeId, x, y }
 
 export interface Fix {
   kind: FixKind

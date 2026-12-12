@@ -2,6 +2,7 @@ import type { Fix, FixResult, Layout, LayoutElement, RoadSegment, Scenario, SimR
 import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import { runSimulation } from './engine'
 import { score } from './score'
+import { arrivalTimes } from './crowd'
 import { expectedPeople, safeLimit } from './safeLimit'
 
 // Fix it: try a handful of changes to the layout, run the event again for each,
@@ -27,6 +28,11 @@ const MAX_EXITS = 2
 const MAX_ROADS = 1
 const MAX_STAGGER_FACTOR = 2 // never ask for more than twice the arrival window the organiser planned
 const STAGGER_STEP_MIN = 5
+const DWELL_MIN = 5 // how long a person stays at the target (crowd.ts), to turn a safe head-count into a rate
+const BATCH_EVERY_MIN = 5
+const PEN_PEOPLE_PER_M2 = 2 // comfortable standing density, for sizing a holding area
+const SHUTTLE_ROAD_REACH_M = 150 // roads this close to the gate are the ones worth closing
+const MAX_SHUTTLES = 3
 
 // ---------------------------------------------------------------- candidates
 
@@ -39,6 +45,7 @@ export function candidateFixes(layout: Layout): Fix[] {
     ...dropoffFixes(layout),
     ...parkingFixes(layout),
     ...roadFixes(layout),
+    ...shuttleFixes(layout),
   ]
 }
 
@@ -279,9 +286,141 @@ export function applyFix(layout: Layout, fix: Fix): Layout {
       )
     case 'close-lane':
       return editRoad((s) => ({ ...s, lanes: Math.max(1, num('lanes')) }))
+    case 'meter-entry':
+      return edit((e) => ({ ...e, throughputPerMin: num('perMin') }))
+    case 'close-road-shuttle': {
+      const stop: LayoutElement = {
+        id: `shuttle-${fix.targetId}`,
+        kind: 'dropoff',
+        label: 'Shuttle stop',
+        points: [{ x: num('x'), y: num('y') }],
+        roadId: String(p.roadId),
+      }
+      // The road is closed to cars: drop it, and the drop-offs that were on it.
+      return {
+        ...layout,
+        elements: [...layout.elements.filter((e) => !(e.kind === 'dropoff' && e.roadId === fix.targetId)), stop],
+        roads: { ...layout.roads, segments: layout.roads.segments.filter((s) => s.id !== fix.targetId) },
+      }
+    }
     case 'stagger-arrivals':
-      return layout // changes the event, not the layout: see applyStagger
+    case 'holding-area':
+      return layout // these change the event, not the layout: see applyStagger and applyHolding
   }
+}
+
+/**
+ * Close the roads nearest the gate to cars and set people down at a shuttle stop on the next road
+ * out. The shuttle ride is not simulated: people are set down at the stop and walk from there (A23).
+ */
+function shuttleFixes(layout: Layout): Fix[] {
+  const gate = ofKind(layout, 'gate')[0]
+  if (!gate) return []
+  const mid = centre(gate)
+  const nodes = new Map(layout.roads.nodes.map((n) => [n.id, n]))
+  const near = roadsNear(layout, mid, SHUTTLE_ROAD_REACH_M).filter((r) => !r.segment.oneway || r.segment.lanes >= 1)
+  const fixes: Fix[] = []
+  for (const { segment } of near) {
+    if (fixes.length >= MAX_SHUTTLES) break
+    const rest = layout.roads.segments.filter((s) => s.id !== segment.id)
+    const touching = new Set(rest.flatMap((s) => [s.from, s.to]))
+    // The nearest junction to the gate that is still on an open road, and is not the closed road's own end.
+    const stop = layout.roads.nodes
+      .filter((n) => touching.has(n.id) && !n.edge)
+      .sort((a, b) => Math.hypot(a.p.x - mid.x, a.p.y - mid.y) - Math.hypot(b.p.x - mid.x, b.p.y - mid.y))[0]
+    const road = stop && rest.find((s) => s.from === stop.id || s.to === stop.id)
+    if (!stop || !road || !nodes.has(stop.id)) continue
+    const away = Math.hypot(stop.p.x - mid.x, stop.p.y - mid.y)
+    fixes.push({
+      kind: 'close-road-shuttle',
+      targetId: segment.id,
+      params: { segmentId: segment.id, stopNodeId: stop.id, x: round(stop.p.x), y: round(stop.p.y), roadId: road.id },
+      description: `Close ${segment.name ?? 'the road'} to cars and set people down at a shuttle stop ${Math.round(away)} m from the ${gate.label ?? 'gate'}`,
+    })
+  }
+  return fixes
+}
+
+/** A gate cannot be metered below this, or the sum of all gates falls short of the crowd for hours. */
+const MIN_METER_PER_MIN = 20
+
+/** Ask volunteers to let only so many through each entry gate, sized from the safe limit: the head-count the layout holds at once, spread over the time each person stays. */
+export function meterFixes(layout: Layout, limit: number): Fix[] {
+  const entries = ofKind(layout, 'gate').filter((g) => g.role !== 'exit')
+  if (entries.length === 0 || limit <= 0) return []
+  const each = limit / DWELL_MIN / entries.length
+  const fixes: Fix[] = []
+  for (const gate of entries.slice(0, 3)) {
+    const capacity = (82 * gateWidth(gate)) // the metre-width flow of grid.ts, per minute
+    const perMin = Math.max(MIN_METER_PER_MIN, Math.round(each / 5) * 5)
+    if (perMin >= capacity * 0.9) continue // already slower than the gate, nothing to meter
+    fixes.push({
+      kind: 'meter-entry',
+      targetId: gate.id,
+      params: { perMin },
+      description: `Let ${perMin} people a minute through the ${gate.label ?? 'gate'}, with volunteers at the gate`,
+    })
+  }
+  return fixes
+}
+
+/**
+ * People on foot wait in a pen and are let in in batches, at the rate the layout can take
+ * (the target's own throughput if it has one, else the safe limit over the dwell time). The
+ * pen is not simulated: its size is worked out from the backlog and put in the description (A23).
+ */
+export function holdingFix(layout: Layout, scenario: Scenario, limit: number): Fix | undefined {
+  const planned = scenario.arrivalEndMin - scenario.arrivalStartMin
+  if (scenario.mode === 'exit-all' || planned <= 0 || scenario.walkers === 0) return undefined
+  const targetRate = ofKind(layout, 'target').reduce((sum, t) => sum + (t.throughputPerMin ?? 0), 0)
+  // The rate for people on foot: the target's own, or the safe head-count turned into a flow, but never above what the crowd arrives at.
+  // People who come by car use the same rate and are not held, so people on foot get what is left of it.
+  const byVehicle = (expectedPeople(scenario) - scenario.walkers) / planned // arrive anyway, at the planned pace
+  let perMin = (targetRate > 0 ? targetRate : limit / DWELL_MIN) - byVehicle
+  const cap = scenario.walkers / (MAX_STAGGER_FACTOR * planned) // not more than twice the planned window
+  perMin = Math.max(perMin, cap)
+  if (perMin <= 0 || perMin >= scenario.walkers / planned) return undefined // the planned pace is no faster than that
+  const size = Math.max(1, Math.round((perMin * BATCH_EVERY_MIN) / 5) * 5)
+  const batches = Math.ceil(scenario.walkers / size)
+  const releases = Array.from({ length: batches }, (_, k) => scenario.arrivalStartMin * 60 + k * BATCH_EVERY_MIN * 60)
+  const pen = penSize(scenario, size, releases)
+  return {
+    kind: 'holding-area',
+    targetId: 'arrivals',
+    params: { size, everyMin: BATCH_EVERY_MIN, penM2: pen },
+    description: `Hold people in a pen of about ${pen} m² before the entrance, and let in ${size} every ${BATCH_EVERY_MIN} minutes`,
+  }
+}
+
+/** The event with batched entry: same people, `size` every `everyMin` minutes. Returns a copy. */
+export function applyHolding(scenario: Scenario, fix: Fix): Scenario {
+  const size = Number(fix.params.size)
+  const everyMin = Number(fix.params.everyMin)
+  const planned = scenario.arrivalEndMin - scenario.arrivalStartMin
+  const lastBatch = Math.max(0, Math.ceil(scenario.walkers / size) - 1)
+  const window = lastBatch * everyMin
+  return {
+    ...scenario,
+    releaseBatch: { size, everyMin },
+    arrivalEndMin: scenario.arrivalStartMin + Math.max(window, planned),
+    durationMin: scenario.durationMin + Math.max(0, window - planned),
+  }
+}
+
+/** Square metres to hold the biggest backlog (who has come, minus who has been let in) at a comfortable 2 a m². */
+function penSize(scenario: Scenario, size: number, releases: number[]): number {
+  const came = arrivalTimes({ ...scenario, releaseBatch: undefined }, scenario.walkers, true)
+  let worst = 0
+  let released = 0
+  let next = 0
+  for (let i = 0; i < came.length; i++) {
+    while (next < releases.length && releases[next] <= came[i]) {
+      released += size
+      next++
+    }
+    worst = Math.max(worst, i + 1 - released)
+  }
+  return Math.ceil(worst / PEN_PEOPLE_PER_M2 / 50) * 50
 }
 
 /**
@@ -290,11 +429,11 @@ export function applyFix(layout: Layout, fix: Fix): Layout {
  * is reached by spreading everyone over window / f. Capped at twice the planned window, and nothing
  * is suggested when the event is already safe (or has no arrival window to stretch).
  */
-export function staggerFix(layout: Layout, scenario: Scenario): Fix | undefined {
+export function staggerFix(layout: Layout, scenario: Scenario, knownLimit?: number): Fix | undefined {
   const planned = scenario.arrivalEndMin - scenario.arrivalStartMin
   const people = expectedPeople(scenario)
   if (scenario.mode === 'exit-all' || planned <= 0 || people === 0) return undefined
-  const limit = safeLimit(layout, scenario).people
+  const limit = knownLimit ?? safeLimit(layout, scenario).people
   const ratio = limit > 0 ? people / limit : MAX_STAGGER_FACTOR
   if (ratio <= 1) return undefined
   const window = Math.ceil((planned * Math.min(MAX_STAGGER_FACTOR, ratio)) / STAGGER_STEP_MIN) * STAGGER_STEP_MIN
@@ -351,12 +490,20 @@ export function findBestFixes(
     if ((run.warnings?.length ?? 0) > problems) continue
     results.push({ fix, layout: changed, metrics: run.metrics, score: score(run.metrics) })
   }
-  const stagger = before.metrics.minutesAboveDanger > 0 ? staggerFix(layout, scenario) : undefined
-  if (stagger) {
-    const staggered = applyStagger(scenario, stagger)
-    const run = runSimulation(layout, staggered, FAST)
-    if ((run.warnings?.length ?? 0) <= problems) {
-      results.push({ fix: stagger, layout, metrics: run.metrics, score: score(run.metrics), scenario: staggered })
+  if (before.metrics.minutesAboveDanger > 0) {
+    // Fixes that need the safe limit and change the event: one search, shared.
+    const limit = safeLimit(layout, scenario).people
+    const eventFixes: { fix: Fix; layout: Layout; scenario: Scenario }[] = []
+    const stagger = staggerFix(layout, scenario, limit)
+    if (stagger) eventFixes.push({ fix: stagger, layout, scenario: applyStagger(scenario, stagger) })
+    const holding = holdingFix(layout, scenario, limit)
+    if (holding) eventFixes.push({ fix: holding, layout, scenario: applyHolding(scenario, holding) })
+    for (const fix of meterFixes(layout, limit)) eventFixes.push({ fix, layout: applyFix(layout, fix), scenario })
+    for (const { fix, layout: changedLayout, scenario: changedScenario } of eventFixes) {
+      const run = runSimulation(changedLayout, changedScenario, FAST)
+      if ((run.warnings?.length ?? 0) > problems) continue
+      const changesEvent = changedScenario !== scenario
+      results.push({ fix, layout: changedLayout, metrics: run.metrics, score: score(run.metrics), ...(changesEvent ? { scenario: changedScenario } : {}) })
     }
   }
   onProgress?.(1)

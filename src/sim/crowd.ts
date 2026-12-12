@@ -131,7 +131,7 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
     gatePass: new Float32Array(grid.w * grid.h).fill(NaN),
     targetPass: new Float64Array(grid.targetRates?.length ?? 0).fill(1),
     exitAll,
-    arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n),
+    arrivals: exitAll ? new Float64Array(0) : arrivalTimes(scenario, n, true),
     nextArrival: 0,
     spawnAreas: grid.spawnCells.map((c) => spawnArea(grid, c)),
     targetCells: grid.targetCells,
@@ -604,8 +604,13 @@ function grow(crowd: Crowd): void {
 }
 
 /** Arrival times in seconds, sorted. A rush puts 60% of people in the middle fifth of the window. */
-export function arrivalTimes(scenario: Scenario, n: number): Float64Array {
+export function arrivalTimes(scenario: Scenario, n: number, onFoot = false): Float64Array {
   const start = scenario.arrivalStartMin * 60
+  const batch = onFoot ? scenario.releaseBatch : undefined
+  if (batch && batch.size > 0 && batch.everyMin > 0) {
+    // A holding area (A23): people wait in a pen and are let in `size` at a time.
+    return Float64Array.from({ length: n }, (_, i) => start + Math.floor(i / batch.size) * batch.everyMin * 60)
+  }
   const window = Math.max(0, scenario.arrivalEndMin * 60 - start)
   const times = new Float64Array(n)
   const rushed = scenario.mode === 'rush' ? Math.round(n * 0.6) : 0

@@ -84,7 +84,7 @@ function planLots(layout: Layout, result: SimResult): PlanLot[] {
 function busiestArrivals(scenario: Scenario): { from: number; people: number } | null {
   const bucket = new Map<number, number>()
   const add = (times: Float64Array, each: number) => times.forEach((t) => bucket.set(Math.floor(t / 60), (bucket.get(Math.floor(t / 60)) ?? 0) + each))
-  add(arrivalTimes(scenario, scenario.walkers), 1)
+  add(arrivalTimes(scenario, scenario.walkers, true), 1)
   add(arrivalTimes(scenario, scenario.cars), scenario.peoplePerCar)
   add(arrivalTimes(scenario, scenario.twoWheelers), TWO_WHEELER_PEOPLE)
   if (bucket.size === 0) return null

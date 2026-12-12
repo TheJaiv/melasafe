@@ -66,7 +66,10 @@ export function buildGrid(layout: Layout, cellSize: number): Grid {
   for (const { e, opening } of gates) {
     for (const c of opening.line) grid.blocked[c] = 0
     grid.gateCells[e.id] = opening.line
-    for (const c of opening.line) grid.gateFlow.set(c, (GATE_FLOW_PER_M * opening.width) / opening.line.length)
+    // A gate with `throughputPerMin` is metered (A23): volunteers let only so many through, however wide it is.
+    const metered = e.throughputPerMin !== undefined && e.throughputPerMin > 0 ? e.throughputPerMin / 60 : Infinity
+    const flow = Math.min(GATE_FLOW_PER_M * opening.width, metered)
+    for (const c of opening.line) grid.gateFlow.set(c, flow / opening.line.length)
     if (e.role !== 'exit') grid.entryCells.push(...opening.line)
     if (e.role !== 'entry') grid.exitCells.push(...opening.line)
   }
