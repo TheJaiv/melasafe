@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MelaSafe</title>
     <script>
-      // Dark mode, if switched on (src/app/dark.ts); light is the default.
-      try { if (localStorage.getItem('melasafe.dark.v1') === '1') document.documentElement.classList.add('look-dark') } catch (e) {}
+      // Dark is the default; light only if picked (src/app/dark.ts).
+      try { if (localStorage.getItem('melasafe.dark.v1') !== '0') document.documentElement.classList.add('look-dark') } catch (e) { document.documentElement.classList.add('look-dark') }
     </script>
     <script>
       // The new look, if picked on /status (src/app/look.ts); the classic look is the default. Set before the first paint.

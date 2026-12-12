@@ -1,0 +1,5 @@
+/* Quick check / Full planner, at the top of both. Colours come from .btn and .tool-on. */
+.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0; }
+.mode-switch a { display: flex; align-items: center; justify-content: center; min-height: 40px; text-decoration: none; }
+.mode-switch a:not(.tool-on) { color: var(--text, #1a1a1a); }
+.mode-switch a.tool-on { color: var(--surface, #fff); }

@@ -77,9 +77,9 @@ export function Answer({
     }
     if (expertWouldReplace(saved, layout)) {
       const ok = window.confirm(
-        `The Expert view already has your drawing of ${saved!.name}. Opening this one replaces it, with its event numbers. Continue?`,
+        `The Full planner already has your drawing of ${saved!.name}. Opening this one replaces it, with its event numbers. Continue?`,
       )
-      if (!ok) return setNote('Kept your saved drawing. The Expert view was not opened.')
+      if (!ok) return setNote('Kept your saved drawing. The Full planner was not opened.')
     }
     if (example && !changes.length) return location.assign('/plan?demo=pushkar')
     location.assign(await planLink(location.origin, planPayload(layout, scenario, example ? { demo: 'pushkar' } : 'tiles')))
@@ -237,7 +237,7 @@ export function Answer({
         <h2>Go further</h2>
         <p className="small muted">Watch the crowd move, try fixes, add walls, gates, parking and cars. This drawing goes with you.</p>
         <button type="button" className="btn simple-big" onClick={() => void openExpert()}>
-          Open in Expert view
+          Open in Full planner
         </button>
         {note && (
           <p className="muted small" role="status">
