@@ -51,7 +51,7 @@ Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap da
 - Compared with lab data ([/validation](https://melasafe-woad.vercel.app/validation)), our walkers move too fast in dense crowds and our gates pass 26 to 46% fewer people than experiments show. So queues at gates are overstated and packed areas clear too soon.
 - Some inputs are assumptions and are labelled as such, for example the sanctum letting in 40 people a minute at Pushkar, and the gate widths at Kashi Vishwanath. The Elphinstone back-test is an approximate reconstruction.
 - Pushkar is not a crush site; no crush is recorded there. It is a large venue with a known approach, used to show the tool at mela scale.
-- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side, so Fix it on Pushkar takes a minute or two.
+- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Fix it on Pushkar takes about 20 seconds on a 10-core laptop, longer on a smaller one.
 
 ## Run locally
 

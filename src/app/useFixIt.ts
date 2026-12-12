@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FixResult, Layout, Scenario, SimResult } from '../shared/types'
-import { runInWorker } from '../sim'
-import type { FixSearchReply, FixSearchRequest } from './fixSearch.worker'
+import { runInWorker, startFixSearch } from '../sim'
 import { APP_SIM_OPTIONS, inputKey } from './useSimulation'
 
 export type FixSearch =
@@ -20,12 +19,12 @@ export type FixCheck =
 export function useFixIt() {
   const [search, setSearch] = useState<FixSearch>({ status: 'idle' })
   const [check, setCheck] = useState<FixCheck>(null)
-  const worker = useRef<Worker | null>(null)
+  const running = useRef<ReturnType<typeof startFixSearch> | null>(null)
   const checkId = useRef(0)
 
   const stop = useCallback(() => {
-    worker.current?.terminate()
-    worker.current = null
+    running.current?.cancel()
+    running.current = null
   }, [])
 
   useEffect(() => stop, [stop])
@@ -37,34 +36,23 @@ export function useFixIt() {
       setCheck(null)
       setSearch({ status: 'searching', progress: 0 })
       const key = inputKey(layout, scenario)
-      const w = new Worker(new URL('./fixSearch.worker.ts', import.meta.url), {
-        type: 'module',
+      // The search runs on up to four workers (lane A, `startFixSearch`); cancelling stops them all.
+      const run = startFixSearch(layout, scenario, 3, (fraction) => {
+        if (running.current === run) setSearch({ status: 'searching', progress: Math.max(0, Math.min(1, fraction)) })
       })
-      worker.current = w
-      w.onmessage = (event: MessageEvent<FixSearchReply>) => {
-        if (worker.current !== w) return
-        const r = event.data
-        if (r.type === 'progress')
-          setSearch({
-            status: 'searching',
-            progress: Math.max(0, Math.min(1, r.fraction)),
-          })
-        else {
-          stop()
-          setSearch(
-            r.type === 'done' ? { status: 'done', key, baseScore: r.baseScore, fixes: r.fixes } : { status: 'error', message: r.message },
-          )
-        }
-      }
-      w.onerror = (event) => {
-        if (worker.current !== w) return
-        stop()
-        setSearch({
-          status: 'error',
-          message: event.message || 'Fix it could not start.',
-        })
-      }
-      w.postMessage({ layout, scenario, k: 3 } satisfies FixSearchRequest)
+      running.current = run
+      run.done.then(
+        ({ fixes, baseScore }) => {
+          if (running.current !== run) return
+          running.current = null
+          setSearch({ status: 'done', key, baseScore, fixes })
+        },
+        (error: unknown) => {
+          if (running.current !== run) return
+          running.current = null
+          setSearch({ status: 'error', message: error instanceof Error ? error.message : String(error) })
+        },
+      )
     },
     [stop],
   )

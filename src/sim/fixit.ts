@@ -469,11 +469,60 @@ function duration(minutes: number): string {
 
 // ---------------------------------------------------------------- searching
 
+/** One change, run. `warnings` counts that run's warnings, so `pickBest` can drop a change that adds some. */
+export interface TriedFix {
+  warnings: number
+  result: FixResult
+}
+
+function tryChange(fix: Fix, changed: Layout, changedScenario: Scenario, scenario: Scenario): TriedFix {
+  const run = runSimulation(changed, changedScenario, FAST)
+  const changesEvent = changedScenario !== scenario
+  return {
+    warnings: run.warnings?.length ?? 0,
+    result: { fix, layout: changed, metrics: run.metrics, score: score(run.metrics), ...(changesEvent ? { scenario: changedScenario } : {}) },
+  }
+}
+
+/** One change from `candidateFixes`, run. It does not depend on the others, so they can run side by side. */
+export function tryCandidate(layout: Layout, scenario: Scenario, fix: Fix): TriedFix {
+  return tryChange(fix, applyFix(layout, fix), scenario, scenario)
+}
+
+/** The fixes that need the safe limit and change the event or how a gate is run: one search for the limit,
+ * shared. Only worth calling when the layout as it is has time at crush risk. `onProgress` gets 0 to 1. */
+export function tryEventFixes(layout: Layout, scenario: Scenario, onProgress?: (fraction: number) => void): TriedFix[] {
+  const limit = safeLimit(layout, scenario, onProgress && ((f) => onProgress(0.8 * f))).people
+  const eventFixes: { fix: Fix; layout: Layout; scenario: Scenario }[] = []
+  const stagger = staggerFix(layout, scenario, limit)
+  if (stagger) eventFixes.push({ fix: stagger, layout, scenario: applyStagger(scenario, stagger) })
+  const holding = holdingFix(layout, scenario, limit)
+  if (holding) eventFixes.push({ fix: holding, layout, scenario: applyHolding(scenario, holding) })
+  for (const fix of meterFixes(layout, limit)) eventFixes.push({ fix, layout: applyFix(layout, fix), scenario })
+  return eventFixes.map((e, i) => {
+    const tried = tryChange(e.fix, e.layout, e.scenario, scenario)
+    onProgress?.(0.8 + (0.2 * (i + 1)) / eventFixes.length)
+    return tried
+  })
+}
+
+/** The `k` safest of the changes tried, best first. Only changes that beat `baseline` (the score of the
+ * layout as it is) and add no warnings beyond its `problems` count, and no two of the same kind. */
+export function pickBest(tried: TriedFix[], baseline: number, problems: number, k: number): FixResult[] {
+  // The best of each kind, so the list is a choice of different changes, not three exits.
+  const better = tried
+    .filter((t) => t.warnings <= problems && t.result.score < baseline)
+    .map((t) => t.result)
+    .sort((a, b) => a.score - b.score)
+  return better.filter((r, i) => better.findIndex((other) => other.fix.kind === r.fix.kind) === i).slice(0, k)
+}
+
 /** Tries every candidate change and returns the `k` safest, best first. Only
  * changes that beat the layout as it is are returned, so the list may be short
  * or empty, and no two are of the same kind. A change that leaves more people or cars with no way through is
  * skipped, since that would only hide them. `before` is a fast run of the layout
- * as it is, if there already is one. */
+ * as it is, if there already is one. In the app use `startFixSearch`, which does the
+ * same work on several cores (`fixJobs.ts`). */
 export function findBestFixes(
   layout: Layout,
   scenario: Scenario,
@@ -481,37 +530,14 @@ export function findBestFixes(
   onProgress?: (fraction: number) => void,
   before: SimResult = runSimulation(layout, scenario, FAST),
 ): FixResult[] {
-  const baseline = score(before.metrics)
-  const problems = before.warnings?.length ?? 0
-  const results: FixResult[] = []
   const candidates = candidateFixes(layout)
-  for (const [i, fix] of candidates.entries()) {
+  const tried = candidates.map((fix, i) => {
     onProgress?.(i / candidates.length)
-    const changed = applyFix(layout, fix)
-    const run = runSimulation(changed, scenario, FAST)
-    if ((run.warnings?.length ?? 0) > problems) continue
-    results.push({ fix, layout: changed, metrics: run.metrics, score: score(run.metrics) })
-  }
-  if (before.metrics.minutesAboveDanger > 0) {
-    // Fixes that need the safe limit and change the event: one search, shared.
-    const limit = safeLimit(layout, scenario).people
-    const eventFixes: { fix: Fix; layout: Layout; scenario: Scenario }[] = []
-    const stagger = staggerFix(layout, scenario, limit)
-    if (stagger) eventFixes.push({ fix: stagger, layout, scenario: applyStagger(scenario, stagger) })
-    const holding = holdingFix(layout, scenario, limit)
-    if (holding) eventFixes.push({ fix: holding, layout, scenario: applyHolding(scenario, holding) })
-    for (const fix of meterFixes(layout, limit)) eventFixes.push({ fix, layout: applyFix(layout, fix), scenario })
-    for (const { fix, layout: changedLayout, scenario: changedScenario } of eventFixes) {
-      const run = runSimulation(changedLayout, changedScenario, FAST)
-      if ((run.warnings?.length ?? 0) > problems) continue
-      const changesEvent = changedScenario !== scenario
-      results.push({ fix, layout: changedLayout, metrics: run.metrics, score: score(run.metrics), ...(changesEvent ? { scenario: changedScenario } : {}) })
-    }
-  }
+    return tryCandidate(layout, scenario, fix)
+  })
+  if (before.metrics.minutesAboveDanger > 0) tried.push(...tryEventFixes(layout, scenario))
   onProgress?.(1)
-  // The best of each kind, so the list is a choice of different changes, not three exits.
-  const better = results.filter((r) => r.score < baseline).sort((a, b) => a.score - b.score)
-  return better.filter((r, i) => better.findIndex((other) => other.fix.kind === r.fix.kind) === i).slice(0, k)
+  return pickBest(tried, score(before.metrics), before.warnings?.length ?? 0, k)
 }
 
 // ---------------------------------------------------------------- geometry
