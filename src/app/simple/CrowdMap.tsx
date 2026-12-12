@@ -3,7 +3,8 @@ import type { Layout, SimResult, Vec2 } from '../../shared/types'
 import { CELL_M, crowdCells, focusBox, placeLabels, scaleBar, shade } from './crowd'
 
 /** A still picture of where the crowd packed, drawn like the back-test maps: nothing to open or play. */
-export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult }) {
+export function CrowdMap({ layout, result, drawn }: { layout: Layout; result: SimResult; drawn: boolean }) {
+  // `drawn`: the person's own places are all the check knows. The map's buildings are not in it (B30).
   const cells = useMemo(() => crowdCells(result.frames, layout.walkArea), [result, layout])
   const box = focusBox(layout, cells)
   const span = box.max.x - box.min.x
@@ -86,6 +87,7 @@ export function CrowdMap({ layout, result }: { layout: Layout; result: SimResult
           </>
         )}
         <span className="crowd-key crowd-key-walked" /> Where people walked.
+        {drawn && <strong> Buildings are not in this check yet, so the walk may cross them.</strong>}
       </figcaption>
     </figure>
   )

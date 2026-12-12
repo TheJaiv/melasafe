@@ -124,7 +124,7 @@ export function Answer({ layout, scenario, example }: { layout: Layout; scenario
             <DrawingWarnings layout={layout} />
 
             <h2>Where the crowd packs</h2>
-            <CrowdMap layout={layout} result={result} />
+            <CrowdMap layout={layout} result={result} drawn={!example} />
 
             <h2>What to do</h2>
             <ol className="simple-actions">
