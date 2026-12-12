@@ -48,7 +48,7 @@ export function chinnaswamyLines(): ReportedVsModel {
   return {
     reported: `Reported: ${deaths} people died, at Gates ${list(deathGates)}, between ${b.reported.time.replace(' to ', ' and ')}.`,
     model: `Model: it flags Gates ${list(hits)}, which reports name, and misses ${missed.length > 1 ? 'Gates' : 'Gate'} ${list(missed)}; it also flags Gates ${list(extra)}.`,
-    trust: `It flags ${flagged.length} of the ${b.mappedGates} gates, so some hits are by chance: ${flagged.length} gates picked at random hit ${hits.length} or more named ones about ${Math.round(chance * 100)}% of the time.`,
+    trust: `It flags ${flagged.length} of the ${b.mappedGates} gates, so the match says little: ${flagged.length} gates picked at random hit ${hits.length} or more named ones about ${Math.round(chance * 100)}% of the time.`,
   }
 }
 

@@ -29,13 +29,16 @@ Jaiv, on the Chinnaswamy demo: "people are not coming fromsoudha side manily fro
 
 ## Done when
 
-- [ ] /validation, the card and docs/backtest-chinnaswamy.md show the new numbers, with the old run kept as "before"
-- [ ] DECISIONS has the new per-gate result for the deck
-- [ ] `npm run check` passes
+- [x] /validation, the card and docs/backtest-chinnaswamy.md show the new numbers, with the old run kept as "before"
+- [x] DECISIONS has the new per-gate result for the deck
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+- **22:30, Aditya's session: the 40,000 results are published** (/validation, the card, both maps, the doc with "before" kept, DECISIONS). Re-running slow-checks 40000 2025 on the current engine gave identical numbers.
+- **Left: only the 2 and 3 lakh runs.** A second copy of the 12 runs started on Aditya's MacBook at 22:26, two at a time, in the `melasafe-c` worktree (`scripts/backtest-chinnaswamy/results/`, log in the session scratchpad). Jaiv's copy below is still a valid source: use whichever finishes first. Then add them to docs/backtest-chinnaswamy.md and DECISIONS; the card and /validation stay at 40,000.
 
 - **22:12, stopped because the session's usage limit was reached. Inputs are on main; the 40,000 runs are done and committed; the 2 and 3 lakh runs are still going on Jaiv's MacBook.**
 - They run without an agent in `/private/tmp/claude-501/s/006950982784/scratchpad/c18runs` (a clone; a reboot may clear it). 12 runs, about 5 to 25 minutes each, four at a time. Progress: `progress.txt` there. If the Mac slept or restarted, run `all.sh` there again: it skips finished runs. Keep the Mac plugged in and awake.

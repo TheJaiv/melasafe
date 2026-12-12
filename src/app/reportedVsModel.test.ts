@@ -11,9 +11,9 @@ describe('Reported vs model (C16)', () => {
   it('Chinnaswamy: the gates reported, the gates flagged, the miss and the chance', () => {
     const c = chinnaswamyLines()
     expect(c.reported).toBe('Reported: 11 people died, at Gates 1, 6, 7 and 17 to 21, between 15:30 and 17:30.')
-    expect(c.model).toBe('Model: it flags Gates 1, 2, 7, 17 and 21, which reports name, and misses Gates 6 and 18; it also flags Gates 3, 8 and 9.')
-    expect(c.trust).toContain('It flags 8 of the 14 gates, so some hits are by chance')
-    expect(c.trust).toContain('about 30% of the time')
+    expect(c.model).toBe('Model: it flags Gates 1, 2, 6, 7, 17 and 21, which reports name, and misses Gate 18; it also flags Gates 3, 4, 5, 8, 9, 19 and 20.')
+    expect(c.trust).toContain('It flags 13 of the 14 gates, so the match says little')
+    expect(c.trust).toContain('about 100% of the time')
   })
 
   it('the chance of hits by luck is the hypergeometric tail', () => {

@@ -96,8 +96,9 @@ export const DEMOS: Demo[] = [
     title: 'Back-test: Chinnaswamy Stadium, Bengaluru, 4 June 2025',
     source:
       'Approximate reconstruction on the OpenStreetMap streets of 1 June 2025: 14 gates placed from a gate map (3 m wide), ticket checks letting 30 people a minute ' +
-      `through each, and ${chinnaswamyBacktest.crowd.toLocaleString('en-IN')} people arriving from 14:00 to 17:00 (all assumptions). Over 3 runs the model puts the crush on Queen's Road, ` +
-      'where 7 of the 11 deaths were, and at Gates 1, 2, 7, 17 and 21; it misses Gate 6. A big run: it takes a minute or two on your device, and the plan ' +
+      `through each, a stadium that takes 35,000, and ${chinnaswamyBacktest.crowd.toLocaleString('en-IN')} people arriving from 14:00 to 17:00 (all assumptions). Over 3 runs the model puts crush density at ` +
+      `${chinnaswamyBacktest.setups.slowChecks.gates.length} of the ${chinnaswamyBacktest.mappedGates} gates, too many for a gate match to mean anything. It packs Link Road (4 died) from side to side, ` +
+      'but not Queen\'s Road (7 died), which we assume is more than twice as wide. A big run: it takes one to three minutes on your device, and the plan ' +
       "screen's extra checks are skipped at this size. Results and limits on /validation.",
     kind: 'real',
     scenario: chinnaswamyDay,

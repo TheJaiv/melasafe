@@ -83,13 +83,14 @@ export function ValidationPage() {
           The crush outside the stadium during the RCB victory event, where 11 people died: an approximate reconstruction on the
           OpenStreetMap streets as they were on 1 June 2025, with the {cb.mappedGates} gates we could place from a gate map (Gates 1 to 9 on
           Queen&apos;s Road, 17 to 21 on Link Road). We assume {cb.crowd.toLocaleString('en-IN')} people reach the gates between 14:00 and 17:00,
-          most around 15:30, coming from Cubbon Park metro, the Vidhana Soudha side, MG Road metro, Queen&apos;s Circle and Cubbon Road. The gate
-          widths (3 m) and how the crowd split are assumptions, and we did not tune them to match where people died.
+          most around 15:30: 45% from Cubbon Park metro, 40% from MG Road metro, and 5% each from the Vidhana Soudha side, Queen&apos;s Circle and
+          Cubbon Road. The stadium takes 35,000, and people move to a less crowded gate when that beats the queue. The gate widths (3 m), the
+          split and the capacity are assumptions, and we did not tune them to match where people died.
         </p>
         <figure className="backtest-map">
           <img
             src="/backtests/chinnaswamy-slow-checks.svg"
-            alt="Map of the stadium grounds with Queen's Road on the west and Link Road on the east. Black areas, where the model reaches crush density, sit at Gates 7 to 9, Gates 1 to 3 and Gate 21; grey rings mark the gates where people died."
+            alt="Map of the stadium grounds with Queen's Road on the west and Link Road on the east. Black areas, where the model reaches crush density, run past Gates 1 to 9 on Queen's Road and sit at Gate 21, with small ones at Gates 17, 19 and 20; grey rings mark the gates where people died."
           />
         </figure>
         <ul>
@@ -99,36 +100,48 @@ export function ValidationPage() {
             {cb.reported.crushNamedAtGates.join(', ')}.
           </li>
           <li>
-            <strong>Ticket checks slowing every gate</strong> ({cb.setups.slowChecks.label}): crush density at Gates{' '}
-            {cb.setups.slowChecks.gates.map((g) => g.gate.slice(1)).join(', ')}. Of the reported gates on our map, the model flags 1, 2, 7, 17
-            and 21 and misses 6 and 18; it also flags 3, 8 and 9, which reports do not name.
+            <strong>Ticket checks slowing every gate</strong> ({cb.setups.slowChecks.label}): crush density at{' '}
+            {cb.setups.slowChecks.gates.length} of the {cb.mappedGates} gates, all but Gate 18, for{' '}
+            {cb.setups.slowChecks.minutesAtCrushAnywhere.join(' to ')} minutes in all. That includes Gates 1, 2, 6, 7, 17 and 21, which reports
+            name, but <strong>a model that flags nearly every gate cannot say which gate is the dangerous one</strong>. Picking as many gates at
+            random would do as well.
+          </li>
+          <li>
+            <strong>Road by road</strong> (is a 10 m stretch at 5 people/m² or more across its whole width?): Link Road, where 4 died, is packed
+            like that for {cb.setups.slowChecks.blockedMin.link.join(' to ')} minutes under ticket checks. Queen&apos;s Road, where 7 died, never
+            is. We assume Queen&apos;s Road is 18 m wide and Link Road 8 m, and that largely explains the difference.
           </li>
           <li>
             <strong>Every gate open at full speed:</strong> crush density for {cb.setups.allOpen.minutesAtCrushAnywhere.join(' to ')} minutes in
-            all instead of about {cb.setups.slowChecks.minutesAtCrushAnywhere[0]}, but still at Gate 1 and Gate 9, the two ends of Queen&apos;s Road
-            nearest Queen&apos;s Circle and the metro. Gate 9 is about 30 m from Gate 7, closer than our gate positions can be trusted. The model
+            all instead of {cb.setups.slowChecks.minutesAtCrushAnywhere.join(' to ')}. Only Gates 8, 9 and 21 reach it in all 3 runs. The model
             suggests opening every gate early would have lowered the risk, not removed it.
           </li>
           <li>
-            <strong>Only Gates 2, 7 and 18 open</strong> (reports say three opened, not which): crush along Queen&apos;s Road at Gates{' '}
-            {cb.setups.threeOpen.gates.filter((g) => g.crushRuns === g.runs).map((g) => g.gate.slice(1)).join(', ')}, none on Link Road. We
-            chose which gates open, so this only tests how far the queues spread.
+            <strong>Only Gates 2, 7 and 18 open</strong> (reports say three opened, not which): crush in all 3 runs at Gates{' '}
+            {cb.setups.threeOpen.gates.filter((g) => g.crushRuns === g.runs).map((g) => g.gate.slice(1)).join(', ')}, and Link Road packed
+            across for up to {cb.setups.threeOpen.blockedMin.link[1]} minutes. We chose which gates open, so this only tests how far the queues
+            spread.
+          </li>
+          <li>
+            <strong>What changed:</strong> our first run sent everyone to the nearest gate and had 30% coming from the Vidhana Soudha side. It
+            flagged {cb.before.flagged.length} gates and missed 6 and 18. We changed the inputs because most people came by the two metro
+            stations (the team&apos;s local knowledge) and crowds do move between gates. Gate 6 is now flagged only because nearly every gate is.
           </li>
         </ul>
         <figure className="backtest-map">
           <img
             src="/backtests/chinnaswamy-all-open.svg"
-            alt="The same map with every gate open at full speed: smaller black areas, only at Gate 9 and Gate 1."
+            alt="The same map with every gate open at full speed: smaller, lighter black areas, darkest at Gates 7 to 9 and Gate 21."
           />
         </figure>
         <p className="muted small">
-          Limits: in the model everyone heads for the nearest gate by walking distance and stays in that queue. On the day people moved between
-          gates, broke some open (Gates 1, 2 and 21, in a government report) and were turned away, so the model sends nobody to Gates 4 to 6
-          between the two main streams, and that is why it misses Gate 6. We took the arrival peak from the reported timeline, so the time (crush
-          from about 15:15 in the model, {cb.reported.time} reported) is not a test. {cb.crowd.toLocaleString('en-IN')} people at the gates is an
-          assumption; reports say 2 to 3 lakh were around the stadium. The model&apos;s density stops at 8 people/m², and it has no crush forces.
+          Limits: in the model people head for the nearest gate by walking distance and move to a less crowded one if that is quicker. On the
+          day people also broke gates open (Gates 1, 2 and 21, in a government report) and were turned away. We took the arrival peak from the
+          reported timeline, so the time (crush at most gates from about 15:15 in the model, {cb.reported.time} reported) is not a test.{' '}
+          {cb.crowd.toLocaleString('en-IN')} people at the gates is an assumption; reports say 2 to 3 lakh were around the stadium. The
+          model&apos;s density stops at 8 people/m², and it has no crush forces.
           Each setup is 3 runs. <a href="/plan?demo=backtest-chinnaswamy">Run it</a> yourself (the ticket-checks setup, 40,000 people for three and
-          a half hours, about a minute in the browser); sources and every input are in docs/backtest-chinnaswamy.md, and scripts/backtest-chinnaswamy re-runs it.
+          a half hours, one to three minutes in the browser); sources and every input are in docs/backtest-chinnaswamy.md, and scripts/backtest-chinnaswamy re-runs it.
         </p>
       </section>
 

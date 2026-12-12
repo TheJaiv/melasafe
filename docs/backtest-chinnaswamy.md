@@ -23,49 +23,67 @@ Shown on /validation. Re-run with `scripts/backtest-chinnaswamy` (see the end).
 - **Walkable area:** roads buffered to ASSUMED widths (Queen's Road 18 m, Link Road 8 m, Cubbon Road 20 m, MG Road 22 m; other roads 5 to 14 m by kind; footpaths 3 m), minus buildings. The underground Cubbon Park metro station does not block the street. Medians stay walls.
 - **Stadium grounds:** the KSCA grounds polygon plus Mahatma Gandhi Park (where Gates 1 to 3 are), walled, with the inside as the target.
 - **Gates:** 14 gates placed from an undated schematic gate map (positions may be tens of metres off): Gates 1 to 9 on Queen's Road and 17 to 21 on Link Road. Gates 2A and 10 to 16 are not on that map, so they are missing. Each is 3 m wide (ASSUMED) and passes up to 82 people a minute per metre (Green Guide), so about 246 a minute.
-- **Arrivals (ASSUMED shares):** Cubbon Park metro 35%, the Vidhana Soudha side through Cubbon Park 30%, MG Road metro 20%, Queen's Circle 10%, Cubbon Road east 5%.
+- **Arrivals (ASSUMED shares):** Cubbon Park metro 45%, MG Road metro 40%, Queen's Circle 5%, the Vidhana Soudha side through Cubbon Park 5%, Cubbon Road east 5%. The split is the team's local knowledge that most people came by the two metro stations. No station counts were found: Hans India (5 June 2025) reports a record day on Namma Metro, and Cubbon Park and Vidhana Soudha stations shut from 4:30 PM; a search summary says BMRCL named Vidhana Soudha among the busiest stations, which would put more on that side than we do.
+- **Capacity and gate choice:** the stadium takes 35,000 (reports say 32,000 to 40,000; ASSUMED), and people switch to a less crowded gate when the walk there beats the queue.
 - **Crowd (ASSUMED):** 40,000 people reach the gates between 14:00 and 17:00; 60% of them between about 15:12 and 15:48 (the engine's rush mode). Each setup is 3 runs: seeds 2025 to 2027 with 40,000, 48,000 and 32,000 people.
-- **Engine:** MelaSafe's own, 1 m grid, 0.5 s steps, density measured every 30 s. A gate counts as "at crush density" when someone within 25 m of it, nearest to it, is at 5 people/m² or more for at least a minute.
+- **Engine:** MelaSafe's own, 1 m grid, 0.5 s steps, density measured every 30 s. Only people outside the grounds are counted. A gate counts as "at crush density" when someone within 25 m of it, nearest to it, is at 5 people/m² or more for at least a minute.
 
 ## Results
 
-| Gate | Reported | Ticket checks, every gate (30 a minute each) | Every gate at full speed | Only 2, 7, 18 open |
+40,000 people, 3 runs each. "Before" is the first run's ticket-checks result (nearest gate only, 30% from the Vidhana Soudha side, no limit inside, people inside the grounds counted too).
+
+| Gate | Reported | Ticket checks, every gate (30 a minute each) | Every gate at full speed | Only 2, 7, 18 open | Before (ticket checks) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 died | 3 of 3 runs, 77 to 174 min | 2 of 3, up to 115 min | 3 of 3, 5 to 102 min | 3 of 3, 200 to 202 min |
+| 2 | crush named | 3 of 3, 68 to 134 | 2 of 3, up to 102 | 3 of 3, 47 to 133 | 3 of 3, 109 to 123 |
+| 3 | | 3 of 3, 65 to 128 | 2 of 3, up to 96 | 3 of 3, 20 to 126 | 2 of 3, up to 95 |
+| 4 | | 3 of 3, 66 to 126 | 2 of 3, up to 90 | none | none |
+| 5 | | 3 of 3, 63 to 127 | 2 of 3, up to 89 | none | none |
+| 6 | 2 died | 3 of 3, 66 to 128 | 2 of 3, up to 86 | none | **none** |
+| 7 | 4 died | 3 of 3, 109 to 132 | 2 of 3, up to 99 | 3 of 3, 57 to 134 | 3 of 3, 22 to 112 |
+| 8 | | 3 of 3, 111 to 198 | 3 of 3, 4 to 130 | 3 of 3, 48 to 133 | 3 of 3, 122 to 131 |
+| 9 | | 3 of 3, 177 to 205 | 3 of 3, 36 to 134 | 2 of 3, up to 18 | 3 of 3, 191 to 204 |
+| 17 | crush named (4 died at 17 to 21) | 2 of 3, up to 106 | 2 of 3, up to 91 | 1 of 3, 4 | 2 of 3, up to 44 |
+| 18 | crush named | **none** | none | 3 of 3, 10 to 122 | **none** |
+| 19 | | 2 of 3, up to 45 | 2 of 3, up to 95 | 2 of 3, up to 35 | none |
+| 20 | | 3 of 3, 18 to 77 | 2 of 3, up to 96 | 1 of 3, 12 | none |
+| 21 | crush named, forced open | 3 of 3, 180 to 204 | 3 of 3, 37 to 134 | none | 3 of 3, 134 |
+| Anywhere | | 189 to 205 min | 40 to 134 min | 57 to 133 min | 200 to 203 min |
+
+**Road by road.** Fixed before the runs: a road is "blocked" while some 10 m stretch has 5 people/m² or more across its whole width.
+
+| Road | Reported deaths | Ticket checks | Every gate at full speed | Only 2, 7, 18 open |
 | --- | --- | --- | --- | --- |
-| 1 | 1 died | 3 of 3 runs, 200 to 202 min, from 14:09 | 3 of 3, 44 to 74 min, from 15:20 | 3 of 3, 61 to 124 min |
-| 2 | crush named | 3 of 3, 109 to 123 min, from 15:28 | none | 3 of 3, 80 to 133 min |
-| 3 | | 2 of 3, up to 95 min | none | 3 of 3, 37 to 108 min |
-| 4, 5 | | none | none | none |
-| 6 | 2 died | **none** | none | none |
-| 7 | 4 died | 3 of 3, 22 to 112 min, from 15:33 | none | 3 of 3, 41 to 70 min |
-| 8 | | 3 of 3, 122 to 131 min | none | 3 of 3, 30 to 64 min |
-| 9 | | 3 of 3, 191 to 204 min, from 14:07 | 3 of 3, 41 to 59 min, from 15:17 | 1 of 3 |
-| 17 | crush named (4 died at 17 to 21) | 2 of 3, up to 44 min, from 15:18 | none | none |
-| 18 | crush named | **none** | none | none |
-| 19, 20 | | none | none | none |
-| 21 | crush named, forced open | 3 of 3, 134 min, from 15:17 | none | none |
-| Anywhere | | 200 to 203 min in all | 47 to 78 min in all | 81 to 133 min in all |
+| Queen's Road (assumed 18 m wide) | 7 | never | never | 0 to 40 min |
+| Link Road (assumed 8 m wide) | 4 | 109 to 183 min | 3 to 111 min | 0 to 103 min |
 
 **For the deck:**
 
-- The model puts the worst crowding on **Queen's Road**, where 7 of the 11 deaths happened, in every setup.
-- With ticket checks slowing every gate, it flags **Gates 1, 2, 7, 17 and 21**, all named in reports. It **misses Gates 6 and 18**, and it also flags **Gates 3, 8 and 9**, which reports do not name.
-- With every gate open at full speed, crush density drops from about 200 minutes to 47 to 78, still at the two ends of Queen's Road (Gates 1 and 9). The model suggests opening every gate early would have **lowered the risk, not removed it**.
+- **The gate-by-gate match tells nothing apart.** With ticket checks the model puts crush density at 13 of the 14 mapped gates. It covers 6 of the 7 named ones (all but 18), and 13 gates picked at random would cover 6 or 7 every time.
+- Before the change it flagged 8, hit 5 and missed 6 and 18; 8 picked at random do that well about 30% of the time. That was weak evidence, and it is now none.
+- The change that does this is people moving to less crowded gates. With the new shares and capacity but nearest gate only (1 run), it flags Gates 1, 7, 8, 9, 17 and 21.
+- Link Road, where 4 died, is blocked across in the model; Queen's Road, where 7 died, is not under ticket checks. Our assumed widths largely explain that.
+- With every gate open at full speed there is less crush density (40 to 134 min against 189 to 205). The model suggests opening every gate early would have **lowered the risk, not removed it**.
+
+**2 and 3 lakh people** (the reported crowd): not in yet. These runs are slow and will be added here.
 
 ## Limits (say these out loud)
 
-- **Nearest gate only.** In the model everyone walks to the nearest gate and stays in its queue. On the day people moved between gates, broke some open and were turned away. So the model sends nobody to Gates 4 to 6, between the two main streams, and that is why it misses Gate 6.
-- **Gate positions** come from a schematic and may be tens of metres off. Gate 9, which the model flags, is about 30 m from Gate 7.
+- **Gate choice is simple.** People walk to the nearest gate and move to a less crowded one when that is quicker. On the day people also broke gates open and were turned away.
+- **Gate positions** come from a schematic and may be tens of metres off. Gate 9 is about 30 m from Gate 7.
 - **Time is not a test.** The arrival peak was taken from the reported timeline.
-- **Crowd size and arrival shares are assumptions.** 40,000 at the gates against 2 to 3 lakh reported around the stadium.
+- **Crowd size, arrival shares, capacity and road widths are assumptions.** 40,000 at the gates against 2 to 3 lakh reported around the stadium.
 - **The engine** caps density at 8 people/m², walks people faster in dense crowds than lab data (see /validation), and has no crush forces. Treat crush density as unsafe, not as a prediction of deaths.
-- **A big run:** the demo card (`/plan?demo=backtest-chinnaswamy`) runs the ticket-checks setup, 40,000 people for three and a half hours, in about a minute in the browser. Above 20,000 people the plan screen skips the safe limit, "If more come" and the barricade check.
+- **A big run:** the demo card (`/plan?demo=backtest-chinnaswamy`) runs the ticket-checks setup, 40,000 people for three and a half hours, in one to three minutes in the browser. Above 20,000 people the plan screen skips the safe limit, "If more come" and the barricade check.
 
 ## Re-run
 
+The committed results are in `scripts/backtest-chinnaswamy/results/` (`before.json` is the first run). The same seed gives the same numbers.
+
 ```bash
 cd scripts/backtest-chinnaswamy
-python3 -I build_layout.py                 # writes layout.json
-npx tsx run.ts slow-checks 40000 3 > out-slow-checks.jsonl   # also all-open, three-open; about a minute a run
-python3 -I summarize.py                    # per-gate table, writes summary.json
-HEAT=1 npx tsx run.ts slow-checks 40000 1 && python3 -I draw_heat.py heat-slow-checks-2025.json ../../public/backtests/chinnaswamy-slow-checks.svg "title"
+python3 -I build_layout.py                 # needs numpy; writes layout.json (--demo also writes the demo card's layout)
+npx tsx run.ts slow-checks 40000 2025      # also all-open, three-open; seeds 2025 to 2027; -nearest turns gate switching off
+python3 -I summarize.py                    # per-gate and per-road table
+python3 -I draw_heat.py results/heat-slow-checks-40000.json ../../public/backtests/chinnaswamy-slow-checks.svg "title"
 ```

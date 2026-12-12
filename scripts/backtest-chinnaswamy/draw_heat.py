@@ -58,9 +58,7 @@ out.append('<text x="%.0f" y="%.0f" font-size="13" fill="#777" text-anchor="midd
 # Heat.
 cell = heat["cell"]
 mn = heat["min"]
-for i, m in enumerate(heat["heat"]):
-    if m <= 0:
-        continue
+for i, m in heat["squares"]:
     r, c = divmod(i, heat["w"])
     x, y = mn["x"] + c * cell, mn["y"] + r * cell
     if not (X0 <= x < X1 and Y0 <= y < Y1):
