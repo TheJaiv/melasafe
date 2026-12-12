@@ -3,8 +3,8 @@
 - Lane: B (app)
 - Depends on: A22 (ranges); A24 and D03 for the page's content (show "coming" until they land)
 - Files: src/app/HowWeKnow.tsx (new), src/app/EventPlanPanel.tsx, src/app/ScoreCard.tsx, src/validation/ValidationPage.tsx (new), src/main.tsx
-- Owner:
-- Started:
+- Owner: Shrey (lane B agent, Windows laptop)
+- Started: Sat 12 Dec 07:20 IST
 
 ## Goal
 
