@@ -18,7 +18,7 @@ The fourth review's skeptical judge: Pushkar, Kashi and Chinnaswamy are all red,
 ## Done when
 
 - [ ] one demo card shows Safe at its claim, with a source for the crowd
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -28,4 +28,4 @@ Sat 21:15: the first box cannot be ticked honestly (DECISIONS 21:15). Done: `kas
 
 ## Result
 
-not on live yet: 6c963c9 (live was at bd8e14b at 21:17 Sat). The only visible change is one new line at the end of "How we got this".
+Closed Sat 21:34 on Aditya's call, with no demo card: the first box stays unticked because no candidate is honestly Safe (DECISIONS 21:15). Added `kashiOrdinaryDay` (no crush minutes, verdict Tight) with a test and a `demo-numbers.ts` row, and a limit note in "How we got this" that says "estimate", not "lower bound". The code (6c963c9) is on `live`. The ordinary-day numbers were measured before B36 adds buildings to Kashi.
