@@ -11,7 +11,7 @@ export const SLOW_SPEED = 5 / 3.6 // m/s on a road over 80% full
 const SLOW_LOAD = 0.8
 export const CAR_SPACE_M = 7 // road one car takes up, bumper to bumper
 const TWO_WHEELER_UNITS = 0.3 // of a car's space
-const TWO_WHEELER_PEOPLE = 2
+export const TWO_WHEELER_PEOPLE = 2
 const DROPOFF_SEC = 30
 /** Default share of cars that drop people off and leave; the rest, and all two-wheelers, park.
  * A scenario can set its own (`Scenario.dropoffShare`, task A21). */
