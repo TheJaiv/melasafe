@@ -32,13 +32,17 @@ Jaiv: "if u need permission of polic for ur big event u can direct get the appli
 
 ## Done when
 
-- [ ] docs/permission-letter.md lists the fields with a source for each
-- [ ] Pushkar and Shanti Vihar print a letter in English and Hindi, with blanks where nothing was typed
-- [ ] a test: nothing the organiser types reaches the plan link
-- [ ] `npm run check` passes
+- [x] docs/permission-letter.md lists the fields with a source for each
+- [x] Pushkar and Shanti Vihar print a letter in English and Hindi, with blanks where nothing was typed
+- [x] a test: nothing the organiser types reaches the plan link
+- [x] `npm run check` passes
 
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
+- Done in one go. Checked on the dev server with `window.print` stubbed: Shanti Vihar (English, one field typed) and Pushkar (English and Hindi, nothing typed) build the full letter with blanks. Gotchas: some police sites would not load (Odisha timed out, a West Bengal notice was 404, Assam's SOP is a scanned PDF); docs/permission-letter.md says which sources were read only through search summaries.
+
 ## Result
+
+A "Permission letter" button drafts the covering application to the police in English or Hindi from the plan (the annexure's own lines), with the organiser's typed details or blank lines, kept out of the plan link; fields and sources in docs/permission-letter.md. 518 tests pass.

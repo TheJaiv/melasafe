@@ -7,6 +7,8 @@ import { AnnexurePage } from './Annexure'
 import { planPayload, type PlanPayload, type RoadsFrom } from './planLink'
 import { PlanLinkBox, usePlanLink } from './PlanLinkBox'
 import { annexureText, type AnnexureExtra } from './annexureText'
+import { LetterForm, PermissionLetterPage } from './PermissionLetter'
+import { EMPTY_APPLICANT, permissionLetterText, type Applicant } from './permissionLetterText'
 import { nearestLabel, verdictLine } from './eventPlanView'
 import { useMap } from './MapView'
 import { captureMapImage } from './printMap'
@@ -25,7 +27,7 @@ import {
 import './printPack.css'
 import { TrafficAdvisoryPage } from './TrafficPanel'
 
-type View = 'plan' | 'banners' | 'cards' | 'traffic' | 'annexure'
+type View = 'plan' | 'banners' | 'cards' | 'traffic' | 'annexure' | 'letter'
 
 // The main map, for the picture on the printed plan. MapGrab sits inside <MapView> and registers it.
 let mainMap: MapLibreMap | null = null
@@ -113,6 +115,9 @@ export function PrintPack({
   const [mapImage, setMapImage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
+  // C17: the organiser's details for the police letter live here only: not saved, not sent, not in the plan link.
+  const [letterOpen, setLetterOpen] = useState(false)
+  const [applicant, setApplicant] = useState<Applicant>(EMPTY_APPLICANT)
 
   const dateText = formatEventDate(date)
   const message = guestMessage(plan, layout, scenario, safety, dateText, metrics)
@@ -194,12 +199,18 @@ export function PrintPack({
         <button type="button" className="btn" disabled={!metrics || checking} onClick={() => print('annexure')}>
           Permission annexure
         </button>
+        <button type="button" className="btn" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={() => setLetterOpen((o) => !o)}>
+          Permission letter
+        </button>
         {traffic && (
           <button type="button" className="btn" onClick={() => print('traffic')}>
             Traffic advisory
           </button>
         )}
       </div>
+      {letterOpen && metrics && (
+        <LetterForm applicant={applicant} onChange={setApplicant} language={language} disabled={checking} onPrint={() => print('letter')} />
+      )}
       {onOpenPlan && <PlanLinkBox link={link} payload={payload} onOpen={onOpenPlan} />}
       {checking && <p className="muted small">The one-page plan prints when the check of how many people it holds is done.</p>}
       {!safety && (
@@ -248,6 +259,13 @@ export function PrintPack({
                 mockLine={mock ? mockLine : ''}
                 language={language}
                 link={link}
+              />
+            )}
+            {view === 'letter' && metrics && (
+              <PermissionLetterPage
+                text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, annexureExtra ?? {}, applicant)}
+                language={language}
+                mockLine={mock ? mockLine : ''}
               />
             )}
             {view === 'traffic' && traffic && (

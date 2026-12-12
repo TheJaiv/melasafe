@@ -270,8 +270,11 @@ export function annexureText(
   const t = extra.tested
   const before = metrics.minutesAboveDanger
   let recommendation: string[] | null = null
+  // The crowd itself fits (no minute at crush risk and the claim is under the safe limit), even when the verdict is only "Tight"
+  // for the parking (A33, Shanti Vihar): approve the claim with conditions, never "no tested change makes it safe".
+  const fits = metrics.minutesAboveDanger < 1 && (plan.safeLimitRange?.low ?? plan.safeLimit ?? 0) >= plan.expectedPeople
   if (limit) {
-    if (plan.verdict === 'safe') recommendation = [w.recSafe(claimed), ...conditions]
+    if (plan.verdict === 'safe' || fits) recommendation = [w.recSafe(claimed), ...conditions]
     else if (t?.safer && t.after.minutesAboveDanger < 1)
       recommendation = [w.recWithConditions(limit, claimed), w.recFix(t.description, before, t.after.minutesAboveDanger), ...conditions]
     else if (t?.safer) recommendation = [w.recLowers(limit, t.description, before, t.after.minutesAboveDanger)]

@@ -1,0 +1,22 @@
+/* The police permission letter (C17): the organiser's form in Print and share, and an A4 letter, print only. */
+.print-pack-ui .pl-form { margin: 8px 0 12px; }
+.print-pack-ui .pl-form label { display: block; margin: 0 0 8px; }
+.print-pack-ui .pl-form input,
+.print-pack-ui .pl-form select { display: block; width: 100%; margin-top: 2px; font: inherit; }
+
+@page letter { size: A4 portrait; margin: 16mm 18mm 14mm; }
+
+@media print {
+  .pl-page { page: letter; font-size: 10.5pt; line-height: 1.35; }
+  .print-root .pl-page p { margin: 0 0 1.2mm; }
+  .pl-head { display: flex; justify-content: space-between; gap: 10mm; margin-bottom: 4mm; }
+  .pl-to { margin-bottom: 4mm; }
+  .pl-label { font-weight: 600; }
+  .print-root .pl-page .pl-subject { font-weight: 600; margin: 2mm 0 3mm; }
+  .print-root .pl-blocks { list-style: decimal; padding-left: 6mm; margin: 2mm 0 3mm; }
+  .pl-blocks > li { margin-bottom: 1mm; break-inside: avoid; }
+  .print-root .pl-blocks ul { list-style: disc; padding-left: 5mm; }
+  .pl-enclosure { padding-left: 4mm; }
+  .pl-sign { margin-top: 6mm; break-inside: avoid; }
+  .pl-footer { margin-top: 6mm; font-size: 8pt; color: #333; }
+}
