@@ -5,5 +5,22 @@
   "uploaded_at": "2026-12-11T23:11:55.417047+00:00",
   "run_id": "dataset-b8647d9d-8bd5-4583-ac6b-4f5589fe7b91-1797046792895",
   "estimated_credits": 26.0,
-  "launched_at": "2026-12-12T03:39:53.227814+00:00"
+  "launched_at": "2026-12-12T03:39:53.227814+00:00",
+  "status": "succeeded",
+  "row_count": 1291,
+  "kept": 2582,
+  "fix_changed": 0,
+  "not_json": 0,
+  "evaluation_status": "succeeded",
+  "quality": {
+    "grade_before": "B",
+    "grade_after": "B",
+    "score_before": 7.0,
+    "score_after": 8.5,
+    "percentile_after": 41.4,
+    "improvement_percent": 21.4
+  },
+  "restyled": 593,
+  "translated_only": 1989,
+  "no_prompt": 0
 }

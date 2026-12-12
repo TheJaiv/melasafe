@@ -100,13 +100,72 @@ def fix_of(completion):
         return None, None
 
 
+def fix_key(fix):
+    """What must not change: kind, target and parameters. The description may be restyled or translated."""
+    if not isinstance(fix, dict):
+        return None
+    return json.dumps({"kind": fix.get("kind"), "targetId": fix.get("targetId"), "params": fix.get("params")}, sort_keys=True)
+
+
+def parse_completion(text):
+    try:
+        body = (text or "").strip()
+        data = json.loads(body[body.find("{") : body.rfind("}") + 1])
+        return data if isinstance(data, dict) and "fix" in data else None
+    except ValueError:
+        return None
+
+
+def postprocess(body: str) -> dict:
+    """adapted.jsonl from the download. Columns: prompt and completion (the source row, translated for a Hindi
+    copy), enhanced_completion (restyled), target_language_code ('original' or 'hi'), id (the rows.jsonl id).
+    Each row keeps the restyled completion if its fix (kind, target, parameters) is the simulator's; else the
+    translated one if that kept the fix; else it is dropped."""
+    originals = {}
+    for l in ROWS.read_text().splitlines():
+        if l.strip():
+            r = json.loads(l)
+            originals[r["id"]] = fix_key(json.loads(r["completion"])["fix"])
+    kept, stats = [], {"kept": 0, "restyled": 0, "translated_only": 0, "fix_changed": 0, "not_json": 0, "no_prompt": 0}
+    for line in body.splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        prompt = row.get("prompt") or ""
+        want = originals.get(row.get("id"))
+        if not prompt.strip() or want is None:
+            stats["no_prompt"] += 1
+            continue
+        restyled, plain = parse_completion(row.get("enhanced_completion")), parse_completion(row.get("completion"))
+        if restyled is None and plain is None:
+            stats["not_json"] += 1
+            continue
+        if restyled is not None and fix_key(restyled["fix"]) == want:
+            data, stats["restyled"] = restyled, stats["restyled"] + 1
+        elif plain is not None and fix_key(plain["fix"]) == want:
+            data, stats["translated_only"] = plain, stats["translated_only"] + 1
+        else:
+            stats["fix_changed"] += 1
+            continue
+        language = "en" if row.get("target_language_code") in (None, "", "original") else row["target_language_code"]
+        kept.append({"id": row.get("id"), "prompt": prompt, "completion": json.dumps(data, ensure_ascii=False), "language": language})
+    stats["kept"] = len(kept)
+    OUT.write_text("".join(json.dumps(k, ensure_ascii=False) + "\n" for k in kept))
+    print(f"{stats} -> {OUT.relative_to(ROOT)}")
+    return stats
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--upload", action="store_true")
     ap.add_argument("--launch", action="store_true")
     ap.add_argument("--download", action="store_true")
+    ap.add_argument("--reprocess", action="store_true", help="redo adapted.jsonl from the saved download, no network")
     ap.add_argument("--hindi-share", type=float, default=None, help=f"share of rows with a Hindi copy (default {SAMPLE_RATE}; 0 = English only)")
     args = ap.parse_args()
+    if args.reprocess:
+        save_job(**postprocess(RAW.read_text()))
+        return
     c = client()
 
     if args.upload:
@@ -129,32 +188,11 @@ def main():
         print(f"status {status.status}, rows {status.row_count}")
         body = c.datasets.download(dataset_id, file_format="jsonl").read().decode("utf-8")
         RAW.write_text(body)
-        originals = {}
-        for l in ROWS.read_text().splitlines():
-            if l.strip():
-                r = json.loads(l)
-                originals[r["prompt"]] = fix_of(r["completion"])[0]
-        kept, changed, broken = [], 0, 0
-        for line in body.splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            prompt = row.get("enhanced_prompt") or row.get("original_prompt") or ""
-            fix, data = fix_of(row.get("enhanced_completion") or "")
-            if fix is None:
-                broken += 1
-                continue
-            original = originals.get(row.get("original_prompt") or "") or fix_of(row.get("original_completion") or "")[0]
-            if original is not None and fix != original:
-                changed += 1
-                continue
-            kept.append({"prompt": prompt, "completion": json.dumps(data, ensure_ascii=False), "language": row.get("language") or row.get("target_language") or ""})
-        OUT.write_text("".join(json.dumps(k, ensure_ascii=False) + "\n" for k in kept))
-        print(f"kept {len(kept)}, fix changed {changed}, not JSON {broken} -> {OUT.relative_to(ROOT)}")
+        stats = postprocess(body)
         ev = c.datasets.wait_for_evaluation(dataset_id, timeout=3600)
         q = ev.quality
         scores = q.model_dump() if q else None
-        save_job(status=status.status, row_count=status.row_count, kept=len(kept), fix_changed=changed, not_json=broken, evaluation_status=ev.status, quality=scores)
+        save_job(status=status.status, row_count=status.row_count, **stats, evaluation_status=ev.status, quality=scores)
         print(f"evaluation {ev.status}: {scores}")
         return
 
