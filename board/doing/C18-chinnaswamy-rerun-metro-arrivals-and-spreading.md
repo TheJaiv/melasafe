@@ -38,6 +38,7 @@ Jaiv, on the Chinnaswamy demo: "people are not coming fromsoudha side manily fro
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
 
 - **22:30, Aditya's session: the 40,000 results are published** (/validation, the card, both maps, the doc with "before" kept, DECISIONS). Re-running slow-checks 40000 2025 on the current engine gave identical numbers.
+  - The demo card matches /validation: src/demos/chinnaswamy.layout.json with `chinnaswamyDay` and the app's settings gives the same crush minutes (203.8), 5,000 left outside, and the same minutes at all 14 gates.
 - **Left: only the 2 and 3 lakh runs.** A second copy of the 12 runs started on Aditya's MacBook at 22:26, two at a time, in the `melasafe-c` worktree (`scripts/backtest-chinnaswamy/results/`, log in the session scratchpad). Jaiv's copy below is still a valid source: use whichever finishes first. Then add them to docs/backtest-chinnaswamy.md and DECISIONS; the card and /validation stay at 40,000.
   - If the MacBook restarts: in `melasafe-c/scripts/backtest-chinnaswamy` run `python3 -I build_layout.py` (needs numpy), then `npx tsx run.ts <setup> <people> <seed>` for setups slow-checks and three-open, people 200000 and 300000, seeds 2025 to 2027, two at a time (about 0.6 GB and 7 to 11 minutes a 2 lakh run). Do not pull engine changes into that worktree while the batch runs; before publishing, check all 12 files name one `engine`, or show the engine did not change.
 
