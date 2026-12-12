@@ -41,3 +41,5 @@ After Run, the first thing on screen is the answer, not the animation: is it saf
 ## Result
 
 The event plan screen shows lane A's real plan (A14 safe limit, A18 plan) on both demos; a tight verdict now names its reason when it is the parking.
+
+Sat 10:30, after DECISIONS 09:45: the limit reads as A28's range, rounded, for the same arrival pace ("Not safe for 6,700 people arriving over 2 hours. This layout holds about 1,600 to 1,700 in the same time."), never "at once"; A28's reason line sits under the verdict and first in How we got this. Checked on Pushkar and Shanti Vihar, no console errors.
