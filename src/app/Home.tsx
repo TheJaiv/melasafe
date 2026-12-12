@@ -7,22 +7,50 @@ import { Mark } from './Mark'
 import { DarkSwitch } from './DarkSwitch'
 import './home.css'
 
-// The pictures and figures come from scripts/home-figure.ts, and the sample verdict, actions, banner, volunteer card and
-// message are what the app prints for the same Pushkar example. Update them if the engine or the demo changes.
-const PICTURES = [
-  {
+// Every Pushkar figure on this page is in this block. The pictures and figures come from scripts/home-figure.ts, and the sample
+// verdict, actions, banner, volunteer card and message are what the app prints for the same example. Update them if the
+// engine or the demo changes.
+const PUSHKAR = {
+  claimed: {
     src: '/home/pushkar-claimed.svg',
     title: '6,700 people claimed',
     result: '99 minutes with a spot at crush risk.',
     alt: 'Plan of the temple ground with 6,700 people: dense red and dark red patches where the crowd is packed at crush risk.',
   },
-  {
+  safe: {
     src: '/home/pushkar-safe.svg',
     title: '1,600 people, within the safe limit',
     result: 'No minute at crush risk.',
     alt: 'The same plan with 1,600 people: the crowd is spread out, with no red patches.',
   },
-]
+  scene: 'Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.',
+  holds: 'about 1,600 to 1,700 people',
+  crush: 'near the sanctum, 5:51 to 7:30 AM',
+  actions: [
+    '5:51 to 7:30 AM: pause entry at the sanctum and let people in in batches.',
+    'Have 12 volunteers in place before 5:49 AM.',
+    '66 cars will not fit: ask guests to share cars or come by auto, or find more parking.',
+  ],
+  parking: '66 cars find no space.',
+  banners: 'S1 to S4, to lead cars to it.',
+  volunteers: '12 people at 4 posts, 5:49 AM to 7:30 AM.',
+  banner: 'S1, for cars. Put it near the main steps (north).',
+  card: {
+    post: 'V1 · 6 people',
+    place: 'near the main steps (north)',
+    duty: 'keep the gate clear; stop entry if people stand still inside.',
+    time: '5:49 AM to 7:30 AM',
+    stop: 'if more have gone in: 200 by 5:30, 800 by 6:00, 1,400 by 6:30.',
+  },
+  message: [
+    'Kartik Purnima morning at Brahma Temple, Pushkar Mela: it starts at 5:00 AM.',
+    'Please come in by the main steps (north).',
+    'Parking: please use Parking ground.',
+    'Please walk slowly, do not push, and keep children by the hand.',
+  ],
+}
+
+const PICTURES = [PUSHKAR.claimed, PUSHKAR.safe]
 
 /** People per m² at the bottom of each band, for the key under the pictures. */
 const KEY: [number, string][] = [
@@ -87,7 +115,7 @@ export function Home() {
       <Reveal className="home-section">
         <h2>See where the crowd packs</h2>
         <p className="home-note">
-          The same ground, the same morning: Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:52. The crowd of 6,700 is an estimate.
+          The same ground, the same morning: {PUSHKAR.scene}
         </p>
         <div className="home-pair">
           {PICTURES.map((p) => (
@@ -114,63 +142,62 @@ export function Home() {
       <Feature title="Know how many it can hold" text="A plain verdict, a safe number as a range, and where and when the crush starts.">
         <p className="home-verdict">Not safe</p>
         <p>
-          <strong>Holds safely:</strong> about 1,600 to 1,700 people
+          <strong>Holds safely:</strong> {PUSHKAR.holds}
         </p>
         <p>
-          <strong>Crush risk:</strong> near the sanctum, 5:51 to 7:30 AM
+          <strong>Crush risk:</strong> {PUSHKAR.crush}
         </p>
       </Feature>
 
       <Feature title="Know what to do, and when" text="Up to three actions, with times and numbers.">
         <ol>
-          <li>5:51 to 7:30 AM: pause entry at the sanctum and let people in in batches.</li>
-          <li>Have 12 volunteers in place before 5:49 AM.</li>
-          <li>66 cars will not fit: ask guests to share cars or come by auto, or find more parking.</li>
+          {PUSHKAR.actions.map((action) => (
+            <li key={action}>{action}</li>
+          ))}
         </ol>
       </Feature>
 
       <Feature title="Parking and site plan" text="Where cars park and how many will not fit, and where banners, barricades and volunteers go, from what time.">
         <p>
-          <strong>Parking ground:</strong> 66 cars find no space.
+          <strong>Parking ground:</strong> {PUSHKAR.parking}
         </p>
         <p>
-          <strong>Banners:</strong> S1 to S4, to lead cars to it.
+          <strong>Banners:</strong> {PUSHKAR.banners}
         </p>
         <p>
-          <strong>Volunteers:</strong> 12 people at 4 posts, 5:49 AM to 7:30 AM.
+          <strong>Volunteers:</strong> {PUSHKAR.volunteers}
         </p>
       </Feature>
 
       <Feature title="Banners to print" text="One page for each banner, with where to put it up.">
         <div className="home-banner">
           <p>Parking ground</p>
-          <span>S1, for cars. Put it near the main steps (north).</span>
+          <span>{PUSHKAR.banner}</span>
         </div>
       </Feature>
 
       <Feature title="Volunteer cards" text="A card for each post: place, duty, time, and when to stop entry.">
         <p>
-          <strong>V1 · 6 people</strong>
+          <strong>{PUSHKAR.card.post}</strong>
         </p>
         <p>
-          <strong>Place:</strong> near the main steps (north)
+          <strong>Place:</strong> {PUSHKAR.card.place}
         </p>
         <p>
-          <strong>Duty:</strong> keep the gate clear; stop entry if people stand still inside.
+          <strong>Duty:</strong> {PUSHKAR.card.duty}
         </p>
         <p>
-          <strong>Time:</strong> 5:49 AM to 7:30 AM
+          <strong>Time:</strong> {PUSHKAR.card.time}
         </p>
         <p>
-          <strong>Stop entry</strong> if more have gone in: 200 by 5:30, 800 by 6:00, 1,400 by 6:30.
+          <strong>Stop entry</strong> {PUSHKAR.card.stop}
         </p>
       </Feature>
 
       <Feature title="A message for your guests" text="Ready for WhatsApp: which way to come in and where to park. You choose who gets it.">
-        <p>Kartik Purnima morning at Brahma Temple, Pushkar Mela: it starts at 5:00 AM.</p>
-        <p>Please come in by the main steps (north).</p>
-        <p>Parking: please use Parking ground.</p>
-        <p>Please walk slowly, do not push, and keep children by the hand.</p>
+        {PUSHKAR.message.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
       </Feature>
 
       <Feature title="Paper for the permission" text="A one-page plan, and an annexure to attach to the application.">
