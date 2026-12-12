@@ -3,8 +3,8 @@
 - Lane: B (either lane B session), **top priority now**, before B29 and D07. An exception to the freeze (DECISIONS 21:25).
 - Depends on: B30 (done), A36 (done)
 - Files: public/venues/pushkar.buildings.json and kashi.buildings.json (new, baked), src/app/exampleVenue.ts, src/demos/kashiVishwanath.ts, src/demos/demos.ts, public/home/*.svg, src/app/Home.tsx, README.md, and every file listed below
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows)
+- Started: Sat 22:05
 
 ## Goal
 
