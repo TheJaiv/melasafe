@@ -3,8 +3,8 @@
 - Lane: any (submission)
 - Depends on: B09
 - Files: README.md
-- Owner:
-- Started:
+- Owner: Aditya (lane D, MacBook, main tree)
+- Started: Sat 10:50 IST
 
 ## Goal
 
