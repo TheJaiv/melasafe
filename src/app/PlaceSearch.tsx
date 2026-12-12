@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { createThrottle, nominatimUrl, parseNominatim, type Place } from './mapHelpers'
+import { createThrottle, nominatimUrl, parseNominatim, searchTries, type Place } from './mapHelpers'
 
 // One shared throttle: Nominatim allows at most 1 request a second.
 const nextSlot = createThrottle(1000)
@@ -7,7 +7,8 @@ const nextSlot = createThrottle(1000)
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'results'; places: Place[] }
+  /** `instead`: nothing was found for what was typed, so these are for this shorter text. */
+  | { kind: 'results'; places: Place[]; instead?: string }
   | { kind: 'error'; message: string }
 
 /** Search box for the venue (OpenStreetMap Nominatim). Searches on submit, not while typing. */
@@ -25,14 +26,20 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
     const ctrl = new AbortController()
     current.current = ctrl
     setState({ kind: 'loading' })
-    const timeout = setTimeout(() => ctrl.abort(), 10_000)
+    const timeout = setTimeout(() => ctrl.abort(), 15_000)
     try {
-      const wait = nextSlot()
-      if (wait) await new Promise((r) => setTimeout(r, wait))
-      const res = await fetch(nominatimUrl(q), { signal: ctrl.signal, headers: { Accept: 'application/json' } })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const places = parseNominatim(await res.json())
-      if (current.current === ctrl) setState({ kind: 'results', places })
+      let places: Place[] = []
+      let used = q
+      for (const text of searchTries(q)) {
+        const wait = nextSlot()
+        if (wait) await new Promise((r) => setTimeout(r, wait))
+        const res = await fetch(nominatimUrl(text), { signal: ctrl.signal, headers: { Accept: 'application/json' } })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        places = parseNominatim(await res.json())
+        used = text
+        if (places.length > 0) break
+      }
+      if (current.current === ctrl) setState({ kind: 'results', places, ...(used !== q && { instead: used }) })
     } catch {
       if (current.current === ctrl) {
         setState({ kind: 'error', message: 'Place search is not answering right now. Try again, or use the example venue.' })
@@ -61,7 +68,10 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
         </button>
       </form>
       {state.kind === 'error' && <p className="muted">{state.message}</p>}
-      {state.kind === 'results' && state.places.length === 0 && <p className="muted">No places found. Try a shorter name or add the city.</p>}
+      {state.kind === 'results' && state.places.length === 0 && <p className="muted">No places found. Use the name and the city, for example Rajputana Hostel Varanasi.</p>}
+      {state.kind === 'results' && state.places.length > 0 && state.instead && (
+        <p className="muted">Nothing found for all of that. These are for “{state.instead}”:</p>
+      )}
       {state.kind === 'results' && state.places.length > 0 && (
         <ul className="place-results">
           {state.places.map((p) => (
@@ -81,7 +91,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place) => void }) {
         </ul>
       )}
       {picked && state.kind === 'idle' && <p className="muted">Venue: {picked}</p>}
-      <p className="muted small">Search by OpenStreetMap Nominatim. The dashed box is the 300 × 300 m area we simulate.</p>
+      <p className="muted small">Search by OpenStreetMap Nominatim.</p>
     </div>
   )
 }

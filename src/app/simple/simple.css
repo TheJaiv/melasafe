@@ -14,6 +14,15 @@
 }
 .simple-big { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
 .simple a.btn-main { color: #fff; }
+/* Not ready yet (B39): pale with an outline, so it does not look like a button that was pressed. */
+.simple .btn-main:disabled, :root.look-dark .simple .btn-main:disabled { background: transparent; border: 1px dashed var(--control, #c9c9c2); color: var(--muted, #666); }
+/* The line under the question keeps its space, so a message does not push the map away from the finger that tapped it (B39). */
+.simple-status { margin: 0; min-height: 44px; }
+.simple-status > p { margin: 0; }
+@media (max-width: 720px) { .simple-status-entrance { min-height: 78px; } } /* one entrance takes two lines on a phone */
+.simple-status .entrance-list { margin: 0; }
+.simple-status .entrance-list li:first-child { border-top: 0; }
+.place-tag { pointer-events: none; }
 .simple-field { display: flex; flex-direction: column; gap: 4px; }
 .simple-field input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--control, #c9c9c2); border-radius: var(--radius-control, 4px); background: var(--surface, #fff); }
 .simple-hours { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

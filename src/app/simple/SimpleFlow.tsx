@@ -6,7 +6,7 @@ import { toLatLng } from '../../shared/geo'
 import type { LatLng, Layout, Vec2 } from '../../shared/types'
 import { Mark } from '../Mark'
 import { placeAt } from '../newPlace'
-import { buildingUnder, entranceQuestion, type Paths, setOpenGround } from '../entrances'
+import { buildingUnder, entranceQuestion, entrancesOf, type Paths, setOpenGround } from '../entrances'
 import { EntranceList } from '../EntranceQuestion'
 import { PlaceSearch } from '../PlaceSearch'
 import { sameShape } from '../tileBuildings'
@@ -32,7 +32,8 @@ import {
 import './simple.css'
 
 type Screen = 'place' | 'go' | 'enter' | 'come' | 'people' | 'answer'
-const STEP: Record<Screen, number> = { place: 1, go: 2, enter: 2, come: 2, people: 3, answer: 4 }
+/** The four questions of the front page. The way in belongs to "where do people go"; the answer is no question. */
+const STEP: Record<Exclude<Screen, 'answer'>, number> = { place: 1, go: 2, enter: 2, come: 3, people: 4 }
 const TITLE: Record<Screen, string> = {
   place: 'Where is your event?',
   go: 'Where do people go?',
@@ -50,6 +51,15 @@ const NOWHERE: Layout = {
   walkArea: { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } },
   elements: [],
   roads: { nodes: [], segments: [] },
+}
+
+/** Next, or what to do first: pale and saying "Tap the map first" until the map has been tapped (B39). */
+function Next({ ready, onClick }: { ready: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="btn btn-main simple-big" disabled={!ready} onClick={onClick}>
+      {ready ? 'Next' : 'Tap the map first'}
+    </button>
+  )
 }
 
 /** /check (B26): four questions, one per screen, then the answer. It keeps its own drawing and never writes the
@@ -162,6 +172,12 @@ export default function SimpleFlow() {
     setAdding(false)
   }
 
+  /** "Type the number of people" goes as soon as something is typed (B39). */
+  function typed(change: () => void) {
+    setMessage('')
+    change()
+  }
+
   function check(e: FormEvent) {
     e.preventDefault()
     if (!layout) return
@@ -192,7 +208,7 @@ export default function SimpleFlow() {
             MelaSafe
           </a>
           <span className="simple-brand-end">
-            <span className="muted">Quick check, step {STEP[shown]} of 4</span>
+            <span className="muted">{shown === 'answer' ? 'Quick check' : `Step ${STEP[shown]} of 4`}</span>
             <DarkSwitch />
           </span>
         </p>
@@ -235,26 +251,26 @@ export default function SimpleFlow() {
           <div className="simple-body">
             <p className="simple-hint">Tap the map once, where the crowd is heading: the stage, the darshan area, the lawn.</p>
             <p className="small muted">The dashed box is the 300 × 300 m we check. Tap outside it to move it there.</p>
-            {message && <p role="status">{message}</p>}
-            {square && (
-              <p className="small">
-                That is on a building, so we marked the whole building.{' '}
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={() => {
-                    ownShape.current = true
-                    setLayout(withEdge(layout, square))
-                    setSquare(null)
-                  }}
-                >
-                  Undo, use a small square
-                </button>
-              </p>
-            )}
-            <button type="button" className="btn btn-main simple-big" disabled={!destination(layout)} onClick={() => go('enter')}>
-              Next
-            </button>
+            <p className="small simple-status" role="status">
+              {message ||
+                (square && (
+                  <>
+                    That is on a building, so we marked the whole building.{' '}
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={() => {
+                        ownShape.current = true
+                        setLayout(withEdge(layout, square))
+                        setSquare(null)
+                      }}
+                    >
+                      Undo, use a small square
+                    </button>
+                  </>
+                ))}
+            </p>
+            <Next ready={!!destination(layout)} onClick={() => go('enter')} />
           </div>
           <PlaceMap layout={layout} onTap={tapDestination} />
         </>
@@ -266,16 +282,24 @@ export default function SimpleFlow() {
             <p className="simple-hint">
               {adding ? 'Now tap the edge where the next entrance is.' : 'Tap the edge of the marked place, where the gate or door is. People go in only there.'}
             </p>
-            {place.open ? <p>Open ground: people can walk in from any side.</p> : <EntranceList layout={layout} place={place} onLayout={setLayout} />}
-            {message && <p role="status">{message}</p>}
-            <button type="button" className="btn btn-main simple-big" disabled={entranceQuestion(layout) !== null} onClick={() => go('come')}>
-              Next
+            <div className="simple-status simple-status-entrance" role="status">
+              {message && <p>{message}</p>}
+              {place.open ? (
+                <p>Open ground: people can walk in from any side.</p>
+              ) : entrancesOf(layout, place).length > 0 ? (
+                <EntranceList layout={layout} place={place} onLayout={setLayout} />
+              ) : null}
+            </div>
+            <Next ready={entranceQuestion(layout) === null} onClick={() => go('come')} />
+            <button
+              type="button"
+              className="btn simple-big"
+              aria-pressed={adding}
+              disabled={!!place.open || entranceQuestion(layout) !== null}
+              onClick={() => setAdding((a) => !a)}
+            >
+              {adding ? 'Cancel adding' : 'Add another entrance'}
             </button>
-            {!place.open && entranceQuestion(layout) === null && (
-              <button type="button" className="btn simple-big" aria-pressed={adding} onClick={() => setAdding((a) => !a)}>
-                {adding ? 'Cancel adding' : 'Add another entrance'}
-              </button>
-            )}
             <button
               type="button"
               className={place.open ? 'btn simple-big simple-on' : 'btn simple-big'}
@@ -299,15 +323,13 @@ export default function SimpleFlow() {
             <p className="simple-hint">
               {adding ? 'Now tap the next way in.' : 'Tap once, where people walk in from: a gate, a lane, a bus stop.'}
             </p>
-            {message && <p role="status">{message}</p>}
-            <button type="button" className="btn btn-main simple-big" disabled={waysIn(layout).length === 0} onClick={() => go('people')}>
-              Next
+            <p className="small simple-status" role="status">
+              {message}
+            </p>
+            <Next ready={waysIn(layout).length > 0} onClick={() => go('people')} />
+            <button type="button" className="btn simple-big" aria-pressed={adding} disabled={waysIn(layout).length === 0} onClick={() => setAdding((a) => !a)}>
+              {adding ? 'Cancel adding' : 'Add another way in'}
             </button>
-            {waysIn(layout).length > 0 && (
-              <button type="button" className="btn simple-big" aria-pressed={adding} onClick={() => setAdding((a) => !a)}>
-                {adding ? 'Cancel adding' : 'Add another way in'}
-              </button>
-            )}
           </div>
           <PlaceMap layout={layout} onTap={tapWayIn} />
         </>
@@ -317,7 +339,7 @@ export default function SimpleFlow() {
         <form className="simple-body" onSubmit={check} noValidate>
           <label className="simple-field">
             <span>People expected</span>
-            <input inputMode="numeric" autoComplete="off" value={people} onChange={(e) => setPeople(e.target.value)} placeholder="2000" />
+            <input inputMode="numeric" autoComplete="off" value={people} onChange={(e) => typed(() => setPeople(e.target.value))} placeholder="2000" />
           </label>
           <fieldset className="simple-hours">
             <legend>Over how long do they arrive?</legend>
@@ -333,7 +355,7 @@ export default function SimpleFlow() {
           </label>
           <label className="simple-field">
             <span>Do people queue to get in? How many a minute?</span>
-            <input inputMode="numeric" autoComplete="off" value={queue} onChange={(e) => setQueue(e.target.value)} placeholder="Leave empty if no queue" />
+            <input inputMode="numeric" autoComplete="off" value={queue} onChange={(e) => typed(() => setQueue(e.target.value))} placeholder="Leave empty if no queue" />
           </label>
           <p className="small muted">Counted as a rush: most people come close together, in the middle of that time.</p>
           {message && <p role="alert">{message}</p>}

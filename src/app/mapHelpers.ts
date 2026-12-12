@@ -26,6 +26,13 @@ export function walkAreaFeature(origin: LatLng, walkArea: Box): PolygonFeature {
 }
 
 /** Nominatim search URL. Their usage policy allows at most 1 request a second and no search-as-you-type. */
+/** What to search for, in order: what was typed, then without its last word when nothing is found (B39): "Rajputana hostel gate" is
+ * not on the map, "Rajputana hostel" is. One word has no second try. */
+export function searchTries(query: string): string[] {
+  const words = query.trim().split(/[\s,]+/).filter(Boolean)
+  return words.length > 1 ? [query.trim(), words.slice(0, -1).join(' ')] : [query.trim()]
+}
+
 export function nominatimUrl(query: string): string {
   const params = new URLSearchParams({ format: 'json', limit: '5', q: query })
   return `https://nominatim.openstreetmap.org/search?${params}`

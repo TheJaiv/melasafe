@@ -1,6 +1,6 @@
-import type { MapMouseEvent } from 'maplibre-gl'
+import { Marker, type MapMouseEvent } from 'maplibre-gl'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { toLocal } from '../../shared/geo'
+import { toLatLng, toLocal } from '../../shared/geo'
 import type { Layout, Vec2 } from '../../shared/types'
 import { layoutToFeatures } from '../editor/editorModel'
 import { addLayers, LAYOUT_SRC } from '../editor/EditorLayer'
@@ -34,12 +34,33 @@ function TapLayer({ layout, onTap }: { layout: Layout; onTap?: (p: Vec2) => void
   return null
 }
 
+/** "People go here" above the marked place (B39), where it hides neither the place nor its edge, and lets taps through. */
+function PlaceTag({ layout }: { layout: Layout }) {
+  const map = useMap()
+  const place = layout.elements.find((e) => e.kind === 'target' && e.points.length > 0)
+  const xs = place?.points.map((p) => p.x) ?? [0]
+  const top = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...(place?.points.map((p) => p.y) ?? [0])) }
+  useEffect(() => {
+    if (!map || !place) return
+    const el = document.createElement('div')
+    el.className = 'spawn-tag place-tag'
+    el.textContent = 'People go here'
+    const at = toLatLng(top, layout.origin)
+    const marker = new Marker({ element: el, anchor: 'bottom', offset: [0, -4] }).setLngLat([at.lng, at.lat]).addTo(map)
+    return () => {
+      marker.remove()
+    }
+  }, [map, !place, top.x, top.y, layout.origin])
+  return null
+}
+
 export function PlaceMap({ layout, onTap, children }: { layout: Layout; onTap?: (p: Vec2) => void; children?: ReactNode }) {
   return (
     <div className="simple-map">
       <MapView origin={layout.origin} walkArea={layout.walkArea}>
         <TapLayer layout={layout} onTap={onTap} />
         <SpawnTags layout={layout} />
+        {onTap && <PlaceTag layout={layout} />}
         {children}
       </MapView>
     </div>

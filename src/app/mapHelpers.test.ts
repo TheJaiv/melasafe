@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toLocal } from '../shared/geo'
-import { createThrottle, nominatimUrl, parseNominatim, walkAreaFeature } from './mapHelpers'
+import { createThrottle, nominatimUrl, parseNominatim, searchTries, walkAreaFeature } from './mapHelpers'
 
 const origin = { lat: 25.3109, lng: 83.0107 }
 const walkArea = { min: { x: -150, y: -150 }, max: { x: 150, y: 150 } }
@@ -16,6 +16,13 @@ describe('walkAreaFeature', () => {
     const ys = corners.map((c) => Math.round(c.y)).sort((a, b) => a - b)
     expect(xs).toEqual([-150, -150, 150, 150])
     expect(ys).toEqual([-150, -150, 150, 150])
+  })
+})
+
+describe('searchTries (B39)', () => {
+  it('tries what was typed, then once without its last word; one word has no second try', () => {
+    expect(searchTries(' Rajputana hostel, gate ')).toEqual(['Rajputana hostel, gate', 'Rajputana hostel'])
+    expect(searchTries('Pushkar')).toEqual(['Pushkar'])
   })
 })
 
