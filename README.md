@@ -3,7 +3,7 @@
 **Check the crowd before you sign the permission.** MelaSafe lets the organiser of a mela, temple event or pandal (and the officer who approves it) test the event on a map before it happens. It simulates people walking and cars driving on the real roads around the venue, says how many people the place can safely take, shows where a crush or a traffic jam would start, tries fixes, and writes the plan in Hindi or English: where cars park, where banners, barricades and volunteers go, and when. Plans print and share on WhatsApp.
 
 Built at Rack It Up 2026 (11 to 13 Dec).
-**Live site: https://melasafe-woad.vercel.app** (no login). Build status: [/status](https://melasafe-woad.vercel.app/status). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
+**Live site: https://melasafe-woad.vercel.app** (no login). Demo video: [2 min 30 s on YouTube](https://youtu.be/kfCoMFGYfGs). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
 
 ![The same temple ground filling from 05:00 to 07:30: with 6,700 people a dark red crush forms at the sanctum, with 1,600 it does not](docs/pushkar-crowds.gif)
 
@@ -92,13 +92,3 @@ Not built yet. Each would be a new kind of place on the map, with its own effect
 - **Lockers and cloakrooms:** bags and phones left before darshan, which also cut what people carry into the crush.
 - **Prasad distribution:** where prasad is handed out or sold. Its queue and the flow of people carrying it away change the crowd near the sanctum and the exit.
 - **Other places:** first-aid posts, drinking water, lost-and-found and shop stalls.
-
-## For the team: start an agent
-
-Clone, then open Claude Code in the repo folder and paste this, with your lane letter (A, B, C or D) and your name:
-
-```
-You are the MelaSafe agent for lane B. I am Riya. Read AGENTS.md and follow it exactly: do section 2 (start or take over the lane), then run the loop in section 3 until the board has no task you can do. Keep handoffs current, as section 4 says.
-```
-
-The rules are in [AGENTS.md](AGENTS.md), the plan in [board/README.md](board/README.md), and the tasks in `board/`.
