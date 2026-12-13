@@ -122,6 +122,13 @@ export function causeInHindi(text: string): string {
     const spot = `सबसे भीड़ वाली जगह, ${where}, पर ${d} लोग प्रति m² (दबने का जोखिम ${danger} से शुरू)।`
     return lead ? `यहाँ कुछ कम नहीं पड़ता: ${leadHi}। ${spot}` : spot
   }
+  // The crowd jams although the gate or counter looks enough (A39).
+  const jam =
+    /^(.+)\. That looks like enough, but (people also leave the same way, and )?in the simulation the busiest spot, (.+), reaches ([\d.]+) people per m² \(crush risk starts at ([\d.]+)\)\.$/.exec(t)
+  if (jam) {
+    const [, lead, sameWay, where, d, danger] = jam
+    return `${causeInHindi(lead)}। यह काफ़ी लगता है, लेकिन ${sameWay ? 'लोग इसी रास्ते से बाहर भी निकलते हैं, और ' : ''}सिमुलेशन में सबसे भीड़ वाली जगह, ${where}, पर ${d} लोग प्रति m² (दबने का जोखिम ${danger} से शुरू)।`
+  }
   return text
 }
 

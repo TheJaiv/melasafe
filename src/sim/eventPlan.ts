@@ -1,4 +1,4 @@
-import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type LadderStep, type Layout, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
+import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type LadderStep, type Layout, type LayoutElement, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
 import { planBarricades, planPosts, verifyBarricades } from './barricades'
 import { busiestArrivals, crowdGates, gateWidth, GATE_PEOPLE_PER_MIN_PER_M, PEAK_WINDOW_MIN, peakPerMin } from './flow'
 import { expectedPeople } from './safeLimit'
@@ -76,14 +76,15 @@ export function parkingCause(parking: PlanLot[], overflowCars: number): string {
 
 /** One plain line on what limits the crowd, with its two numbers: the busiest minutes against the gate or
  * counter that is tightest. Rates that are assumptions say so. Nothing when nobody arrives. When the crowd is fine
- * but cars overflow, the parking is the cause and the crowd's line becomes `crowdNote` (A33). */
+ * but cars overflow, the parking is the cause and the crowd's line becomes `crowdNote` (A33). "Nothing is short here" is only
+ * for a crowd that is fine (A39): a gate can jam below its rate, above all when people go back out through it. */
 function limitBecause(layout: Layout, scenario: Scenario, result: SimResult, parking: PlanLot[]): { limitBecause?: string; crowdNote?: string } {
   const peak = busiestArrivals(scenario)
   if (!peak) return {}
   const demand = peak.people / PEAK_WINDOW_MIN
   // Everyone-leaves runs never say "arriving" (A33).
   const coming = scenario.mode === 'exit-all' ? 'leaving' : 'arriving'
-  const options: { ratio: number; text: string }[] = []
+  const options: { ratio: number; text: string; gates?: boolean }[] = []
 
   for (const t of layout.elements) {
     if (t.kind !== 'target' || !t.throughputPerMin || t.throughputPerMin <= 0) continue
@@ -103,6 +104,7 @@ function limitBecause(layout: Layout, scenario: Scenario, result: SimResult, par
     const widest = gates.length === 1 ? gates[0] : undefined
     const anyMetered = gates.some(metered)
     options.push({
+      gates: true,
       ratio: demand / capacity,
       text: anyMetered
         ? widest
@@ -119,12 +121,25 @@ function limitBecause(layout: Layout, scenario: Scenario, result: SimResult, par
   if (worst && worst.ratio >= 1) return { limitBecause: worst.text }
   const density = result.metrics.peakDensity
   const where = nameNear(layout, result.metrics.peakDensityAt)
-  const lead = worst ? `Nothing is short here: ${worst.text.charAt(0).toLowerCase()}${worst.text.slice(1)}. ` : ''
-  const crowd = `${lead}The busiest spot, ${where}, reaches ${round1(density)} people per m² (crush risk starts at ${DENSITY_DANGER}).`
-  const overflow = result.overflowCars ?? 0
   const crowdFine = result.metrics.minutesAboveDanger < 1 && density < DENSITY_AMBER
+  const spot = `busiest spot, ${where}, reaches ${round1(density)} people per m² (crush risk starts at ${DENSITY_DANGER}).`
+  const bothWays = worst?.gates && leaveBy(layout, scenario, gates) && gates.some((g) => (g.label ?? 'the gate') === where)
+  const crowd = !worst
+    ? `The ${spot}`
+    : crowdFine
+      ? `Nothing is short here: ${worst.text.charAt(0).toLowerCase()}${worst.text.slice(1)}. The ${spot}`
+      : `${worst.text}. That looks like enough, but ${bothWays ? 'people also leave the same way, and ' : ''}in the simulation the ${spot}`
+  const overflow = result.overflowCars ?? 0
   if (overflow > 0 && crowdFine) return { limitBecause: parkingCause(parking, overflow), crowdNote: crowd }
   return { limitBecause: crowd }
+}
+
+/** True when people who are done inside can only go back out through the gates they came in by: a place with walls round it, no
+ * exit of its own, and no `capacity` (in a place with one, people stay to the end). */
+function leaveBy(layout: Layout, scenario: Scenario, gates: LayoutElement[]): boolean {
+  if (scenario.mode === 'exit-all' || gates.some((g) => g.role === 'entry')) return false
+  if (layout.elements.some((e) => e.kind === 'gate' && e.role === 'exit')) return false
+  return layout.elements.some((e) => e.kind === 'target' && e.walled && e.capacity === undefined)
 }
 
 // ---------------------------------------------------------------- parking
