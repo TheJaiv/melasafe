@@ -1,6 +1,6 @@
 import { DENSITY_AMBER, DENSITY_DANGER, type EventPlan, type Fix, type LadderStep, type Layout, type LayoutElement, type PlanLot, type PlanTimeItem, type RunRange, type Scenario, type SimResult, type Vec2 } from '../shared/types'
 import { planBarricades, planPosts, verifyBarricades } from './barricades'
-import { busiestArrivals, crowdGates, gateWidth, GATE_PEOPLE_PER_MIN_PER_M, PEAK_WINDOW_MIN, peakPerMin } from './flow'
+import { busiestArrivals, busiestBothWays, crowdGates, gateWidth, GATE_PEOPLE_PER_MIN_PER_M, PEAK_WINDOW_MIN, peakPerMin } from './flow'
 import { expectedPeople } from './safeLimit'
 import { centroid, dist, parkingLabel, planSigns } from './signs'
 
@@ -77,14 +77,16 @@ export function parkingCause(parking: PlanLot[], overflowCars: number): string {
 /** One plain line on what limits the crowd, with its two numbers: the busiest minutes against the gate or
  * counter that is tightest. Rates that are assumptions say so. Nothing when nobody arrives. When the crowd is fine
  * but cars overflow, the parking is the cause and the crowd's line becomes `crowdNote` (A33). "Nothing is short here" is only
- * for a crowd that is fine (A39): a gate can jam below its rate, above all when people go back out through it. */
+ * for a crowd that is fine (A39). For one that is not, a gate people also leave by is set against both directions. */
 function limitBecause(layout: Layout, scenario: Scenario, result: SimResult, parking: PlanLot[]): { limitBecause?: string; crowdNote?: string } {
   const peak = busiestArrivals(scenario)
   if (!peak) return {}
   const demand = peak.people / PEAK_WINDOW_MIN
   // Everyone-leaves runs never say "arriving" (A33).
   const coming = scenario.mode === 'exit-all' ? 'leaving' : 'arriving'
-  const options: { ratio: number; text: string; gates?: boolean }[] = []
+  const density = result.metrics.peakDensity
+  const crowdFine = result.metrics.minutesAboveDanger < 1 && density < DENSITY_AMBER
+  const options: { ratio: number; text: string }[] = []
 
   for (const t of layout.elements) {
     if (t.kind !== 'target' || !t.throughputPerMin || t.throughputPerMin <= 0) continue
@@ -103,32 +105,34 @@ function limitBecause(layout: Layout, scenario: Scenario, result: SimResult, par
     const capacity = gates.reduce((sum, g) => sum + (metered(g) ? g.throughputPerMin! : full(g)), 0)
     const widest = gates.length === 1 ? gates[0] : undefined
     const anyMetered = gates.some(metered)
+    const targets = layout.elements.filter((e) => e.kind === 'target')
+    const served = targets.reduce((sum, t) => sum + (t.throughputPerMin || Infinity), 0)
+    const both = !crowdFine && leaveBy(layout, scenario, gates) ? busiestBothWays(scenario, served) : null
+    const against = both
+      ? `against ${perMin(both.arriving) + perMin(both.leaving)} at the peak: ${perMin(both.arriving)} arriving and ${perMin(both.leaving)} leaving the same way`
+      : `against ${perMin(demand)} ${coming} at the peak`
     options.push({
-      gates: true,
-      ratio: demand / capacity,
+      ratio: (both ? both.arriving + both.leaving : demand) / capacity,
       text: anyMetered
         ? widest
-          ? `${widest.label ?? 'The gate'} lets in about ${perMin(capacity)} people a minute (checked or metered, our assumption), against ${perMin(demand)} ${coming} at the peak`
-          : `The ${gates.length} gates let in about ${perMin(capacity)} people a minute in all (checked or metered, our assumption), against ${perMin(demand)} ${coming} at the peak`
+          ? `${widest.label ?? 'The gate'} lets in about ${perMin(capacity)} people a minute (checked or metered, our assumption), ${against}`
+          : `The ${gates.length} gates let in about ${perMin(capacity)} people a minute in all (checked or metered, our assumption), ${against}`
         : widest
-          ? `${widest.label ?? 'The gate'} is ${round1(width)} m wide: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} ${coming} at the peak`
-          : `The ${gates.length} gates are ${round1(width)} m wide in all: about ${perMin(capacity)} people a minute (the Green Guide rate), against ${perMin(demand)} ${coming} at the peak`,
+          ? `${widest.label ?? 'The gate'} is ${round1(width)} m wide: about ${perMin(capacity)} people a minute (the Green Guide rate), ${against}`
+          : `The ${gates.length} gates are ${round1(width)} m wide in all: about ${perMin(capacity)} people a minute (the Green Guide rate), ${against}`,
     })
   }
 
   options.sort((a, b) => b.ratio - a.ratio)
   const worst = options[0]
   if (worst && worst.ratio >= 1) return { limitBecause: worst.text }
-  const density = result.metrics.peakDensity
   const where = nameNear(layout, result.metrics.peakDensityAt)
-  const crowdFine = result.metrics.minutesAboveDanger < 1 && density < DENSITY_AMBER
   const spot = `busiest spot, ${where}, reaches ${round1(density)} people per m² (crush risk starts at ${DENSITY_DANGER}).`
-  const bothWays = worst?.gates && leaveBy(layout, scenario, gates) && gates.some((g) => (g.label ?? 'the gate') === where)
   const crowd = !worst
     ? `The ${spot}`
     : crowdFine
       ? `Nothing is short here: ${worst.text.charAt(0).toLowerCase()}${worst.text.slice(1)}. The ${spot}`
-      : `${worst.text}. That looks like enough, but ${bothWays ? 'people also leave the same way, and ' : ''}in the simulation the ${spot}`
+      : `${worst.text}. That looks like enough, but in the simulation the ${spot}`
   const overflow = result.overflowCars ?? 0
   if (overflow > 0 && crowdFine) return { limitBecause: parkingCause(parking, overflow), crowdNote: crowd }
   return { limitBecause: crowd }

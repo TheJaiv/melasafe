@@ -62,22 +62,34 @@ describe('a crowd that jams at a wide enough entrance (A39)', () => {
   })
   const planOf = (layout: Layout, people: number) => buildEventPlan(layout, rush(people), runSimulation(layout, rush(people), { ...opts, fast: true }))
 
-  it('not safe: it never says nothing is short, and says people also leave the same way', () => {
+  it('not safe: it counts both directions, and never says nothing is short', () => {
     const plan = planOf(place([west('both')]), 2800)
     expect(plan.verdict).toBe('unsafe')
-    expect(plan.limitBecause).toMatch(
-      /^Entrance 1 is 3 m wide: about 246 people a minute \(the Green Guide rate\), against 140 arriving at the peak\. That looks like enough, but people also leave the same way, and in the simulation the busiest spot, Entrance 1, reaches [\d.]+ people per m² \(crush risk starts at 5\)\.$/,
+    expect(plan.limitBecause).toBe(
+      'Entrance 1 is 3 m wide: about 246 people a minute (the Green Guide rate), against 280 at the peak: 140 arriving and 140 leaving the same way',
     )
   }, 60000)
 
-  it('does not say so when people stay, or have a way out of their own', () => {
+  it('not safe, but both directions together still fit: it names the busiest spot, not a shortage', () => {
+    const plan = planOf(place([west('both')]), 2400)
+    expect(plan.verdict).toBe('unsafe')
+    expect(plan.limitBecause).toMatch(
+      /^Entrance 1 is 3 m wide: about 246 people a minute \(the Green Guide rate\), against 240 at the peak: 120 arriving and 120 leaving the same way\. That looks like enough, but in the simulation the busiest spot, Entrance 1, reaches [\d.]+ people per m² \(crush risk starts at 5\)\.$/,
+    )
+  }, 60000)
+
+  it('counts no more people leaving than the queue inside lets through', () => {
+    const plan = planOf(place([{ ...west('both'), width: 1 }], { throughputPerMin: 60 }), 1400)
+    expect(plan.limitBecause).toMatch(/^Entrance 1 is 1 m wide: about 82 people a minute .* against 130 at the peak: 70 arriving and 60 leaving the same way$/)
+  }, 60000)
+
+  it('counts only the people arriving when people stay, or have a way out of their own', () => {
     const stays = planOf(place([west('both')], { capacity: 100_000 }), 2800)
     const wayOut = planOf(place([west('entry'), gate('east', 'Exit', H, 'exit')]), 2800)
-    for (const plan of [stays, wayOut]) {
-      expect(plan.limitBecause).not.toMatch(/the same way/)
-      if (plan.verdict === 'unsafe') expect(plan.limitBecause).toMatch(/That looks like enough, but in the simulation the busiest spot, /)
-    }
     expect(stays.verdict).toBe('unsafe')
+    expect(stays.limitBecause).toMatch(/against 140 arriving at the peak\. That looks like enough, but in the simulation the busiest spot, /)
+    expect(wayOut.limitBecause).toMatch(/against 140 arriving at the peak/)
+    expect(wayOut.limitBecause).not.toMatch(/the same way/)
   }, 60000)
 
   it('a comfortable crowd still reads "Nothing is short here"', () => {

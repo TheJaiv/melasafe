@@ -24,21 +24,19 @@ So the line may only say "Nothing is short here" when the crowd is fine. No simu
 
 ## Done when
 
-- [x] a test: one entrance, not safe: the line never says "Nothing is short here", and says people also leave the same way
-- [x] a test: with a separate way out, or when nobody leaves, it does not say that
-- [x] a safe or comfortable run still says "Nothing is short here"
-- [x] the Hindi annexure has the new line in Hindi
-- [x] `npm run check` passes
-- [ ] seen on live
+- [x] a test: one entrance, not safe: the line counts both directions ("against 280 at the peak: 140 arriving and 140 leaving the same way") and never says "Nothing is short here"
+- [x] a test: when both directions together still fit, it names the busiest spot and its density instead of a shortage
+- [x] a test: with a separate way out, or when nobody leaves, it counts only those arriving
+- [x] a safe run still says "Nothing is short here", and the A33 tests still pass
+- [x] the Hindi annexure has each new line in Hindi
+- [ ] `npm run check` passes
+- [ ] seen on live: /check and the printed page
 
 ## Handoff
 
-Done in `fb64295`. Only the wording changed, in `limitBecause` (src/sim/eventPlan.ts) and its Hindi (src/app/annexureText.ts).
+Only the wording changes, in `limitBecause` (src/sim/eventPlan.ts), `busiestBothWays` (src/sim/flow.ts) and the Hindi (src/app/annexureText.ts). `fb64295` was the first version ("people also leave the same way", with no count); the count came after the lead's note.
 
-- "Nothing is short here" now needs a crowd that is fine (the same test A33 uses for the parking cause).
-- Otherwise the line gives the gate's numbers, then "That looks like enough, but people also leave the same way, and in the simulation the busiest spot, …, reaches 8 people per m²". "People also leave the same way" is only said for a walled place with no exit of its own where people do leave, and when the busiest spot is at one of its entrances.
-- The general example (`exampleTemple`) and two Elphinstone variants had the same contradiction, and read right now. Pushkar, the society party and the Elphinstone back-test keep their lines word for word. The Chinnaswamy line was not re-run.
-
-Checked on the dev server at Satish Dhawan hostel: the answer card, the one-page plan (255 mm, so one A4 page), the annexure in English, and the Hindi line.
+- Both directions are counted only for a crowd that is not fine, in a walled place with no exit of its own where people do leave. People leave 5 minutes after they come, the model's own figure, and no faster than a queue inside lets them.
+- The general example (`exampleTemple`) and two Elphinstone variants had the same contradiction, and now name the busiest spot. Pushkar, the society party and the Elphinstone back-test keep their lines word for word. The Chinnaswamy line was not re-run.
 
 ## Result

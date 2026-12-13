@@ -189,15 +189,21 @@ describe('annexure on paper (B29)', () => {
     )
     expect(crowd).toMatch(/^यहाँ कुछ कम नहीं पड़ता: 2 द्वार कुल 6 मीटर/)
     expect(crowd).toContain('सबसे भीड़ वाली जगह, the lawn, पर 1.2 लोग प्रति m²')
-    // A39: the entrance looks wide enough, but the crowd jams.
-    const jam = (why: string) =>
-      causeInHindi(
-        `Entrance 1 (west side) is 3 m wide: about 246 people a minute (the Green Guide rate), against 125 arriving at the peak. That looks like enough, but ${why}in the simulation the busiest spot, Entrance 1 (west side), reaches 8 people per m² (crush risk starts at 5).`,
-      )
-    expect(jam('people also leave the same way, and ')).toBe(
-      'Entrance 1 (west side) 3 मीटर चौड़ा: लगभग 246 लोग प्रति मिनट (Green Guide दर), जबकि सबसे व्यस्त समय में 125 लोग प्रति मिनट आते हैं। यह काफ़ी लगता है, लेकिन लोग इसी रास्ते से बाहर भी निकलते हैं, और सिमुलेशन में सबसे भीड़ वाली जगह, Entrance 1 (west side), पर 8 लोग प्रति m² (दबने का जोखिम 5 से शुरू)।',
+    // A39: people also leave by the entrance, and an entrance that looks wide enough but jams.
+    const both = 'Entrance 1 (west side) is 3 m wide: about 246 people a minute (the Green Guide rate), against 250 at the peak: 125 arriving and 125 leaving the same way'
+    const bothHi =
+      'Entrance 1 (west side) 3 मीटर चौड़ा: लगभग 246 लोग प्रति मिनट (Green Guide दर), जबकि सबसे व्यस्त समय में 250 लोग प्रति मिनट: 125 आते हैं और 125 इसी रास्ते से निकलते हैं'
+    const jam = '. That looks like enough, but in the simulation the busiest spot, Entrance 1 (west side), reaches 8 people per m² (crush risk starts at 5).'
+    expect(causeInHindi(both)).toBe(bothHi)
+    expect(causeInHindi(both + jam)).toBe(
+      `${bothHi}। यह काफ़ी लगता है, लेकिन सिमुलेशन में सबसे भीड़ वाली जगह, Entrance 1 (west side), पर 8 लोग प्रति m² (दबने का जोखिम 5 से शुरू)।`,
     )
-    expect(jam('')).toMatch(/आते हैं। यह काफ़ी लगता है, लेकिन सिमुलेशन में सबसे भीड़ वाली जगह, Entrance 1 \(west side\), पर 8 लोग/)
+    for (const gate of [
+      'The 2 gates are 6 m wide in all: about 492 people a minute (the Green Guide rate)',
+      'The 2 gates let in about 300 people a minute in all (checked or metered, our assumption)',
+      'Main gate lets in about 60 people a minute (checked or metered, our assumption)',
+    ])
+      expect(causeInHindi(`${gate}, against 500 at the peak: 250 arriving and 250 leaving the same way`)).toMatch(/500 लोग प्रति मिनट: 250 आते हैं और 250 इसी रास्ते से निकलते हैं$/)
     expect(causeInHindi('Something new')).toBe('Something new')
   })
 

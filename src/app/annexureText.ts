@@ -110,6 +110,13 @@ export function causeInHindi(text: string): string {
       (l, cap, come, none) => `पार्किंग: ${l} जगहों में ${cap} कारों की जगह, ${come} कारें आती हैं, ${none} को जगह नहीं मिलती`,
     ],
   ]
+  // A gate people also leave by (A39): the gate's own line, with both directions in place of those arriving.
+  const both = /^(.+), against ([\d,]+) at the peak: ([\d,]+) arriving and ([\d,]+) leaving the same way$/.exec(t)
+  if (both) {
+    const [, gate, all, arriving, leaving] = both
+    const oneWay = causeInHindi(`${gate}, against ${all} arriving at the peak`)
+    return oneWay.replace(/ आते हैं$/, `: ${arriving} आते हैं और ${leaving} इसी रास्ते से निकलते हैं`)
+  }
   for (const [re, f] of rules) {
     const m = re.exec(t)
     if (m) return f(...m.slice(1))
@@ -124,10 +131,10 @@ export function causeInHindi(text: string): string {
   }
   // The crowd jams although the gate or counter looks enough (A39).
   const jam =
-    /^(.+)\. That looks like enough, but (people also leave the same way, and )?in the simulation the busiest spot, (.+), reaches ([\d.]+) people per m² \(crush risk starts at ([\d.]+)\)\.$/.exec(t)
+    /^(.+)\. That looks like enough, but in the simulation the busiest spot, (.+), reaches ([\d.]+) people per m² \(crush risk starts at ([\d.]+)\)\.$/.exec(t)
   if (jam) {
-    const [, lead, sameWay, where, d, danger] = jam
-    return `${causeInHindi(lead)}। यह काफ़ी लगता है, लेकिन ${sameWay ? 'लोग इसी रास्ते से बाहर भी निकलते हैं, और ' : ''}सिमुलेशन में सबसे भीड़ वाली जगह, ${where}, पर ${d} लोग प्रति m² (दबने का जोखिम ${danger} से शुरू)।`
+    const [, lead, where, d, danger] = jam
+    return `${causeInHindi(lead)}। यह काफ़ी लगता है, लेकिन सिमुलेशन में सबसे भीड़ वाली जगह, ${where}, पर ${d} लोग प्रति m² (दबने का जोखिम ${danger} से शुरू)।`
   }
   return text
 }
