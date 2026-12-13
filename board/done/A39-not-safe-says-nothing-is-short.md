@@ -29,8 +29,8 @@ So the line may only say "Nothing is short here" when the crowd is fine. No simu
 - [x] a test: with a separate way out, or when nobody leaves, it counts only those arriving
 - [x] a safe run still says "Nothing is short here", and the A33 tests still pass
 - [x] the Hindi annexure has each new line in Hindi
-- [ ] `npm run check` passes
-- [ ] seen on live: /check and the printed page
+- [x] `npm run check` passes (598 tests)
+- [x] seen on live: /check and the printed page
 
 ## Handoff
 
@@ -40,3 +40,5 @@ Only the wording changes, in `limitBecause` (src/sim/eventPlan.ts), `busiestBoth
 - The general example (`exampleTemple`) and two Elphinstone variants had the same contradiction, and now name the busiest spot. Pushkar, the society party and the Elphinstone back-test keep their lines word for word. The Chinnaswamy line was not re-run.
 
 ## Result
+
+On live since Sun 10:05, build `0a01dd6`. The hostel (5,000 people, one 3 m entrance) says "Not safe", then "about 246 people a minute (the Green Guide rate), against 250 at the peak: 125 arriving and 125 leaving the same way". The one-page plan (242 mm, one A4 page) and the annexure say the same. The Hindi line is checked by tests, not on live.

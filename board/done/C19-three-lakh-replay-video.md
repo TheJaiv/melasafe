@@ -37,10 +37,10 @@ On the site: the poster shows at once and the video loads after it, so the page 
 ## Done when
 
 - [x] the recording's numbers match the committed run (205.4 minutes at crush density, full at 3:15 PM, and everything else in the summary)
-- [ ] the live front page shows the map moving without a click, at 375 and 1366 px, light and dark
-- [ ] /validation plays the same file
+- [x] the live front page shows the map moving without a click, at 375 and 1366 px, light and dark
+- [x] /validation plays the same file
 - [x] the deck has 10 slides, slide 5 has both past crushes and plays the video, and the Pushkar slide (6) has the new line (every slide looked at as a picture in Keynote, which finds the movie and loops it; not opened in PowerPoint)
-- [ ] `npm run check` passes
+- [x] `npm run check` passes (598 tests)
 
 ## Handoff
 
@@ -55,3 +55,5 @@ The video, the front page, /validation and the deck are done and checked on the 
 - Slide 1 still has a picture of the old front page, with the drawn dots. Not touched: the brief says to change nothing else.
 
 ## Result
+
+On live since Sun 10:05, build `0a01dd6`: the front page at 375 and 1366 px, light and dark, and /validation. It started by itself within 2 seconds in 6 of 6 cold loads, and with less motion asked for it shows the poster and Play. Left for a person: open the deck in PowerPoint and see slide 5 play; a new picture of the front page for slide 1.
