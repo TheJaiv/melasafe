@@ -3,8 +3,8 @@
 - Lane: C (Jaiv's Mac; touches lane B's front page and deck, noted in DECISIONS), after the "Nothing is short here" fix. Wanted on the live site by 13:00 Sunday, so the demo video can use it.
 - Depends on: C18
 - Files: scripts/backtest-chinnaswamy/, public/backtests/, src/app/Home.tsx, src/app/home/, the /validation section, docs/MelaSafe-deck.pptx
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent)
+- Started: Sun 09:40
 
 ## Goal
 

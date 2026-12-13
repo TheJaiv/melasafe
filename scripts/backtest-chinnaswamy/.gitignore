@@ -1,3 +1,5 @@
 # Built by build_layout.py
 layout.json
 meta.json
+# Written by run.ts --record, read by make_video.py
+raw/
