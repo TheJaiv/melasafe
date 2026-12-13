@@ -33,7 +33,7 @@ So the line may only say "Nothing is short here" when the crowd is fine. No simu
 
 ## Handoff
 
-Done in `b9127e1`. Only the wording changed, in `limitBecause` (src/sim/eventPlan.ts) and its Hindi (src/app/annexureText.ts).
+Done in `fb64295`. Only the wording changed, in `limitBecause` (src/sim/eventPlan.ts) and its Hindi (src/app/annexureText.ts).
 
 - "Nothing is short here" now needs a crowd that is fine (the same test A33 uses for the parking cause).
 - Otherwise the line gives the gate's numbers, then "That looks like enough, but people also leave the same way, and in the simulation the busiest spot, …, reaches 8 people per m²". "People also leave the same way" is only said for a walled place with no exit of its own where people do leave, and when the busiest spot is at one of its entrances.
