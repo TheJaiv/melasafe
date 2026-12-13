@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { isExitRun } from './firstScreens'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
 import { AnnexurePage } from './Annexure'
@@ -61,6 +61,21 @@ function ArrowSvg({ arrow }: { arrow: SignArrow }) {
   )
 }
 
+/** One paper you can take away: a small page, its name, what it is for, and its button. */
+function Doc({ name, about, children }: { name: string; about: string; children: ReactNode }) {
+  return (
+    <section className="rs-doc">
+      <svg viewBox="0 0 52 68" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M1 1h36l14 14v52H1z" />
+        <path d="M37 1v14h14M10 26h32M10 35h32M10 44h32M10 53h20" />
+      </svg>
+      <h3>{name}</h3>
+      <p>{about}</p>
+      {children}
+    </section>
+  )
+}
+
 /** Print and share: the one-page plan, banners, volunteer cards, and the message for guests. Nothing is sent automatically. */
 export function PrintPack({
   plan,
@@ -80,6 +95,9 @@ export function PrintPack({
   annexureExtra,
   backtest = false,
   quick,
+  part,
+  answer,
+  guests = true,
 }: {
   plan: EventPlan
   mock: boolean
@@ -110,6 +128,12 @@ export function PrintPack({
   backtest?: boolean
   /** The quick check's headline (/check, B39). Paper then uses it instead of "Safe for ...", and recommends nothing. */
   quick?: string
+  /** Which results page this is on: the papers to print, or what to send. One element, so the date is asked once. */
+  part: 'papers' | 'share'
+  /** The result as a message, for the committee or the officer. */
+  answer?: string
+  /** False where the drawing never asked about gates and parking, which the guest message speaks of (a quick check). */
+  guests?: boolean
 }) {
   const [date, setDate] = useState(initialDate)
   const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
@@ -195,73 +219,98 @@ export function PrintPack({
 
   return (
     <div className="print-pack-ui">
-      <h3 className="plan-section" id="print-share">
-        Print and share
-      </h3>
       {mock && <p className="muted small">This is a mock plan, so every printed page says so.</p>}
-      <label className="pp-date small">
-        Event date, printed on the plan and in the message
-        <input
-          ref={dateBox}
-          type="date"
-          value={date}
-          aria-invalid={needDate && !date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-        {needDate && !date && (
-          <span role="alert" className="pp-need">
-            Enter the event date first, then press Permission letter again.
-          </span>
-        )}
-      </label>
-      <div className="pp-grid">
-        <button type="button" className="btn btn-main pp-wide" disabled={busy || checking} onClick={() => print('plan')}>
-          {busy ? 'Getting the map…' : 'Print the one-page plan'}
-        </button>
-        <button type="button" className="btn" disabled={plan.signs.length === 0} onClick={() => print('banners')}>
-          Banners
-        </button>
-        <button type="button" className="btn" disabled={plan.posts.length === 0 || checking} onClick={() => print('cards')}>
-          Volunteer cards
-        </button>
-        <button type="button" className="btn" disabled={busy || !metrics || checking} onClick={() => print('annexure')}>
-          Permission annexure
-        </button>
-        <button type="button" className="btn" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={toggleLetter}>
-          Permission letter
-        </button>
-        {traffic && (
-          <button type="button" className="btn" onClick={() => print('traffic')}>
-            Traffic advisory
-          </button>
-        )}
-      </div>
-      {letterOpen && metrics && (
-        <LetterForm applicant={applicant} onChange={setApplicant} language={language} disabled={checking} onPrint={() => print('letter')} />
-      )}
-      {onOpenPlan && <PlanLinkBox link={link} payload={payload} onOpen={onOpenPlan} />}
-      {checking && <p className="muted small">The one-page plan prints when the check of how many people it holds is done.</p>}
-      {!safety && (
-        <p className="muted small">Banners and cards use the plan’s own words. For Hindi, write the safety plan below in Hindi first.</p>
+      {part === 'papers' && (
+        <>
+          <label className="rs-date">
+            <span>Event date, printed on every paper</span>
+            <input ref={dateBox} type="date" value={date} aria-invalid={needDate && !date} onChange={(e) => setDate(e.target.value)} />
+            {needDate && !date && (
+              <span role="alert" className="pp-need">
+                Enter the date first, then fill in the letter.
+              </span>
+            )}
+          </label>
+          {checking && <p className="muted">Most papers open when the safe number is worked out. That takes about a minute.</p>}
+          <h2>For the police or the officer</h2>
+          <div className="rs-docs">
+            <Doc name="Police permission letter" about="The application, filled in from this plan. You add your name and office.">
+              <button type="button" className="btn btn-main" disabled={!metrics || checking} aria-expanded={letterOpen} onClick={toggleLetter}>
+                {letterOpen ? 'Close the form' : 'Fill in the letter'}
+              </button>
+            </Doc>
+            <Doc name="Crowd report (annexure)" about="The findings for the officer, with a QR code that opens this plan.">
+              <button type="button" className="btn" disabled={busy || !metrics || checking} onClick={() => print('annexure')}>
+                {busy ? 'Getting the map…' : 'Print'}
+              </button>
+            </Doc>
+          </div>
+          {letterOpen && metrics && (
+            <LetterForm applicant={applicant} onChange={setApplicant} language={language} disabled={checking} onPrint={() => print('letter')} />
+          )}
+          <h2>For your team on the day</h2>
+          <div className="rs-docs">
+            <Doc name="One-page plan" about="The map, who stands where, and what happens when.">
+              <button type="button" className="btn" disabled={busy || checking} onClick={() => print('plan')}>
+                {busy ? 'Getting the map…' : 'Print'}
+              </button>
+            </Doc>
+            <Doc name="Banners" about={plan.signs.length ? `${plan.signs.length} big arrow signs, one to a page.` : 'None needed in this plan.'}>
+              <button type="button" className="btn" disabled={plan.signs.length === 0} onClick={() => print('banners')}>
+                Print
+              </button>
+            </Doc>
+            <Doc name="Volunteer cards" about={plan.posts.length ? `${plan.posts.length} cards: where to stand, what to do, until when.` : 'None needed in this plan.'}>
+              <button type="button" className="btn" disabled={plan.posts.length === 0 || checking} onClick={() => print('cards')}>
+                Print
+              </button>
+            </Doc>
+            {traffic && (
+              <Doc name="Traffic advisory" about="Roads to avoid and where to park, as police publish it.">
+                <button type="button" className="btn" onClick={() => print('traffic')}>
+                  Print
+                </button>
+              </Doc>
+            )}
+          </div>
+        </>
       )}
 
-      {/* Everyone-leaves runs and back-tests have no guests to invite (B23). */}
-      {!isExitRun(scenario) && !backtest && (
-        <>
-      <h3 className="plan-section" id="guest-message">Message for guests</h3>
-      <p className="editor-box small pp-message">{message}</p>
-      <div className="row pp-actions">
-        <button type="button" className="btn" onClick={copy}>
-          Copy message for guests
-        </button>
-        <a className="btn" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
-          Share on WhatsApp
-        </a>
-      </div>
-      <p className="muted small" aria-live="polite">
-        {note || 'WhatsApp opens with the message ready. You pick who gets it; nothing is sent for you.'}
-      </p>
-        </>
+      {part === 'share' && (
+        <div className="rs-sends">
+          {/* Everyone-leaves runs and back-tests have no guests to invite (B23). */}
+          {guests && !isExitRun(scenario) && !backtest && (
+            <section>
+              <h2 id="guest-message">Message for guests</h2>
+              <p className="rs-message">{message}</p>
+              <div className="row">
+                <a className="btn btn-main" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">
+                  Send on WhatsApp
+                </a>
+                <button type="button" className="btn" onClick={copy}>
+                  Copy
+                </button>
+              </div>
+              <p className="muted small" aria-live="polite">
+                {note || 'WhatsApp opens with the message ready. You pick who gets it.'}
+              </p>
+            </section>
+          )}
+          {answer && !backtest && (
+            <section>
+              <h2>The result, for your committee or the officer</h2>
+              <p className="rs-message">{answer}</p>
+              <div className="row">
+                <a className="btn" href={whatsappUrl(answer)} target="_blank" rel="noopener noreferrer">
+                  Send on WhatsApp
+                </a>
+              </div>
+            </section>
+          )}
+          <section>
+            <PlanLinkBox link={link} payload={payload} onOpen={onOpenPlan} />
+          </section>
+        </div>
       )}
 
       {view &&

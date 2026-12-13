@@ -1,11 +1,17 @@
 /* /check (B26). Phone first: one column, the question, then the map. Colours and type come from theme.css,
  * with index.css's neutrals as fallbacks in case the theme changes. */
-.simple { max-width: 560px; padding: 12px 16px 32px; display: flex; flex-direction: column; gap: 12px; min-height: 100dvh; }
-.simple h1 { font-size: 24px; margin: 4px 0 0; }
-.simple h2 { margin: 16px 0 6px; }
-.simple-brand { display: flex; justify-content: space-between; align-items: center; margin: 0; }
-.simple-brand a { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 44px; }
-.simple .simple-back { min-height: 44px; padding: 0 12px 0 0; }
+.simple { display: flex; flex-direction: column; gap: 12px; min-height: 100dvh; padding: 0 16px 24px; }
+.simple h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+.simple h2 { margin: 0 0 12px; font-size: 17px; }
+.simple-head { display: flex; align-items: center; gap: 24px; min-height: 56px; margin: 0 -16px; padding: 0 16px; border-bottom: 1px solid var(--border, #e2e2dc); }
+.simple-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 44px; }
+.simple-steps { list-style: none; display: flex; gap: 22px; margin: 0; padding: 0; flex: 1; font-size: 14px; color: var(--muted, #666); }
+.simple-steps li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.simple-steps span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--control, #c9c9c2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.simple-steps .simple-step-on { color: var(--text, #1a1a1a); font-weight: 600; }
+.simple-step-on span, .simple-step-done span { background: var(--text, #1a1a1a); border-color: var(--text, #1a1a1a); color: var(--surface, #fff); }
+.simple-top { display: grid; justify-items: start; gap: 2px; }
+.simple .simple-back { min-height: 36px; padding: 0 12px 0 0; }
 .simple-body { display: flex; flex-direction: column; gap: 10px; }
 .simple-body > p { margin: 0; }
 .simple-hint { font-size: 17px; }
@@ -27,20 +33,6 @@
 .simple-field input { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--control, #c9c9c2); border-radius: var(--radius-control, 4px); background: var(--surface, #fff); }
 .simple-hours { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .simple-hours legend { margin-bottom: 4px; padding: 0; }
-.simple-card p { margin: 0 0 6px; }
-.simple-fold { border-top: 1px solid var(--border, #e2e2dc); }
-.simple-fold > summary { min-height: 44px; padding: 10px 0; font-weight: 600; font-size: 17px; cursor: pointer; }
-.simple-fold[open] { padding-bottom: 8px; }
-.simple-fold #print-share { display: none; }
-.simple-verdict { font-size: 22px; font-weight: 600; line-height: 1.25; }
-.simple-card .progress { display: block; }
-.simple-actions { margin: 0; padding-left: 22px; }
-.simple-actions li { margin-bottom: 6px; }
-.simple-links { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--border, #e2e2dc); }
-.simple-links a { display: flex; align-items: center; min-height: 44px; color: var(--accent, #1a1a1a); border-bottom: 1px solid var(--border, #e2e2dc); }
-.simple .print-pack-ui h3 { margin: 16px 0 6px; }
-/* /check stays still: no rise-in on the answer card. */
-.simple .verdict-card { animation: none; }
 
 .crowd-map { margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .crowd-map svg { display: block; width: 100%; height: auto; background: var(--surface, #fff); border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); }
@@ -52,42 +44,43 @@
 
 .simple-map { position: relative; height: 55vh; min-height: 300px; border: 1px solid var(--border, #e2e2dc); border-radius: var(--radius-sheet, 4px); overflow: hidden; background: #e9eeee; }
 .simple-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
-.simple-answer .simple-map { height: 45vh; }
 
-/* The answer (B40). On a phone: the verdict, the crowd moving on the map, then the rest. */
-.answer-col { display: flex; flex-direction: column; gap: 12px; }
-.answer-top { order: 1; }
-.answer-map { order: 2; display: flex; flex-direction: column; gap: 6px; }
-.answer-rest { order: 3; }
-.crowd-player { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.crowd-player-views { display: flex; gap: 4px; margin-right: auto; }
-.simple .crowd-player .btn, .crowd-player .tool { min-height: 40px; padding: 4px 10px; font-size: 14px; }
-.crowd-player .clock { font-variant-numeric: tabular-nums; font-size: 14px; min-width: 4.6em; text-align: center; }
-.crowd-player-key { margin: 0; }
-/* On a phone: what to show on one row, Pause, the time and the speeds on the next. */
-@media (max-width: 480px) {
-  .crowd-player-views { flex: 1 1 100%; margin-right: 0; }
-  .crowd-player-views .tool { flex: 1; }
-  .crowd-player > .btn { flex: 1; }
+/* The start page: the question on one side, what it leads to on the other. */
+.simple-gets ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border, #e2e2dc); }
+.simple-gets li { padding: 10px 0; border-bottom: 1px solid var(--border, #e2e2dc); }
+.simple-gets h3 { margin: 0; font-size: 16px; }
+.simple-gets p { margin: 0; font-size: 14px; color: var(--muted, #666); }
+.simple-picture { display: none; position: relative; width: 100%; padding: 0; border: 1px solid var(--border, #e2e2dc); border-radius: 8px; overflow: hidden; background: none; cursor: pointer; }
+.simple-picture img { display: block; width: 100%; height: auto; }
+.simple-picture .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 0; border-width: 1px 0 0; }
+.simple-picture:focus-visible { outline: 2px solid var(--text, #1a1a1a); outline-offset: 3px; }
+:root.look-dark .simple-picture-light, :root:not(.look-dark) .simple-picture-dark { display: none; }
+.simple-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; color: var(--muted, #666); }
+.simple-foot p { margin: 0; }
+.simple-foot nav { display: flex; gap: 18px; }
+
+@media (max-width: 899px) {
+  .simple-steps li:not(.simple-step-on) { display: none; }
+  .simple-people .simple-map { display: none; }
 }
-.crowd-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
-.crowd-dot-free { background: #2e8540; }
-.crowd-dot-busy { background: #e8a400; }
-.crowd-dot-danger { background: #d0021b; }
-
 @media (min-width: 900px) {
-  .simple-has-map {
-    max-width: none; display: grid; grid-template-columns: 420px 1fr; grid-template-rows: auto 1fr;
-    column-gap: 20px; height: 100dvh; min-height: 0; padding: 16px;
-  }
-  .simple-has-map > .simple-head { grid-column: 1; grid-row: 1; }
-  .simple-has-map > .simple-body { grid-column: 1; grid-row: 2; overflow-y: auto; min-height: 0; padding-right: 4px; }
-  .simple-has-map > .simple-map { grid-column: 2; grid-row: 1 / 3; height: auto; }
-  /* The answer: verdict and the rest scroll together in the left column, the map fills the right one. */
-  .simple-answer.simple-has-map { position: relative; overflow: hidden; }
-  .simple-has-map > .answer-col { grid-column: 1; grid-row: 2; overflow-y: auto; min-height: 0; padding-right: 4px; }
-  .simple-has-map .answer-map { position: absolute; left: 456px; right: 16px; top: 16px; bottom: 16px; }
-  .simple-answer .answer-map .simple-map { flex: 1; height: auto; min-height: 0; }
+  .simple { padding: 0 20px 14px; }
+  .simple-head { margin: 0 -20px; padding: 0 20px; }
+  .simple-place { display: grid; grid-template-columns: minmax(340px, 2fr) 3.4fr; grid-template-rows: auto auto 1fr auto; column-gap: clamp(32px, 5vw, 90px); row-gap: 14px; }
+  .simple-place > .simple-head, .simple-place > .simple-foot { grid-column: 1 / -1; }
+  .simple-place > .simple-top { padding-top: clamp(20px, 7vh, 80px); }
+  .simple-place h1 { font-size: 40px; }
+  .simple-gets ul, .simple-example { display: none; }
+  .simple-picture { display: block; }
+  .simple-place > .simple-body { grid-column: 1; }
+  .simple-place > .simple-gets { grid-column: 2; grid-row: 2 / 4; padding-top: clamp(20px, 7vh, 80px); }
+  /* The map is the page; the question sits on it as a sheet. */
+  .simple-has-map { display: grid; height: 100dvh; min-height: 560px; gap: 0; grid-template-columns: 400px 1fr; grid-template-rows: auto auto auto 1fr; padding-bottom: 0; }
+  .simple-has-map > .simple-head { grid-column: 1 / -1; }
+  .simple-has-map > .simple-map { grid-column: 1 / -1; grid-row: 2 / -1; height: auto; margin: 0 -20px; border: 0; border-radius: 0; }
+  .simple-has-map > .simple-top, .simple-has-map > .simple-body { grid-column: 1; z-index: 2; background: var(--surface, #fff); border: 1px solid var(--border, #e2e2dc); padding: 14px 18px; }
+  .simple-has-map > .simple-top { grid-row: 2; margin-top: 18px; border-bottom: 0; border-radius: 8px 8px 0 0; padding-bottom: 4px; }
+  .simple-has-map > .simple-body { grid-row: 3; border-top: 0; border-radius: 0 0 8px 8px; padding-top: 4px; }
 }
 
 /* The printed plan and annexure say what the quick check left out (Answer.tsx sets the text while it is open). */
@@ -99,10 +92,3 @@ body[data-check-note] .print-root .ax-page h1::after {
   font-weight: 600;
   margin: 4px 0;
 }
-
-/* The reused print pieces: 44px date field, and no pointer to the safety-plan writer, which /check does not have. */
-.simple .print-pack-ui .pp-date input { min-height: 44px; font-size: 16px; }
-.simple .print-pack-ui .pp-grid + p.muted { display: none; }
-
-/* Quick drawings: the print buttons without the guest message below them. The letter form and the ask for a date stay. */
-.simple .simple-own .print-pack-ui .pp-grid ~ *:not(.pl-form) { display: none; }

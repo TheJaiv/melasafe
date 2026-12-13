@@ -9,7 +9,7 @@ import { endOf, PlaybackCanvas, usePlaybackClock } from './PlaybackLayer'
 type SetData = { setData(d: unknown): void }
 
 /** Shows a layout on the map, read only, with one element outlined (the one the fix changes). */
-function LayoutLayer({ layout, highlightId }: { layout: Layout; highlightId?: string }) {
+export function LayoutLayer({ layout, highlightId }: { layout: Layout; highlightId?: string }) {
   const map = useMap()
   useEffect(() => {
     if (!map) return

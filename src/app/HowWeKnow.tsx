@@ -9,15 +9,18 @@ export function HowWeKnow({
   showRange = true,
   assumptions,
   onEditAssumptions,
+  open = false,
 }: {
   lines: string[]
   range?: RunRange
   showRange?: boolean
   assumptions?: { label: string; value: string }[]
   onEditAssumptions?: () => void
+  /** On its own page it starts open. */
+  open?: boolean
 }) {
   return (
-    <details className="how">
+    <details className="how" open={open}>
       <summary>How we got this</summary>
       <ul className="how-lines">
         {lines.map((l) => (

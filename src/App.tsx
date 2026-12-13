@@ -5,15 +5,11 @@ import { EditorPanel } from './app/editor/EditorPanel'
 import { useEditor } from './app/editor/useEditor'
 import { MapView } from './app/MapView'
 import { PlaceSearch } from './app/PlaceSearch'
-import { Playback } from './app/PlaybackLayer'
 import { PlanOverlayLayer, PlanOverlayPanel, usePlanOverlay } from './app/PlanOverlay'
 import { normalizeScenario, PRESETS } from './app/scenario'
 import { RunPanel, ScenarioPanel } from './app/ScenarioPanel'
 import { Assumptions } from './app/Assumptions'
 import { Compare } from './app/Compare'
-import { EventPlanLayer, MapFocus } from './app/EventPlanLayer'
-import { EventPlanPanel } from './app/EventPlanPanel'
-import { crushWindow } from './app/eventPlanView'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
 import { route } from './app/flow'
@@ -21,8 +17,9 @@ import { Home } from './app/Home'
 import { MapLegend, SpawnTags } from './app/MapLegend'
 import { isExample, placeAt } from './app/newPlace'
 import { adviseRequest } from './app/plan'
-import { PlanPanel, usePlan, VolunteerPins } from './app/PlanPanel'
-import { MapGrab, PrintPack } from './app/PrintPack'
+import { PlanPanel, usePlan } from './app/PlanPanel'
+import { PrintPack } from './app/PrintPack'
+import { Results } from './app/results/Results'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
@@ -37,8 +34,6 @@ import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
 import { useTrafficPlan } from './app/useTrafficPlan'
-import { TrafficLayer } from './app/TrafficLayer'
-import { TrafficPanel } from './app/TrafficPanel'
 import { SlotsPanel } from './app/SlotsPanel'
 import { arrivalSlots, trafficAdvisory } from './app/trafficText'
 import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
@@ -54,19 +49,10 @@ import { ValidationPage } from './validation/ValidationPage'
 
 const SimpleFlow = lazy(() => import('./app/simple/SimpleFlow'))
 
-type PlanView = 'plan' | 'crowd' | 'safer' | 'traffic'
 /** The traffic plan screen and its print page (B21) stay in the code but are hidden: the traffic plan search was cut (DECISIONS 09:45). */
 const SHOW_TRAFFIC = false
 /** Arrival slots are for events with a guest list (a society, a wedding), not open temples (DECISIONS 09:45). */
 const GUEST_LIST_MAX = 2000
-const PLAN_VIEWS = (
-  [
-    { id: 'plan', label: 'Plan' },
-    { id: 'crowd', label: 'Watch the crowd' },
-    { id: 'safer', label: 'Make it safer' },
-    { id: 'traffic', label: 'Traffic' },
-  ] as { id: PlanView; label: string }[]
-).filter((v) => v.id !== 'traffic' || SHOW_TRAFFIC)
 
 const SCENARIO_KEY = 'melasafe.scenario.v1'
 const PLAN_VIEW_KEY = 'melasafe.planView.v1'
@@ -119,8 +105,6 @@ function Main() {
   const plan = usePlan()
   const [language, setLanguage] = useState<Language>('en')
   const [step, setStep] = useState<StepId>('place')
-  // Inside "Your plan": the plan itself, the crowd animation, or Make it safer (Fix it and compare).
-  const [view, setView] = useState<PlanView>('plan')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
   const [planNote, setPlanNote] = useState<string | undefined>()
   const [roadsFrom, setRoadsFrom] = useState<RoadsFrom>(loadRoadsFrom)
@@ -221,8 +205,7 @@ function Main() {
       : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
   const event = useEventPlan(simLayout, scenario, base, tested?.fix)
-  const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
-  const traffic = useTrafficPlan(simLayout, scenario, base, step === 'plan' && view === 'traffic')
+  const traffic = useTrafficPlan(simLayout, scenario, base, SHOW_TRAFFIC)
   const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
   const checkedFix =
@@ -250,7 +233,6 @@ function Main() {
     setPlanNote(note)
     setScenario(demoScenario)
     setStep('plan')
-    setView('plan')
     // A shared plan of a place of someone's own may still need its entrance (B37): ask, do not run.
     const own = roads === 'tiles' && !isExample(demo)
     if (own && entranceQuestion(demo)) {
@@ -317,64 +299,175 @@ function Main() {
     }
   }, [scenario])
 
+  if (step === 'plan') {
+    const { search, check } = fixit
+    const chosen = search.status === 'done' && check?.status === 'done' ? search.fixes[check.index] : null
+    const compared = check?.status === 'done' ? check.result : null
+    return (
+      <Results
+        layout={layout}
+        runLayout={simLayout}
+        scenario={scenario}
+        result={base}
+        event={event}
+        head={event.plan ? { safe: 'Safe', tight: 'Tight', unsafe: 'Not safe' }[event.plan.verdict] : ''}
+        tone={event.plan?.verdict === 'unsafe' ? 'worse' : event.plan?.verdict === 'tight' ? 'small' : 'safer'}
+        cause={event.plan?.limitBecause ?? null}
+        nothingToDo="Nothing needs doing before the event in this plan. Keep to the numbers you entered."
+        map={{ plain: planView, note: planNote, onShowRealMap: () => setPlanView(false) }}
+        onEditAssumptions={() => setStep('event')}
+        warnings={<DrawingWarnings layout={layout} />}
+        reported={backtestDemo && <BacktestBox demoId={backtestDemo} />}
+        waiting={
+          <>
+            <h1>{sim.state.status === 'running' ? 'Walking your crowd through the place…' : 'Ready to check this plan'}</h1>
+            <RunPanel
+                layout={simLayout}
+                scenario={scenario}
+                sim={sim.state}
+                question={question}
+                onAnswer={() => setStep('place')}
+                onRun={() => sim.run(simLayout, normalizeScenario(scenario))}
+                onCancel={sim.cancel}
+              />
+          </>
+        }
+        safer={
+              <FixPanel
+                layout={simLayout}
+                scenario={scenario}
+                sim={sim.state}
+                fixit={fixit}
+                onRunBaseline={() => sim.run(simLayout, normalizeScenario(scenario))}
+                onUse={(fixed, changed) => {
+                  fixit.reset()
+                  // A fix found on the simulation layout carries the map's buildings: the editor gets the user's own layout back.
+                  const own = withoutBuildings(fixed)
+                  editor.replaceLayout(own)
+                  if (changed) setScenario(changed)
+                  sim.run(simFor(own), normalizeScenario(changed ?? scenario))
+                }}
+              />
+        }
+        checked={chosen && compared && base ? { before: base.metrics.minutesAboveDanger, after: compared.metrics.minutesAboveDanger } : null}
+        compare={
+          chosen &&
+          compared &&
+          base && (
+            <Compare
+              plain={planView}
+              startClock={scenario.startClock}
+              before={{ label: 'As it is now', layout, result: base }}
+              after={{ label: `With the change: ${chosen.fix.description}`, layout: chosen.layout, result: compared, highlightId: chosen.fix.targetId }}
+            />
+          )
+        }
+        pack={(part) =>
+          event.plan &&
+          base && (
+                  <PrintPack
+                    part={part}
+                    key={linkDate}
+                    backtest={!!backtestDemo}
+                    roadsFrom={roadsFrom}
+                    initialDate={linkDate}
+                    onOpenPlan={openPlan}
+                    annexureExtra={{
+                      ambulance: base.ambulance,
+                      ...(checkedFix && tested
+                        ? {
+                            tested: {
+                              description: checkedFix.fix.description,
+                              after: tested.after,
+                              safer: passesSaferRule(
+                                fixVerdict(base.metrics, tested.after, undefined, checkedFix.scenario ? checkedFix.scenario.arrivalEndMin - scenario.arrivalEndMin : 0),
+                              ),
+                            },
+                          }
+                        : {}),
+                    }}
+                    plan={event.plan}
+                    mock={event.mock}
+                    checking={event.checking}
+                    layout={layout}
+                    scenario={scenario}
+                    peakAt={base.metrics.peakDensityAt}
+                    realMap={!planView}
+                    safety={safety}
+                    metrics={base.metrics}
+                    language={language}
+                    traffic={
+                      SHOW_TRAFFIC && traffic.plan
+                        ? {
+                            plan: traffic.plan,
+                            mock: traffic.mock,
+                            text: safety?.trafficAdvisory || trafficAdvisory(traffic.plan, layout, scenario),
+                          }
+                        : undefined
+                    }
+                  />
+          )
+        }
+        written={
+          <section>
+            <h2 id="safety-plan">Safety plan, written out</h2>
+            <p className="muted">In Hindi or English, from this run’s numbers. Banners and cards then use its words too.</p>
+                <PlanPanel
+                  ready={!!base}
+                  running={sim.state.status === 'running'}
+                  state={plan.state}
+                  stale={plan.state.status === 'done' && plan.state.key !== planKey}
+                  language={language}
+                  onLanguage={setLanguage}
+                  onRunFirst={() => sim.run(simLayout, normalizeScenario(scenario))}
+                  onAsk={() =>
+                    base &&
+                    plan.ask(
+                      {
+                        ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
+                        ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
+                        ...(traffic.plan && !traffic.mock ? { trafficPlan: traffic.plan } : {}),
+                        ...(slots.length ? { slots } : {}),
+                      },
+                      planKey,
+                    )
+                  }
+                />
+          </section>
+        }
+        shareMore={<SlotsPanel slots={slots} layout={layout} scenario={slotScenario} messages={safety?.slotMessages} />}
+        edit={
+          <>
+            <button type="button" className="btn" onClick={() => setStep('place')}>
+              Edit the place
+            </button>
+            <button type="button" className="btn" onClick={() => setStep('event')}>
+              Edit the event
+            </button>
+          </>
+        }
+        links={
+          <nav aria-label="More on MelaSafe">
+            <a href="/demos">Example events</a>
+            <a href="/validation">How accurate is it?</a>
+          </nav>
+        }
+      />
+    )
+  }
+
   return (
     <Shell
       step={step}
       onStep={setStep}
-      map={(step) => {
-        // Fix it with a checked fix open: before and after side by side.
-        const { search, check } = fixit
-        const onPlan = step === 'plan'
-        if (step === 'plan' && view === 'safer' && base && search.status === 'done' && check?.status === 'done') {
-          const chosen = search.fixes[check.index]
-          return (
-            <Compare
-              plain={planView}
-              startClock={scenario.startClock}
-              before={{ label: 'Your layout', layout, result: base }}
-              after={{
-                label: `With the fix: ${chosen.fix.description}`,
-                layout: chosen.layout,
-                result: check.result,
-                highlightId: chosen.fix.targetId,
-              }}
-            />
-          )
-        }
-        return (
-          <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} note={planNote} onShowRealMap={() => setPlanView(false)}>
-            <PlanOverlayLayer overlay={planImage} visible={step === 'place'} />
-            <EditorLayer editor={editor} active={step === 'place'} onTap={entranceFor ? tapEntrance : undefined} />
-            <MapGrab />
-            <SpawnTags layout={layout} />
-            {/* Traffic has its own key in the panel; the layout key would cover the roads. */}
-            {!(onPlan && view === 'traffic') && (
-              <MapLegend
-                layout={layout}
-                running={sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer')}
-                plan={onPlan && view === 'plan' && !!event.plan}
-              />
-            )}
-            {sim.state.status === 'done' && onPlan && (view === 'crowd' || view === 'safer') && <Playback result={sim.state.result} layout={layout} startClock={scenario.startClock} />}
-            {onPlan && view === 'plan' && event.plan && (
-              <EventPlanLayer
-                plan={event.plan}
-                layout={layout}
-                risk={
-                  base && crushWindow(event.plan.timeline)
-                    ? { p: base.metrics.peakDensityAt, label: crushWindow(event.plan.timeline)?.crush ? 'Crush risk' : 'Crowded' }
-                    : undefined
-                }
-              />
-            )}
-            {onPlan && view === 'traffic' && traffic.plan && <TrafficLayer plan={traffic.plan} layout={layout} />}
-            {onPlan && view === 'plan' && <MapFocus to={focus} layout={layout} />}
-            {onPlan && view === 'plan' && !event.plan && plan.state.status === 'done' && (
-              <VolunteerPins spots={plan.state.plan.volunteerSpots} origin={layout.origin} />
-            )}
-          </MapView>
-        )
-      }}
+      map={(step) => (
+        <MapView origin={layout.origin} walkArea={layout.walkArea} plain={planView} note={planNote} onShowRealMap={() => setPlanView(false)}>
+          <PlanOverlayLayer overlay={planImage} visible={step === 'place'} />
+          <EditorLayer editor={editor} active={step === 'place'} onTap={entranceFor ? tapEntrance : undefined} />
+          <SpawnTags layout={layout} />
+          <MapLegend layout={layout} running={false} />
+        </MapView>
+      )}
       panel={(step) => {
         if (step === 'place')
           return (
@@ -448,162 +541,7 @@ function Main() {
               <Assumptions layout={layout} scenario={scenario} onScenario={setScenario} onElement={editor.update} />
             </>
           )
-        const runPanel = (
-          <RunPanel
-            layout={simLayout}
-            scenario={scenario}
-            sim={sim.state}
-            question={question}
-            onAnswer={() => setStep('place')}
-            onRun={() => sim.run(simLayout, normalizeScenario(scenario))}
-            onCancel={sim.cancel}
-          />
-        )
-        return (
-          <>
-            <div className="row view-tabs" role="group" aria-label="Your plan">
-              {PLAN_VIEWS.map((v) => (
-                <button
-                  type="button"
-                  key={v.id}
-                  className={view === v.id ? 'tool tool-on' : 'tool'}
-                  aria-pressed={view === v.id}
-                  onClick={() => setView(v.id)}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-            <DrawingWarnings layout={layout} />
-            {(view === 'crowd' || (view === 'safer' && question)) && runPanel}
-            {view === 'safer' && !question && (
-              <FixPanel
-                layout={simLayout}
-                scenario={scenario}
-                sim={sim.state}
-                fixit={fixit}
-                onRunBaseline={() => sim.run(simLayout, normalizeScenario(scenario))}
-                onUse={(fixed, changed) => {
-                  fixit.reset()
-                  // A fix found on the simulation layout carries the map's buildings: the editor gets the user's own layout back.
-                  const own = withoutBuildings(fixed)
-                  editor.replaceLayout(own)
-                  if (changed) setScenario(changed)
-                  setView('plan')
-                  sim.run(simFor(own), normalizeScenario(changed ?? scenario))
-                }}
-              />
-            )}
-            {view === 'traffic' && !base && runPanel}
-            {view === 'traffic' && base && (
-              <TrafficPanel
-                plan={traffic.plan}
-                mock={traffic.mock}
-                searching={traffic.searching}
-                failed={traffic.failed}
-                layout={layout}
-                scenario={scenario}
-                result={base}
-                aiAdvisory={safety?.trafficAdvisory}
-              />
-            )}
-            {view === 'plan' && !base && runPanel}
-            {view === 'plan' && base && (
-              <>
-                {backtestDemo && <BacktestBox demoId={backtestDemo} />}
-                {event.plan && base && (
-                  <EventPlanPanel
-                    plan={event.plan}
-                    mock={event.mock}
-                    checking={event.checking}
-                    stopped={event.stopped}
-                    layout={simLayout}
-                    scenario={scenario}
-                    peakAt={base.metrics.peakDensityAt}
-                    metrics={base.metrics}
-                    onEditAssumptions={() => setStep('event')}
-                    onFocus={(p) => {
-                      setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))
-                      // Stacked on phones, the map is above the list: bring it back into view.
-                      if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0 })
-                    }}
-                    onMakeSafer={() => setView('safer')}
-                    onWatch={() => setView('crowd')}
-                  />
-                )}
-                {event.plan && base && (
-                  <PrintPack
-                    key={linkDate}
-                    backtest={!!backtestDemo}
-                    roadsFrom={roadsFrom}
-                    initialDate={linkDate}
-                    onOpenPlan={openPlan}
-                    annexureExtra={{
-                      ambulance: base.ambulance,
-                      ...(checkedFix && tested
-                        ? {
-                            tested: {
-                              description: checkedFix.fix.description,
-                              after: tested.after,
-                              safer: passesSaferRule(
-                                fixVerdict(base.metrics, tested.after, undefined, checkedFix.scenario ? checkedFix.scenario.arrivalEndMin - scenario.arrivalEndMin : 0),
-                              ),
-                            },
-                          }
-                        : {}),
-                    }}
-                    plan={event.plan}
-                    mock={event.mock}
-                    checking={event.checking}
-                    layout={layout}
-                    scenario={scenario}
-                    peakAt={base.metrics.peakDensityAt}
-                    realMap={!planView}
-                    safety={safety}
-                    metrics={base.metrics}
-                    language={language}
-                    traffic={
-                      SHOW_TRAFFIC && traffic.plan
-                        ? {
-                            plan: traffic.plan,
-                            mock: traffic.mock,
-                            text: safety?.trafficAdvisory || trafficAdvisory(traffic.plan, layout, scenario),
-                          }
-                        : undefined
-                    }
-                  />
-                )}
-                <SlotsPanel slots={slots} layout={layout} scenario={slotScenario} messages={safety?.slotMessages} />
-                {event.plan && (
-                  <h3 className="plan-section" id="safety-plan">
-                    Safety plan text
-                  </h3>
-                )}
-                <PlanPanel
-                  ready={!!base}
-                  running={sim.state.status === 'running'}
-                  state={plan.state}
-                  stale={plan.state.status === 'done' && plan.state.key !== planKey}
-                  language={language}
-                  onLanguage={setLanguage}
-                  onRunFirst={() => sim.run(simLayout, normalizeScenario(scenario))}
-                  onAsk={() =>
-                    base &&
-                    plan.ask(
-                      {
-                        ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
-                        ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
-                        ...(traffic.plan && !traffic.mock ? { trafficPlan: traffic.plan } : {}),
-                        ...(slots.length ? { slots } : {}),
-                      },
-                      planKey,
-                    )
-                  }
-                />
-              </>
-            )}
-          </>
-        )
+        return null
       }}
     />
   )

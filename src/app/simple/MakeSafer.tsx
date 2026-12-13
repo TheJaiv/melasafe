@@ -2,8 +2,7 @@ import type { FixResult, Layout, Metrics, Scenario } from '../../shared/types'
 import { metricChanges, verdict } from '../fixCompare'
 import { normalizeScenario } from '../scenario'
 import { Stopped } from '../Stopped'
-import { useFixIt } from '../useFixIt'
-import { ownIdeas } from './ideas'
+import type { FixIt } from '../useFixIt'
 
 const bar = (label: string, value: number) => (
   <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>
@@ -13,37 +12,35 @@ const bar = (label: string, value: number) => (
 
 /** B35: the Expert view's Fix it on the answer itself, plus the quick check's own ideas (ideas.ts). Both only propose; a
  * full run alone can call a change safer. `layout` is the one the answer ran on (map buildings included), `before` that
- * run's numbers, `limit` the safe number once known. */
+ * run's numbers. */
 export function MakeSafer({
   layout,
   scenario,
   before,
-  limit,
+  options,
   busy,
-  example,
+  fixit,
   onUse,
 }: {
   layout: Layout
   scenario: Scenario
   before: Metrics
-  limit: number | null
+  /** The quick check's own ideas first, then what the search found. */
+  options: FixResult[]
   busy: boolean
-  example: boolean
+  fixit: FixIt
   onUse: (f: FixResult) => void
 }) {
-  const fixit = useFixIt()
   const { search, check } = fixit
 
   if (before.minutesAboveDanger <= 0)
-    return <p className="small">No time at crush risk in this run, so there is no fix to search for.</p>
+    return <p className="rs-lead">No time at crush risk in this run, so there is nothing to fix.</p>
 
   const onFoot = scenario.cars + scenario.twoWheelers === 0
-  // Ideas first, so their place in the list does not move when the search finishes.
-  const ideas = ownIdeas(layout, scenario, limit, !example)
   const found = search.status === 'done' ? search.fixes : []
-  const options = [...ideas, ...found]
   return (
     <div className="fix">
+      <p>Check a change and the map plays it next to how it is now.</p>
       {options.length > 0 && (
         <ol className="fix-list">
           {options.map((f, i) => {
@@ -78,7 +75,7 @@ export function MakeSafer({
                         ))}
                     </ul>
                     {v.kind !== 'worse' && (
-                      <button type="button" className="btn btn-main simple-big" onClick={() => onUse(f)}>
+                      <button type="button" className="btn btn-main" onClick={() => onUse(f)}>
                         Use this in my plan
                       </button>
                     )}
@@ -91,7 +88,7 @@ export function MakeSafer({
       )}
       {busy && <p className="muted small">More options open once the check of how many it holds is done.</p>}
       {search.status === 'idle' && (
-        <button type="button" className="btn btn-main simple-big" disabled={busy} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
+        <button type="button" className="btn btn-main" disabled={busy} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
           Search for more fixes
         </button>
       )}
@@ -101,7 +98,7 @@ export function MakeSafer({
             Trying each change. This takes up to a minute or two.
           </p>
           {bar('Searching for fixes', search.progress)}
-          <button type="button" className="btn simple-big" onClick={fixit.cancel}>
+          <button type="button" className="btn" onClick={fixit.cancel}>
             Stop
           </button>
         </>
@@ -109,7 +106,7 @@ export function MakeSafer({
       {search.status === 'error' && (
         <>
           <Stopped what="The search" message={search.message} />
-          <button type="button" className="btn simple-big" onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
+          <button type="button" className="btn" onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
             Try again
           </button>
         </>

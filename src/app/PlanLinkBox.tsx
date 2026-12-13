@@ -20,7 +20,7 @@ export function usePlanLink(payload: PlanPayload): string | null {
   return link
 }
 
-export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; payload: PlanPayload; onOpen: (p: PlanPayload) => void }) {
+export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; payload: PlanPayload; onOpen?: (p: PlanPayload) => void }) {
   const [note, setNote] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const long = !!link && link.length > QR_MAX_CHARS
@@ -38,7 +38,7 @@ export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; pa
   }
 
   async function open(f: File | undefined) {
-    if (!f) return
+    if (!f || !onOpen) return
     const p = parsePlanFile(await f.text())
     if (p) onOpen(p)
     else setNote('That file is not a MelaSafe plan file.')
@@ -47,7 +47,7 @@ export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; pa
 
   return (
     <>
-      <h4 className="pp-sub">Share the plan itself</h4>
+      <h2>This plan, as a link</h2>
       <div className="pp-grid">
         <button type="button" className="btn" disabled={!link} onClick={copy}>
           Copy plan link
@@ -56,9 +56,11 @@ export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; pa
           Download plan file
         </button>
       </div>
-      <button type="button" className="pp-textlink small" onClick={() => file.current?.click()}>
-        Open a plan file someone sent you
-      </button>
+      {onOpen && (
+        <button type="button" className="pp-textlink small" onClick={() => file.current?.click()}>
+          Open a plan file someone sent you
+        </button>
+      )}
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void open(e.target.files?.[0])} />
       <p className="muted small" aria-live="polite">
         {note ||

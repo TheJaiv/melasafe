@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { toLatLng } from '../shared/geo'
-import type { Box, Layout, SimResult, Vec2 } from '../shared/types'
+import type { Layout, SimResult, Vec2 } from '../shared/types'
 import { useMap } from './MapView'
 import { advanceTime, frameAt, interpolatePeople, roadLine, roadLoadColor } from './playback'
 import { densityBand } from './scenario'
-import { crowdCells, focusBox } from './simple/crowd'
 import { Timeline } from './Timeline'
 
 const PERSON_M = 0.45 // drawn size of a person in metres (kept between 1.2 and 4 px)
@@ -62,42 +61,6 @@ export function usePlaybackClock(endSec: number, restartOn: unknown, { loopFrom,
 }
 
 export const endOf = (result: SimResult) => (result.frames.length ? result.frames[result.frames.length - 1].tSec : 0)
-
-/** Moves the map in on the part where the crowd is, once per run, and back out to the whole venue when it goes away. */
-export function ZoomToCrowd({ layout, result }: { layout: Layout; result: SimResult }) {
-  const map = useMap()
-  useEffect(() => {
-    if (!map) return
-    const fit = ({ min, max }: Box, padding: number) => {
-      const sw = toLatLng(min, layout.origin)
-      const ne = toLatLng(max, layout.origin)
-      map.fitBounds([[sw.lng, sw.lat], [ne.lng, ne.lat]], { padding, maxZoom: 20, animate: false })
-    }
-    // After MapView's own move to the whole venue, which runs in the same turn when the map has just loaded.
-    const later = setTimeout(() => fit(focusBox(layout, crowdCells(result.frames, layout.walkArea)), 8), 0)
-    return () => {
-      clearTimeout(later)
-      try {
-        fit(layout.walkArea, 40)
-      } catch {
-        // the map itself is going away
-      }
-    }
-  }, [map, result])
-  return null
-}
-
-/** Plays a SimResult over the map: a canvas for people, cars and road load, plus the timeline. */
-export function Playback({ result, layout, startClock }: { result: SimResult; layout: Layout; startClock?: string }) {
-  const { t, timeline } = usePlaybackClock(endOf(result), result, { startClock })
-  return (
-    <>
-      <ZoomToCrowd layout={layout} result={result} />
-      <PlaybackCanvas result={result} layout={layout} t={t} />
-      {timeline}
-    </>
-  )
-}
 
 /** Draws one run at time `t` on a canvas over the map from useMap(). `roads` false: an event with nobody in a car has none to show. */
 export function PlaybackCanvas({ result, layout, t, roads = true }: { result: SimResult; layout: Layout; t: number; roads?: boolean }) {

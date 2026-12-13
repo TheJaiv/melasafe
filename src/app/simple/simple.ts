@@ -139,6 +139,20 @@ export function notCounted(layout: Layout, scenario: Scenario, blocked = false):
   return lines
 }
 
+/** The same in a few words: "walls, stalls, cars and queues". The full lines are on How we know. */
+export function notCountedShort(layout: Layout, scenario: Scenario): string {
+  const has = (kind: ElementKind) => layout.elements.some((e) => e.kind === kind)
+  const words = [
+    ...(has('wall') ? [] : ['walls']),
+    ...(has('gate') ? [] : ['gates']),
+    ...(has('barrier') ? [] : ['barriers']),
+    ...(has('stall') ? [] : ['stalls']),
+    ...(scenario.cars + scenario.twoWheelers === 0 ? ['cars'] : []),
+    ...(layout.elements.some((e) => e.kind === 'target' && e.throughputPerMin) ? [] : ['queues']),
+  ]
+  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
 /** A drawing with no walls is rough: its "safe" must not read as a clean one. An entrance (B37) alone does not make it complete. */
 export const isRough = (layout: Layout) => !layout.elements.some((e) => e.kind === 'wall' || (e.kind === 'gate' && !e.id.startsWith('entrance-')))
 
@@ -149,10 +163,10 @@ export function headline(verdict: EventPlan['verdict'], rough: boolean): string 
 }
 
 /** A limit worked out from a rough drawing says so beside the number. */
+export const limitLeavesOut = (blocked = false, entered = false) =>
+  entered ? 'by the entrances you marked, with no other walls counted' : blocked ? 'with no walls or gates counted' : 'on open ground'
 export const onOpenGround = (limit: string | null, blocked = false, entered = false) =>
-  limit && limit !== 'checking'
-    ? `${limit}, ${entered ? 'by the entrances you marked, with no other walls counted' : blocked ? 'with no walls or gates counted' : 'on open ground'}`
-    : limit
+  limit && limit !== 'checking' ? `${limit}, ${limitLeavesOut(blocked, entered)}` : limit
 
 /** The two assumptions the safe number rests on most, said under it (B39): how big the place is and how long people stay. */
 export function limitAssumes(layout: Layout): string {

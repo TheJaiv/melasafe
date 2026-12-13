@@ -1,5 +1,4 @@
 import { DarkSwitch } from '../DarkSwitch'
-import { ModeSwitch } from '../ModeSwitch'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { findDemo } from '../../demos/demos'
 import { toLatLng } from '../../shared/geo'
@@ -9,6 +8,7 @@ import { placeAt } from '../newPlace'
 import { buildingUnder, entranceQuestion, entrancesOf, type Paths, setOpenGround } from '../entrances'
 import { EntranceList } from '../EntranceQuestion'
 import { PlaceSearch } from '../PlaceSearch'
+import { PAGES } from '../results/findings'
 import { sameShape } from '../tileBuildings'
 import { fetchTileMap, ROAD_RADIUS_M, withRoads } from '../tileRoads'
 import { Answer } from './Answer'
@@ -53,6 +53,7 @@ const NOWHERE: Layout = {
   roads: { nodes: [], segments: [] },
 }
 
+const QUESTIONS = ['Place', 'Where they go', 'Where they come from', 'How many'] as const
 /** Next, or what to do first: pale and saying "Tap the map first" until the map has been tapped (B39). */
 function Next({ ready, onClick }: { ready: boolean; onClick: () => void }) {
   return (
@@ -197,53 +198,89 @@ export default function SimpleFlow() {
 
   const ready = screen === 'place' || (screen === 'answer' ? !!run : !!layout)
   const shown: Screen = ready ? screen : 'place'
-  const withMap = shown !== 'place' && shown !== 'people'
+  if (shown === 'answer' && run)
+    return (
+      <Answer
+        layout={run.layout}
+        scenario={run.scenario}
+        example={run.example}
+        buildings={buildings}
+        paths={Array.isArray(buildings) ? map?.paths : undefined}
+        changes={run.changes}
+        onUse={(f) => {
+          setRun(withChange(run, f))
+          window.scrollTo({ top: 0 })
+        }}
+        onUndo={() => run.before && setRun(run.before)}
+        onAgain={() => go(run.example ? 'place' : 'people')}
+      />
+    )
+  const step = STEP[shown === 'answer' ? 'place' : shown]
+  const tap = { go: tapDestination, enter: tapEntrance, come: tapWayIn }[shown as string]
 
   return (
-    <div className={`simple simple-${shown}${withMap ? ' simple-has-map' : ''}`}>
+    <div className={`simple simple-${shown}${shown === 'place' ? '' : ' simple-has-map'}`}>
       <header className="simple-head">
-        <p className="simple-brand">
-          <a href="/">
-            <Mark />
-            MelaSafe
-          </a>
-          <span className="simple-brand-end">
-            <span className="muted">{shown === 'answer' ? 'Quick check' : `Step ${STEP[shown]} of 4`}</span>
-            <DarkSwitch />
-          </span>
-        </p>
-        {/* Only at the start: later, leaving would drop the answers. The answer has "Open in Full planner", which carries them. */}
-        {shown === 'place' && <ModeSwitch mode="quick" />}
+        <a href="/" className="simple-brand">
+          <Mark />
+          MelaSafe
+        </a>
+        <ol className="simple-steps" aria-label={`Step ${step} of 4`}>
+          {QUESTIONS.map((q, i) => (
+            <li key={q} className={i + 1 === step ? 'simple-step-on' : i + 1 < step ? 'simple-step-done' : undefined} aria-current={i + 1 === step ? 'step' : undefined}>
+              <span>{i + 1}</span> {q}
+            </li>
+          ))}
+          <li>Result</li>
+        </ol>
+        <DarkSwitch />
+      </header>
+
+      <div className="simple-top">
         {shown !== 'place' && (
           <button type="button" className="link-button simple-back" onClick={() => history.back()}>
             Back
           </button>
         )}
         <h1>{TITLE[shown]}</h1>
-      </header>
+      </div>
 
       {shown === 'place' && (
-        <div className="simple-body">
-          <p>Check a crowd before the day. Answer four questions and you get:</p>
-          <ul className="simple-actions">
-            <li>Is it safe, and how many people the place can hold</li>
-            <li>Up to three things to do, and fixes to try if it is not safe</li>
-            <li>A plan to print, banners and volunteer cards</li>
-            <li>A message to share on WhatsApp</li>
-          </ul>
-          <p className="simple-hint">Search for the ground, temple, society or street.</p>
-          <PlaceSearch onPick={pick} />
-          <button type="button" className="btn simple-big" onClick={() => void example()}>
-            See an example
-          </button>
-          {message && <p role="status">{message}</p>}
-          <nav className="simple-links" aria-label="More on MelaSafe">
-            <a href="/demos">All example events</a>
-            <a href="/validation">How accurate is it?</a>
-            <a href="/plan">Full planner: draw walls, gates and parking</a>
-          </nav>
-          <p className="small muted">Flags risky spots. Does not certify an event as safe.</p>
-        </div>
+        <>
+          <div className="simple-body">
+            <p className="simple-hint">Search for the ground, temple, society or street.</p>
+            <PlaceSearch onPick={pick} />
+            <button type="button" className="btn simple-big simple-example" onClick={() => void example()}>
+              See an example result
+            </button>
+            {message && <p role="status">{message}</p>}
+            <p className="small muted">Have walls, gates or parking to draw? Use the <a href="/plan">Full planner</a>.</p>
+          </div>
+          <section className="simple-gets">
+            <h2>Four questions, then this</h2>
+            {/* The example's own result page, so nobody has to read what they will get. Made by scripts/start-picture.mjs. */}
+            <button type="button" className="simple-picture" onClick={() => void example()}>
+              <img className="simple-picture-dark" src="/home/result-dark.jpg" alt="The result for our example: not safe for 6,700 people, with the crowd on the map and a page each for fixes, bigger crowds, the day, papers, sharing and the numbers." />
+              <img className="simple-picture-light" src="/home/result-light.jpg" alt="" />
+              <span className="btn btn-main">Open this example</span>
+            </button>
+            <ul>
+              {PAGES.map((p) => (
+                <li key={p.id}>
+                  <h3>{p.name}</h3>
+                  <p>{p.does}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <footer className="simple-foot small">
+            <p>Flags risky spots. Does not certify an event as safe.</p>
+            <nav aria-label="More on MelaSafe">
+              <a href="/demos">Example events</a>
+              <a href="/validation">How accurate is it?</a>
+            </nav>
+          </footer>
+        </>
       )}
 
       {shown === 'go' && layout && (
@@ -272,7 +309,6 @@ export default function SimpleFlow() {
             </p>
             <Next ready={!!destination(layout)} onClick={() => go('enter')} />
           </div>
-          <PlaceMap layout={layout} onTap={tapDestination} />
         </>
       )}
 
@@ -313,7 +349,6 @@ export default function SimpleFlow() {
               It is open ground: people can walk in from any side
             </button>
           </div>
-          <PlaceMap layout={layout} onTap={tapEntrance} />
         </>
       )}
 
@@ -331,7 +366,6 @@ export default function SimpleFlow() {
               {adding ? 'Cancel adding' : 'Add another way in'}
             </button>
           </div>
-          <PlaceMap layout={layout} onTap={tapWayIn} />
         </>
       )}
 
@@ -365,21 +399,8 @@ export default function SimpleFlow() {
         </form>
       )}
 
-      {shown === 'answer' && run && (
-        <Answer
-          layout={run.layout}
-          scenario={run.scenario}
-          example={run.example}
-          buildings={buildings}
-          paths={Array.isArray(buildings) ? map?.paths : undefined}
-          changes={run.changes}
-          onUse={(f) => {
-            setRun(withChange(run, f))
-            window.scrollTo({ top: 0 })
-          }}
-          onUndo={() => run.before && setRun(run.before)}
-        />
-      )}
+      {/* One map for every question, so it stays where it is from one to the next. */}
+      {shown !== 'place' && layout && <PlaceMap layout={layout} onTap={tap} />}
     </div>
   )
 }

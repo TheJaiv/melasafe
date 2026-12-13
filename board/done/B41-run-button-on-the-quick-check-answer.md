@@ -1,7 +1,5 @@
 # B41 A "Run simulation" button on the quick check's answer
 
-**On hold (Sun 14:10): do not start.** Jaiv saw that the answer already shows the crowd moving. Waiting for a yes or no on playing the whole event.
-
 - Lane: C (Jaiv's Mac; lane B's files, noted in DECISIONS). **Live by 14:45 Sunday.** If it is not ready by then, leave it out: the video is being recorded and submission is at 4 PM.
 - Depends on: B40
 - Files: src/app/simple/Answer.tsx, src/app/simple/CrowdPlayer.tsx, src/app/simple/simple.css, src/app/PlaybackLayer.tsx
@@ -36,3 +34,7 @@ Today the answer loops only the 15 minutes around the worst moment, with a small
 ## Handoff
 
 (Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+
+## Result
+
+Done as part of B42: "Run the whole event" under the map on the Result page.
