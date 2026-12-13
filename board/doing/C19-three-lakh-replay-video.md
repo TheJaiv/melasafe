@@ -36,12 +36,22 @@ On the site: the poster shows at once and the video loads after it, so the page 
 
 ## Done when
 
-- [ ] the recording's numbers match the committed run
+- [x] the recording's numbers match the committed run (205.4 minutes at crush density, full at 3:15 PM, and everything else in the summary)
 - [ ] the live front page shows the map moving without a click, at 375 and 1366 px, light and dark
 - [ ] /validation plays the same file
-- [ ] the deck has 10 slides, slide 5 has both past crushes and plays the video, and the Pushkar slide has the new line
+- [x] the deck has 10 slides, slide 5 has both past crushes and plays the video, and the Pushkar slide (6) has the new line (every slide looked at as a picture in Keynote, which finds the movie and loops it; not opened in PowerPoint)
 - [ ] `npm run check` passes
 
 ## Handoff
 
-(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
+The video, the front page, /validation and the deck are done and checked on the dev server (375 and 1366 px, light and dark, Pause and Play, less motion). Next: check them on live.
+
+- `npx tsx run.ts three-open 300000 2025 --record` writes the street density every 30 s to `raw/` (72 MB, not in git) and stops with an error when the numbers are not the committed ones. It took 270 s.
+- `python3 make_video.py raw/three-open-300000 ../../public/backtests/chinnaswamy-3-lakh` draws the pictures and encodes them with macOS itself (`encode.swift`), so no ffmpeg. 22.6 s, 2.8 MB; the poster is 5:13 PM, the moment with the most street at crush density.
+- The people outside are rounded to 100 on the picture. The open gates are the ones people came in by in the run.
+- `CrowdScene.tsx` and `walkers.ts` (the drawn dots) are deleted: nothing else used them.
+
+- **Show the deck and make its PDF in PowerPoint, not Keynote.** Keynote leaves out the chart on slide 9 (it did with the old deck too), and its PDF shows the video's first picture, an empty map at 2 PM, instead of the poster.
+- Slide 1 still has a picture of the old front page, with the drawn dots. Not touched: the brief says to change nothing else.
+
+## Result

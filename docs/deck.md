@@ -54,6 +54,7 @@ Speaker, exact wording: "The model suggests the risk might have been lower with 
 
 - With ticket checks slowing every gate, the model puts crush density at **13 of its 14 gates**. It shows the whole frontage at risk, **not which gate**, so do not present it as a gate match.
 - With every gate open at full speed: 40 to 134 minutes of crush density instead of 189 to 205. The model suggests the risk might have been lower, not gone.
+- On the slide: the 3 lakh run as a silent 23-second video that starts by itself and loops (`public/backtests/chinnaswamy-3-lakh.mp4`, task C19). Beside it, always: "Simulation, not footage. 3 lakh people around the stadium, with three gates open. Which three is our assumption." At this crowd size every gate reaches crush density, so never say it found where people died.
 
 Speaker: "We rebuilt a second crush, at Chinnaswamy. There the model flags almost every gate, so we do not claim it found the right one."
 
