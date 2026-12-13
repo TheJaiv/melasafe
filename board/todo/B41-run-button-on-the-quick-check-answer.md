@@ -1,5 +1,7 @@
 # B41 A "Run simulation" button on the quick check's answer
 
+**On hold (Sun 14:10): do not start.** Jaiv saw that the answer already shows the crowd moving. Waiting for a yes or no on playing the whole event.
+
 - Lane: C (Jaiv's Mac; lane B's files, noted in DECISIONS). **Live by 14:45 Sunday.** If it is not ready by then, leave it out: the video is being recorded and submission is at 4 PM.
 - Depends on: B40
 - Files: src/app/simple/Answer.tsx, src/app/simple/CrowdPlayer.tsx, src/app/simple/simple.css, src/app/PlaybackLayer.tsx
