@@ -16,7 +16,9 @@ export function ReplayVideo({ link = false }: { link?: boolean }) {
 
   useEffect(() => {
     const loaded = () => setPageLoaded(true)
-    window.addEventListener('load', loaded)
+    // The page may have finished loading between the first render and now: then there is no 'load' left to wait for.
+    if (document.readyState === 'complete') loaded()
+    else window.addEventListener('load', loaded)
     const seen = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting))
     if (ref.current) seen.observe(ref.current)
     return () => {
