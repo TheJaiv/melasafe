@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import '../app/home.css'
+import { ReplayVideo } from '../app/home/ReplayVideo'
 import { elphinstoneResults as bt } from '../shared/backtest'
 import { chinnaswamyBacktest as cb } from '../shared/backtestChinnaswamy'
 import { scale, validationCharts, type Chart, type ValidationData } from './chart'
@@ -143,6 +144,8 @@ export function ValidationPage() {
           Reports put 2 to 3 lakh people around the stadium. We ran both, with the stadium taking 35,000 and shutting its gates when full.
           Each setup is 3 runs.
         </p>
+        <ReplayVideo />
+        <p>The same run on one map: black is where it was at crush density, and darker is longer.</p>
         <figure className="backtest-map">
           <img
             loading="lazy"

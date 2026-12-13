@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CHECK_HREF, EXAMPLE_HREF, PLAN_HREF } from './flow'
-import { CrowdScene } from './home/CrowdScene'
+import { ReplayVideo } from './home/ReplayVideo'
 import { densityBand } from './scenario'
 import { Mark } from './Mark'
 import { DarkSwitch } from './DarkSwitch'
@@ -72,7 +72,8 @@ function Feature({ title, text, children }: { title: string; text: string; child
   )
 }
 
-/** Front page (B18, B23a, B33, B38): links at the top, one button to make an event, a moving crowd, then what you get. */
+/** Front page (B18, B23a, B33, B38, C19): links at the top, one button to make an event, a real map with its crowd moving, then
+ * what you get. */
 export function Home() {
   return (
     <main className="home home-front">
@@ -109,9 +110,8 @@ export function Home() {
           <p className="home-note small">
             No sign-up. <a href={EXAMPLE_HREF}>See an example plan</a>
           </p>
-          <p className="home-note small muted">The moving dots are a drawing. Your own event is simulated on its real map.</p>
         </div>
-        <CrowdScene />
+        <ReplayVideo link />
       </div>
 
       <section className="home-section">
