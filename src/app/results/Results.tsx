@@ -123,9 +123,14 @@ export function Results({
   const [packed, setPacked] = useState(false)
   const [controls, setControls] = useState<HTMLElement | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
+  const body = useRef<HTMLElement>(null)
   const plan = result ? event.plan : null
   const ready = !!plan && !!result
   const shown: ResultsPage = ready ? page : 'result'
+  // One element for every page (the print pack keeps its date), so each page is put back to its top.
+  useEffect(() => {
+    if (body.current) body.current.scrollTop = 0
+  }, [shown])
   const near = result ? nearestLabel(layout, result.metrics.peakDensityAt) : ''
   const card = plan ? verdictCard(plan, scenario, near, event.checking) : null
   const limit = plan ? limitText(plan) : null
@@ -295,7 +300,7 @@ export function Results({
           </div>
         )}
         {shown !== 'result' && plan && result && (
-          <section className="rs-page">
+          <section className="rs-page" ref={body}>
             <h1 ref={title} tabIndex={-1}>
               {PAGES[i].name}
             </h1>
