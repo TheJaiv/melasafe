@@ -23,7 +23,7 @@ const PUSHKAR = {
     alt: 'The same plan with 1,600 people: the crowd is spread out, with no red patches.',
   },
   scene: 'Brahma Temple at Pushkar on Kartik Purnima, as simulated at 05:53. The crowd of 6,700 is an estimate.',
-  holds: 'about 1,600 to 1,700 people',
+  holds: 'about 1,700 people',
   crush: 'near the sanctum, 5:51 to 7:30 AM',
   actions: [
     '5:51 to 7:30 AM: pause entry at the sanctum and let people in in batches.',
@@ -216,8 +216,8 @@ export function Home() {
           </Feature>
         </div>
         <p className="home-note">
-          In the <a href={PLAN_HREF}>Full planner</a> you can watch the crowd move, draw walls, gates and parking, try a safer layout, see what happens if
-          more people come, and check the traffic around the place.
+          Both ways of checking also show the crowd moving, changes that make it safer, and what happens if more people come. In the{' '}
+          <a href={PLAN_HREF}>Full planner</a> you draw the walls, gates and parking yourself.
         </p>
       </section>
 

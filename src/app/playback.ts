@@ -33,10 +33,11 @@ export function advanceTime(t: number, realMs: number, speed: number, endSec: nu
   return next >= endSec ? { t: endSec, ended: true } : { t: next, ended: false }
 }
 
-/** The part of a run worth looping (B40): from 5 minutes before the worst moment to 10 after it, kept inside the run. */
+/** The part of a run worth looping (B40, B42): from the worst moment on for 12 minutes, so the first thing seen is what the result is
+ * about. Near the end of the run it starts earlier, to keep at least 5 minutes. */
 export function worstWindow(worstSec: number, endSec: number): { from: number; to: number } {
-  const from = Math.max(0, Math.min(worstSec, endSec) - 5 * 60)
-  return { from, to: Math.min(endSec, Math.max(from + 60, worstSec + 10 * 60)) }
+  const from = Math.max(0, Math.min(worstSec, endSec - 5 * 60))
+  return { from, to: Math.min(endSec, from + 12 * 60) }
 }
 
 /** How a road is drawn under the crowd: a free one thin and pale, so the people and the jams are what stands out (B39, B40). */

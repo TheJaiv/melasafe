@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exampleEveningRush, exampleTemple } from '../shared/examples'
 import type { Frame, Metrics, SimResult } from '../shared/types'
 import { DENSITY_AMBER } from '../shared/types'
-import { buildEventPlan } from './eventPlan'
+import { buildEventPlan, planTimeline } from './eventPlan'
 import { expectedPeople } from './safeLimit'
 import { simulate } from './index'
 
@@ -51,6 +51,20 @@ describe('buildEventPlan on the example temple', () => {
     expect(times).toEqual([...times].sort((a, b) => a - b))
     expect(plan.timeline.some((t) => t.text.startsWith('Busiest arrivals'))).toBe(true)
     expect(plan.timeline.at(-1)?.text).toBe('Everyone is in')
+  })
+})
+
+describe('when volunteers must be there', () => {
+  const ready = (frames: Frame[]) => planTimeline(exampleTemple, exampleEveningRush, run({}, { frames }), []).filter((t) => /every volunteer in place/.test(t.text))
+  it('is before the busiest arrivals, or before the crowd packs if that is earlier', () => {
+    const last = ready([frame(0, 1)])
+    expect(last).toHaveLength(1)
+    expect(last[0].text).toMatch(/^Busiest arrivals/)
+    const busiest = last[0].atMin
+    const early = ready([frame((busiest - 5) * 60, 6), frame((busiest + 5) * 60, 6)])
+    expect(early).toHaveLength(1)
+    expect(early[0].text).toMatch(/^Crush risk/)
+    expect(early[0].atMin).toBeLessThan(busiest)
   })
 })
 

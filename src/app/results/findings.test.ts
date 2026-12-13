@@ -32,6 +32,7 @@ describe('the reason in a few words', () => {
     ['At the peak about 168 people a minute reach Sanctum (darshan), which lets in 40 a minute (our assumption)', '168 come, 40 get in'],
     ['The gate is 3 m wide: about 246 people a minute (the Green Guide rate), against 250 at the peak: 125 arriving and 125 leaving the same way', '250 come, 246 fit'],
     ['The 2 gates are 4 m wide in all: about 328 people a minute (the Green Guide rate), against 400 arriving at the peak', '400 come, 328 fit'],
+    ['The 2 gates are 4.2 m wide in all: about 344 people a minute (the Green Guide rate), against 600 leaving at the peak', '600 leave, 344 fit'],
     [
       'Entrance 1 (west side) is 3 m wide: about 246 people a minute (the Green Guide rate), against 200 at the peak: 100 arriving and 100 leaving the same way. That looks like enough, but in the simulation the busiest spot, Event spot, reaches 3.6 people per m² (crush risk starts at 5).',
       '3.6 people per m²',

@@ -21,7 +21,14 @@ function Fit({ layout, result, page }: { layout: Layout; result: SimResult | nul
     if (!map) return
     const later = setTimeout(() => {
       map.resize()
-      const box: Box = crowd && result ? focusBox(layout, crowdCells(result.frames, layout.walkArea)) : layout.walkArea
+      let box: Box = crowd && result ? focusBox(layout, crowdCells(result.frames, layout.walkArea)) : layout.walkArea
+      // A long thin place (the Elphinstone platforms) would be a thread on a wide map: go to the worst spot instead.
+      const area = layout.walkArea
+      const tall = (area.max.y - area.min.y) / Math.max(1, area.max.x - area.min.x)
+      if (crowd && result && tall > 2.5) {
+        const { x, y } = result.metrics.peakDensityAt
+        box = { min: { x: x - 45, y: y - 22 }, max: { x: x + 45, y: y + 22 } }
+      }
       const sw = toLatLng(box.min, layout.origin)
       const ne = toLatLng(box.max, layout.origin)
       map.fitBounds([[sw.lng, sw.lat], [ne.lng, ne.lat]], { padding: crowd ? 8 : 24, maxZoom: 20, animate: false })

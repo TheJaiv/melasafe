@@ -59,6 +59,9 @@
 .rs-notes { display: grid; gap: 4px; }
 .rs-notes:empty { display: none; }
 .rs-notes > .verdict { margin: 0; }
+/* A back-test's reported facts: two short columns, so the map keeps its height. */
+.rs-notes > .editor-box { margin: 0; padding: 8px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; }
+.rs-notes > .editor-box h3, .rs-notes > .editor-box .muted { grid-column: 1 / -1; margin: 0; }
 .rs-waiting { display: grid; gap: 10px; max-width: 620px; }
 .rs-waiting .progress { display: block; margin: 0; }
 
@@ -180,17 +183,17 @@
   .rs-page { overflow: visible; padding: 0 0 12px; }
   .rs-strip { grid-template-columns: 1fr 1fr; border: 0; gap: 8px; background: none; padding: 0 16px; }
   .rs-cell, .rs-cell:first-child { min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
-  .rs-on-result .rs-strip { order: 3; padding-top: 12px; }
-  .rs-on-result .rs-cell:first-child { display: none; }
-  .rs-on-result .rs-foot { order: 4; }
-  .rs:not(.rs-on-result) { padding-bottom: 108px; }
-  .rs:not(.rs-on-result) .rs-strip {
+  .rs-wait .rs-strip { order: 3; padding-top: 12px; }
+  .rs-wait .rs-foot { order: 4; }
+  .rs:not(.rs-wait) { padding-bottom: 108px; }
+  .rs:not(.rs-wait) .rs-strip {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0;
     background: var(--card); border-top: 1px solid var(--line);
   }
-  .rs:not(.rs-on-result) .rs-cell { min-height: 48px; padding: 4px; border-radius: 0; border-width: 0 0 1px 1px; justify-items: center; }
-  .rs:not(.rs-on-result) .rs-finding { display: none; }
-  .rs:not(.rs-on-result) .rs-name { font-size: 12.5px; }
+  .rs:not(.rs-wait) .rs-cell { min-height: 48px; padding: 4px; border-radius: 0; border-width: 0 0 1px 1px; justify-items: center; }
+  .rs:not(.rs-wait) .rs-finding { display: none; }
+  .rs:not(.rs-wait) .rs-name { font-size: 12.5px; }
+  .rs-notes > .editor-box { grid-template-columns: 1fr; }
   .rs-ladder { grid-template-columns: 1fr; }
   .rs-ladder li { min-height: 0; border-left: 0; border-top: 1px solid var(--line); padding: 14px 0; }
   .rs-ladder-factor { font-size: 28px; }

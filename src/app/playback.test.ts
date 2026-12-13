@@ -39,10 +39,10 @@ describe('advanceTime', () => {
 
 describe('looping round the worst moment (B40)', () => {
   it('starts 5 minutes before it, ends 10 after, and stays inside the run', () => {
-    expect(worstWindow(1800, 7200)).toEqual({ from: 1500, to: 2400 })
-    expect(worstWindow(60, 7200)).toEqual({ from: 0, to: 660 })
-    expect(worstWindow(7100, 7200)).toEqual({ from: 6800, to: 7200 })
-    expect(worstWindow(0, 7200)).toEqual({ from: 0, to: 600 })
+    expect(worstWindow(1800, 7200)).toEqual({ from: 1800, to: 2520 })
+    expect(worstWindow(60, 7200)).toEqual({ from: 60, to: 780 })
+    expect(worstWindow(7100, 7200)).toEqual({ from: 6900, to: 7200 })
+    expect(worstWindow(0, 7200)).toEqual({ from: 0, to: 720 })
   })
 })
 

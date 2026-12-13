@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { demoLayout } from '../../demos/demoBuildings'
 import type { FixResult, Layout, Scenario, Vec2 } from '../../shared/types'
 import { Compare } from '../Compare'
 import { DrawingWarnings } from '../DrawingWarnings'
@@ -47,8 +48,8 @@ export function Answer({
   const fixit = useFixIt()
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
-  // The place people go has its walls and entrances there too (B37); the example keeps its drawn layout.
-  const walked = useMemo(() => (example ? layout : runLayout(layout, Array.isArray(buildings) ? buildings : null, paths)), [layout, buildings, paths, example])
+  // The place people go has its walls and entrances there too (B37); the example runs as its demo does, so both give the same numbers.
+  const walked = useMemo(() => (example ? demoLayout(layout) : runLayout(layout, Array.isArray(buildings) ? buildings : null, paths)), [layout, buildings, paths, example])
   const blocked = walked.elements.some(isMapBuilding)
   useEffect(() => {
     if (!waiting) void sim.run(walked, scenario)

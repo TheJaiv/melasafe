@@ -355,6 +355,9 @@ export function Results({
                     ...queueArithmetic(runLayout, scenario),
                     ...areaArithmetic(runLayout),
                     ...(plan.parking.length ? parkingArithmetic(scenario, runLayout) : []),
+                    ...(plan.overflowCars > 0
+                      ? [`In this run ${n(plan.overflowCars)} vehicles found no space. A two-wheeler needs only 0.3 of one, so more vehicles than spaces can be short.`]
+                      : []),
                     ...(runLayout.elements.some(isMapBuilding)
                       ? ['Buildings from OpenStreetMap block walking; courtyards and ground-floor passages the map does not know are treated as solid.']
                       : []),

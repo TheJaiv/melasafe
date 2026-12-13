@@ -59,6 +59,8 @@ export function shortCause(text: string | null): { big: string; small: string } 
   const queue = text.match(/about (\S+) people a minute reach .+, which lets in (\S+) a minute/)
   if (queue) return { big: `${queue[1]} come, ${queue[2]} get in`, small: 'each minute, at the peak' }
   const gate = text.match(/about (\S+) people a minute.* against (\S+) /)
+  // Everyone leaving at once: the same line, the other way round.
+  if (gate && /against \S+ leaving at the peak/.test(text)) return { big: `${gate[2]} leave, ${gate[1]} fit`, small: 'through the way out, each minute' }
   if (gate) return { big: `${gate[2]} come, ${gate[1]} fit`, small: 'through the way in, each minute' }
   const cars = text.match(/^Parking: .*? ([\d,]+) (?:cars )?find no space/)
   if (cars) return { big: `${cars[1]} cars too many`, small: 'for the parking drawn' }

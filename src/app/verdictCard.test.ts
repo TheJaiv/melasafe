@@ -43,6 +43,19 @@ describe('nextActions', () => {
     expect(a[1]).toBe('Have 6 volunteers in place before 5:45 AM, when arrivals are busiest.')
     expect(a).toHaveLength(3)
   })
+
+  it('never has volunteers arrive after the crowd has started to pack (B42)', () => {
+    const early = {
+      ...plan,
+      timeline: [
+        { atMin: 18, untilMin: 150, text: 'Crush risk near Sanctum: pause entry and let people in in batches. Have every volunteer in place before this' },
+        { atMin: 48, untilMin: 53, text: 'Busiest arrivals: about 1,500 people in 5 minutes' },
+      ],
+    }
+    const a = nextActions(early, kartikPurnimaMorning)
+    expect(a[0]).toBe('5:18 to 7:30 AM: Crush risk near Sanctum: pause entry and let people in in batches')
+    expect(a[1]).toBe('Have 6 volunteers in place before 5:18 AM, when it starts to pack.')
+  })
 })
 
 describe('groupSigns', () => {

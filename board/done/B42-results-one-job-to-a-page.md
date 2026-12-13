@@ -18,3 +18,13 @@ Jaiv: "all the features are not clearly visible ... All the features are just st
 - Checked at 390, 1366 and 2000 px, dark and light; a place of our own from search to printed plan; the society, Pushkar and Kashi demos; a plan link.
 
 Not done: the Full planner's two drawing steps still have their panel at the side.
+
+## The final review (Sun 14:58): 8/10 overall, interface 8/10 (was 7.5 and 6.5)
+
+Fixed the same hour:
+- **Safety:** volunteers were told to be in place before the busiest arrivals even when the crowd packs before that. Now it is whichever comes first, in the plan's timeline, Do first, Share and the printed plan (`planTimeline`).
+- The /check example runs as the Pushkar demo does, so both say about 1,700 people and 16 volunteers; the front page and README match.
+- How we know explains the 66 vehicles; a crowd that is leaving reads "600 leave, 344 fit"; the Elphinstone map opens at the stairs.
+- The loop starts at the worst moment. On phones the page names stay at the foot of Result too, and the header fits.
+
+Left for later: the size of an open-ground event cannot be set; "Tight" beside a larger safe number reads oddly; the written Hindi plan is only in the Full planner; /validation is long; /demos cards show no verdicts.

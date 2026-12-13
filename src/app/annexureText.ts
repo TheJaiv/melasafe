@@ -221,7 +221,7 @@ const WORDS = {
     recSafe: (claimed: string) => `Approve ${claimed} as planned, with these conditions:`,
     recSafeAlone: (claimed: string) => `Approve ${claimed} as planned.`,
     recParking: (cap: number) => `Parking: no more than ${n(cap)} cars in the marked lots (2.13); the rest share cars, come by auto, or park away and walk.`,
-    recPosts: (people: number, posts: number) => `Volunteers: ${n(people)} people at the ${n(posts)} posts in 4.5, in place before the busiest time.`,
+    recPosts: (people: number, posts: number) => `Volunteers: ${n(people)} people at the ${n(posts)} posts in 4.5, in place before the crowd builds up.`,
     people: (v: number) => `${n(v)} people`,
     ambulanceTitle: 'Access for ambulances',
     ambulance: (from: string, at: string, min: number, free: number | null) =>
@@ -305,7 +305,7 @@ const WORDS = {
     recSafe: (claimed: string) => `इन शर्तों के साथ योजना के अनुसार ${claimed} की अनुमति दें:`,
     recSafeAlone: (claimed: string) => `योजना के अनुसार ${claimed} की अनुमति दें।`,
     recParking: (cap: number) => `पार्किंग: चिह्नित जगहों (2.13) में ${n(cap)} से अधिक कारें नहीं; बाकी लोग कार साझा करें, ऑटो से आएँ, या दूर पार्क करके पैदल आएँ।`,
-    recPosts: (people: number, posts: number) => `स्वयंसेवक: 4.5 की ${n(posts)} जगहों पर ${n(people)} लोग, सबसे व्यस्त समय से पहले।`,
+    recPosts: (people: number, posts: number) => `स्वयंसेवक: 4.5 की ${n(posts)} जगहों पर ${n(people)} लोग, भीड़ बढ़ने से पहले।`,
     people: (v: number) => `${n(v)} लोगों`,
     ambulanceTitle: 'एम्बुलेंस का रास्ता',
     ambulance: (from: string, at: string, min: number, free: number | null) =>

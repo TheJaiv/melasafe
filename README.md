@@ -9,7 +9,7 @@ Built at Rack It Up 2026 (11 to 13 Dec).
 
 *Pushkar's Brahma Temple in the simulator: 6,700 people (an estimate) on the left, 1,600 (within the safe limit) on the right, same layout and same morning. Green is under 3 people per m², amber 3 to 5, red 5 to 7, dark red 7 or more.*
 
-![The plan for the Pushkar Mela demo: 6,700 people claimed, the layout holds about 1,600 to 1,700, crush risk near the sanctum](docs/screenshot-pushkar.jpg)
+![The plan for the Pushkar Mela demo: 6,700 people claimed, the layout holds about 1,700, crush risk near the sanctum](public/home/result-dark.jpg)
 
 ## Who it is for, and why
 
@@ -21,7 +21,7 @@ Open [/demos](https://melasafe-woad.vercel.app/demos) and press "Open and run" o
 
 | Demo | What the model says (with its stated inputs) |
 | --- | --- |
-| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,600 to 1,700. Fix it: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 35, not gone |
+| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,700. Make it safer: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 35, not gone |
 | Kashi Vishwanath Dham, record day | 8,200 in the busiest 10 minutes against a safe range of 2,600 to 2,900. Darshan rate from the published day count ([docs](docs/kashi-vishwanath.md)) |
 | Back-test: Elphinstone Road bridge, Mumbai, 2017 | A real crush rebuilt from public reports ([docs](docs/backtest.md)). The model flags crush risk on the exit stairs where the reports place it. Wider stairs or holding people on the platforms alone do not clear it; both together might have lowered it, in the model |
 | Back-test: Chinnaswamy Stadium, Bengaluru, 2025 | A second rebuild, approximate ([docs](docs/backtest-chinnaswamy.md)). With 40,000 people and slow ticket checks the model puts crush density at 13 of its 14 gates: it shows the whole frontage at risk, but cannot say which gate, so we do not count it as a match |
@@ -69,7 +69,7 @@ Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap da
 - Compared with lab data ([/validation](https://melasafe-woad.vercel.app/validation)), our walkers move too fast in dense crowds and our gates pass 26 to 46% fewer people than experiments show. So queues at gates are overstated and packed areas clear too soon.
 - Some inputs are assumptions and are labelled as such, for example the sanctum letting in 40 people a minute at Pushkar, and the gate widths at Kashi Vishwanath. The Elphinstone back-test is an approximate reconstruction.
 - Pushkar is not a crush site; no crush is recorded there. It is a large venue with a known approach, used to show the tool at mela scale.
-- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Fix it on Pushkar takes about 20 seconds on a 10-core laptop, longer on a smaller one.
+- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 20 seconds on a 10-core laptop, longer on a smaller one.
 
 ## Run locally
 
