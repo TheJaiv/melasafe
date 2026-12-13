@@ -3,7 +3,7 @@
 **Check the crowd before you sign the permission.** MelaSafe lets the organiser of a mela, temple event or pandal (and the officer who approves it) test the event on a map before it happens. It simulates people walking and cars driving on the real roads around the venue, says how many people the place can safely take, shows where a crush or a traffic jam would start, tries fixes, and writes the plan in Hindi or English: where cars park, where banners, barricades and volunteers go, and when. Plans print and share on WhatsApp.
 
 Built at Rack It Up 2026 (11 to 13 Dec).
-**Live site: https://melasafe-woad.vercel.app** (no login). Demo video: [2 min 30 s on YouTube](https://youtu.be/kfCoMFGYfGs). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
+**Live site: https://melasafe-woad.vercel.app** (no login). Demo video: [2 min 44 s on YouTube](https://youtu.be/kX4sFcTfvbU). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
 
 ![The same temple ground filling from 05:00 to 07:30: with 6,700 people a dark red crush forms at the sanctum, with 1,600 it does not](docs/pushkar-crowds.gif)
 
