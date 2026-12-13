@@ -22,7 +22,10 @@ Jaiv: show the 3 lakh simulation "in the persentation or something like load its
 
 1. **Front page:** in the place of the drawn moving dots (`CrowdScene`), so a real map is moving when the site opens. The line "The moving dots are a drawing" goes. Keep the rest of the page as lane B made it.
 2. **/validation**, in "At the crowd that came: 2 and 3 lakh people", above the still map.
-3. **The deck**, on the Chinnaswamy slide (slide 6), embedded, with the poster so it still reads in a PDF. On slide 7, replace the old "No tested change makes 6,700 people safe" line with the wording in docs/deck.md. Change nothing else in the deck.
+3. **The deck** (docs/MelaSafe-deck.pptx). It has 11 slides and the limit is 10, so:
+   - Merge slides 5 (Elphinstone) and 6 (Chinnaswamy) into one, as section 5 of docs/deck.md already has them. Elphinstone leads with its three results (8 of 8 runs, what the bridge holds, 0 of 8 with both precautions). Chinnaswamy gets the video, embedded, with the poster so it still reads in a PDF, and one line: the model flags 13 of 14 gates at 40,000 people, so it shows the whole frontage at risk, not which gate. The rest goes in the speaker notes.
+   - Replace the old "No tested change makes 6,700 people safe" line on the Pushkar slide (slide 7 now, slide 6 after the merge) with the wording in docs/deck.md.
+   - Correct the page numbers after the merge. Change nothing else, and look at every slide as a picture before pushing.
 
 On the site: the poster shows at once and the video loads after it, so the page is not slower to open. It plays by itself, muted and looping, with a Pause button. People who ask their device for less motion get the poster and a Play button.
 
@@ -36,7 +39,7 @@ On the site: the poster shows at once and the video loads after it, so the page 
 - [ ] the recording's numbers match the committed run
 - [ ] the live front page shows the map moving without a click, at 375 and 1366 px, light and dark
 - [ ] /validation plays the same file
-- [ ] the deck's slide 6 plays it, and slide 7 has the new line
+- [ ] the deck has 10 slides, slide 5 has both past crushes and plays the video, and the Pushkar slide has the new line
 - [ ] `npm run check` passes
 
 ## Handoff
