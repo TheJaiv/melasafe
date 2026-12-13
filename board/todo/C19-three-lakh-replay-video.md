@@ -1,0 +1,44 @@
+# C19 The 3 lakh Chinnaswamy run as a short video: on the site and in the deck
+
+- Lane: C (Jaiv's Mac; touches lane B's front page and deck, noted in DECISIONS), after the "Nothing is short here" fix. Wanted on the live site by 13:00 Sunday, so the demo video can use it.
+- Depends on: C18
+- Files: scripts/backtest-chinnaswamy/, public/backtests/, src/app/Home.tsx, src/app/home/, the /validation section, docs/MelaSafe-deck.pptx
+- Owner:
+- Started:
+
+## Goal
+
+Jaiv: show the 3 lakh simulation "in the persentation or something like load its video once or like load it in site so everytime we open site one map is loaded". The browser cannot run 3 lakh people, and today the site shows only a still map. Run it once, save it as a video, and play that one file everywhere.
+
+## The recording
+
+- Setup `three-open`, 300000 people, seed 2025: the run behind the still map. It took about 6 to 7 minutes on this Mac. Its summary must match `results/three-open-300000-2025.json` (apart from `engine` and `runSec`); if it does not, stop and say so.
+- Each frame shows the density on the streets at that minute, in the app's own colours (bands at 3, 5 and 7 people per m²), on the same crop as `draw_heat.py`: streets, stadium outline, gate names, where people died, the OpenStreetMap credit. Not one dot per person.
+- On the picture: the clock, how many people are outside, and "Stadium full" from the moment the run says so. All from the run, none typed in.
+- MP4 (H.264, no sound), 15 to 25 seconds, 3 MB or less, and a still of the worst moment as the poster. `public/backtests/chinnaswamy-3-lakh.mp4` and `.jpg`.
+- ffmpeg is not installed on this Mac. Keep the script that makes the video in `scripts/backtest-chinnaswamy/`, and any raw frames out of git.
+
+## Where it plays
+
+1. **Front page:** in the place of the drawn moving dots (`CrowdScene`), so a real map is moving when the site opens. The line "The moving dots are a drawing" goes. Keep the rest of the page as lane B made it.
+2. **/validation**, in "At the crowd that came: 2 and 3 lakh people", above the still map.
+3. **The deck**, on the Chinnaswamy slide (slide 6), embedded, with the poster so it still reads in a PDF. On slide 7, replace the old "No tested change makes 6,700 people safe" line with the wording in docs/deck.md. Change nothing else in the deck.
+
+On the site: the poster shows at once and the video loads after it, so the page is not slower to open. It plays by itself, muted and looping, with a Pause button. People who ask their device for less motion get the poster and a Play button.
+
+## Wording (people died here)
+
+- Beside the video, always: "Simulation, not footage. 3 lakh people around Chinnaswamy Stadium, Bengaluru, 4 June 2025, with three gates open. Which three is our assumption." Link it to /validation.
+- Never say or suggest that it predicted where people died: at this crowd size every gate reaches crush density.
+
+## Done when
+
+- [ ] the recording's numbers match the committed run
+- [ ] the live front page shows the map moving without a click, at 375 and 1366 px, light and dark
+- [ ] /validation plays the same file
+- [ ] the deck's slide 6 plays it, and slide 7 has the new line
+- [ ] `npm run check` passes
+
+## Handoff
+
+(Update every 30 minutes and before stopping: done so far, exact next step, gotchas, wip branch if any.)
