@@ -5,8 +5,8 @@
 - Files: src/app/results/ (header), src/app/printText.ts, src/app/annexureText.ts, src/app/permissionLetterText.ts, src/app/PrintPack.tsx
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows)
+- Started: Wed 16 Dec 13:20
 
 ## Why
 
