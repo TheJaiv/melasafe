@@ -17,7 +17,7 @@ Crushes in India repeat one pattern: the crowd in the permission is not the crow
 
 ## Try it (2 minutes, no setup)
 
-Open [/demos](https://melasafe-woad.vercel.app/demos) and press "Open and run" on a card. The plan runs by itself.
+Open [/demos](https://melasafe-woad.vercel.app/demos): each card shows where its crowd packs, from a saved run. Press "Open and run" and the plan runs by itself.
 
 | Demo | What the model says (with its stated inputs) |
 | --- | --- |

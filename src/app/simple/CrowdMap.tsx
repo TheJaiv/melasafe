@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Layout, SimResult, Vec2 } from '../../shared/types'
 import { isMapBuilding } from '../tileBuildings'
-import { CELL_M, crowdCells, focusBox, placeLabels, scaleBar, shade } from './crowd'
+import { crowdCells, focusBox, placeLabels, scaleBar, squarePaths } from './crowd'
 
 /** A still picture of where the crowd packed, drawn like the back-test maps: nothing to open or play. */
 export function CrowdMap({ layout, result, noBuildings }: { layout: Layout; result: SimResult; noBuildings: boolean }) {
@@ -43,16 +43,8 @@ export function CrowdMap({ layout, result, noBuildings }: { layout: Layout; resu
             <polyline key={e.id} points={path(e.points)} fill="none" stroke="#8a8a82" strokeWidth={0.6 * u} />
           ) : null,
         )}
-        {cells.map((c) => (
-          <rect
-            key={`${c.x},${c.y}`}
-            x={c.x}
-            y={-c.y - CELL_M}
-            width={CELL_M}
-            height={CELL_M}
-            fill={c.danger ? '#d0021b' : c.busy ? '#e8a400' : '#8a8a82'}
-            fillOpacity={c.danger ? shade(c.danger, longest) : c.busy ? 0.45 : 0.14}
-          />
+        {squarePaths(cells).map((p) => (
+          <path key={`${p.fill} ${p.opacity}`} d={p.d} fill={p.fill} fillOpacity={p.opacity} />
         ))}
         {shown.map((e) =>
           e.kind === 'target' ? (

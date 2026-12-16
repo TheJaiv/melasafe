@@ -50,6 +50,30 @@ export function crowdCells(frames: Pick<Frame, 'tSec' | 'people' | 'peopleDensit
 /** How strong the red of a crush square is: full for the longest, a brief one still clearly there. */
 export const shade = (minutes: number, longest: number) => Math.round((0.4 + 0.6 * (longest ? minutes / longest : 0)) * 100) / 100
 
+/** The squares as one path per colour, with neighbours in a row joined: a stadium's 29,000 squares would otherwise be
+ * 2 MB of rectangles. SVG coordinates, so north is up. */
+export function squarePaths(cells: CrowdCell[], cell = CELL_M): { fill: string; opacity: number; d: string }[] {
+  const longest = Math.max(0, ...cells.map((c) => c.danger))
+  const paths = new Map<string, { fill: string; opacity: number; d: string }>()
+  let run: { key: string; x: number; y: number; width: number } | null = null
+  const close = () => {
+    if (run) paths.get(run.key)!.d += `M${run.x} ${-run.y - cell}h${run.width}v${cell}h${-run.width}z`
+  }
+  for (const c of [...cells].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const fill = c.danger ? '#d0021b' : c.busy ? '#e8a400' : '#8a8a82'
+    const opacity = c.danger ? shade(c.danger, longest) : c.busy ? 0.45 : 0.14
+    const key = `${fill} ${opacity}`
+    if (!paths.has(key)) paths.set(key, { fill, opacity, d: '' })
+    if (run && run.key === key && run.y === c.y && Math.abs(run.x + run.width - c.x) < 1e-6) run.width += cell
+    else {
+      close()
+      run = { key, x: c.x, y: c.y, width: cell }
+    }
+  }
+  close()
+  return [...paths.values()]
+}
+
 const MIN_SPAN_M = 80
 const PAD_M = 20
 

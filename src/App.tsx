@@ -39,6 +39,7 @@ import { arrivalSlots, trafficAdvisory } from './app/trafficText'
 import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
+import { DemoMap, DemoMapKey } from './demos/DemoMap'
 import { findDemo } from './demos/demos'
 import { BacktestBox } from './app/BacktestBox'
 import { expectedPeople } from './sim'
@@ -218,6 +219,9 @@ function Main() {
   const slots: ArrivalSlot[] =
     !backtestDemo && !isExitRun(slotScenario) && expectedPeople(slotScenario) <= GUEST_LIST_MAX ? arrivalSlots(layout, slotScenario) : []
 
+  // The demo this page opened, and what its saved picture was drawn from (B32): shown only while the plan is still that.
+  const [opened, setOpened] = useState<{ id: string; title: string; key: string } | null>(null)
+
   function openDemo(
     demo: Layout,
     demoScenario: Scenario = pushkarDemoScenario,
@@ -251,7 +255,10 @@ function Main() {
     const demo = findDemo(new URLSearchParams(location.search).get('demo'))
     if (!demo) return
     history.replaceState(null, '', '/plan')
-    void demo.load().then((l) => openDemo(l, demo.scenario, demo.kind !== 'real', demo.planNote, { demo: demo.id }))
+    void demo.load().then((l) => {
+      setOpened({ id: demo.id, title: demo.title, key: inputKey(demoRun(l), demo.scenario) })
+      openDemo(l, demo.scenario, demo.kind !== 'real', demo.planNote, { demo: demo.id })
+    })
   }, [])
 
   // /plan#p=<code>, a plan link (B24): open the organiser's plan with its roads and run it. The hash is cleared first.
@@ -330,6 +337,13 @@ function Main() {
                 onRun={() => sim.run(simLayout, normalizeScenario(scenario))}
                 onCancel={sim.cancel}
               />
+            {opened && inputKey(simLayout, scenario) === opened.key && (
+              <figure className="demo-saved">
+                <figcaption>A saved run of this demo: where the crowd packs.</figcaption>
+                <DemoMap id={opened.id} title={opened.title} />
+                <DemoMapKey />
+              </figure>
+            )}
           </>
         }
         safer={

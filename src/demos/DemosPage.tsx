@@ -1,5 +1,6 @@
 import type { Scenario } from '../shared/types'
 import { arrivalWindowText } from '../app/eventPlanView'
+import { DemoMap, DemoMapKey } from './DemoMap'
 import { SHOWN_DEMOS, type Demo } from './demos'
 import './demos.css'
 
@@ -27,6 +28,7 @@ function DemoCard({ d }: { d: Demo }) {
   return (
     <li className="demo-card">
       <h3>{d.title}</h3>
+      <DemoMap id={d.id} title={d.title} />
       <p>{scenarioLine(d.scenario)}</p>
       <p className="demo-kind">{d.id.startsWith('backtest') ? 'Rebuilt from public reports' : KIND_LABEL[d.kind]}</p>
       <details className="demo-source">
@@ -50,8 +52,10 @@ export function DemosPage() {
       </p>
       <h1>Demos</h1>
       <p className="demos-lead">
-        Pick a venue. It opens on the map and the simulation starts right away; you can then change the layout or the crowd and run it again.
+        Each picture shows where the crowd packs in that demo. Open one and the simulation starts on the map; you can then change the layout or the
+        crowd and run it again.
       </p>
+      <DemoMapKey />
       <section>
         <h2>Venues</h2>
         <ul className="demo-list">

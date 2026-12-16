@@ -11,3 +11,11 @@
 .demo-source summary { cursor: pointer; text-decoration: underline; }
 .demo-source p { margin-top: 6px; line-height: 1.45; }
 .demo-card .btn { margin-top: auto; align-self: flex-start; text-decoration: none; }
+.demo-map { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid #e2e2dc; border-radius: 4px; background: #fafaf7; }
+.demo-map-key { margin: 12px 0 0; max-width: 68ch; font-size: 13px; }
+.demo-key { display: inline-block; width: 10px; height: 10px; }
+.demo-key-danger { background: #d0021b; }
+.demo-key-busy { background: #e8a400; opacity: 0.45; }
+.demo-key-walked { background: #8a8a82; opacity: 0.4; }
+.demo-saved { margin: 16px 0 0; max-width: 360px; }
+.demo-saved figcaption { margin: 0 0 8px; font-size: 13px; }

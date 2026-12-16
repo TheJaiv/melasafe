@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Layout } from '../../shared/types'
-import { crowdCells, focusBox, placeLabels, scaleBar, shade } from './crowd'
+import { crowdCells, focusBox, placeLabels, scaleBar, shade, squarePaths } from './crowd'
 
 const area = { min: { x: -150, y: -150 }, max: { x: 150, y: 150 } }
 const frame = (tSec: number, people: [number, number, number][]) => ({
@@ -90,5 +90,21 @@ describe('the picture', () => {
     expect(shade(5, 10)).toBe(0.7)
     expect(scaleBar(100)).toBe(20)
     expect(scaleBar(300)).toBe(50)
+  })
+})
+
+describe('squarePaths', () => {
+  it('joins neighbours of one colour in a row and keeps the others apart', () => {
+    const calm = { danger: 0, busy: 0 }
+    const paths = squarePaths([
+      { x: 2, y: 0, ...calm },
+      { x: 0, y: 0, ...calm },
+      { x: 6, y: 0, ...calm },
+      { x: 4, y: 0, danger: 3, busy: 3 },
+    ])
+    expect(paths).toEqual([
+      { fill: '#8a8a82', opacity: 0.14, d: 'M0 -2h4v2h-4zM6 -2h2v2h-2z' },
+      { fill: '#d0021b', opacity: 1, d: 'M4 -2h2v2h-2z' },
+    ])
   })
 })
