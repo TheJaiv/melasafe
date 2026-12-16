@@ -5,8 +5,8 @@
 - Files: src/app/results/ (Share page), src/app/PrintPack.tsx (the poster)
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Design: docs/superpowers/specs/2026-12-16-visitor-page-design.md (read it first; it decides the scope)
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows)
+- Started: Wed 16 Dec 19:10
 
 - A "For visitors" block on the Share page, in the quick check and the Full planner: the visitor link (copy), its QR code, "Print the poster", and a WhatsApp text for visitors (title, date, when to come, the link).
 - Two optional fields: helpline number, and what volunteers wear. A meeting point picker (default from A43: the post nearest the busiest way in).
