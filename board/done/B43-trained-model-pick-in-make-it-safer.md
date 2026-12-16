@@ -27,9 +27,9 @@ On a demo's Make it safer page, above the other changes, one row:
 
 ## Done when
 
-- [ ] the row shows on every demo with a pick, at 390 and 1366 px, light and dark, and its check runs
+- [x] the row shows on every demo with a pick, at 390 and 1366 px, light and dark, and its check runs
 - [x] a test checks that the row's text and fix come from trainedPicks.json, and that a missing or invalid entry shows no button
-- [ ] checked on the live site (not only the dev server); no console errors
+- [x] checked on the live site (not only the dev server); no console errors
 
 ## Handoff
 
@@ -38,4 +38,8 @@ On a demo's Make it safer page, above the other changes, one row:
 - The row says 84% (C22's 5-seed number), not the 81% in this task's sketch, and never shows the model's `why` (its numbers are guesses, C20).
 - How we know has the line "Our trained model runs on a laptop, so it can only suggest changes for the example events."
 - Checked on the dev server (headless Chrome): example temple row, "Check this" gives Safer (crush risk 24 to 0 min, peak 8 to 4.9), side-by-side maps; Pushkar says "does not fit this layout" with no button; 1366 and 390 px, dark and light; no console errors.
-- Next: when on live, repeat that check on the live site and move this to done.
+- Live (eb12c37, deployed 14:28): the same check passes on the live site, dark and light, 1366 and 390 px, no console errors.
+
+## Result
+
+On the demos, Make it safer opens with "Our trained model suggests" and a Check this button that runs the pick in full; on the example temple it checks Safer (crush risk 24 to 0 min); on Pushkar it says the pick does not fit. On live from eb12c37.
