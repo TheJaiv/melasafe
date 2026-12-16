@@ -5,8 +5,8 @@
 - Files: src/visitor/ (new), src/app/flow.ts (the /go route), src/App.tsx (one line)
 - Wanted on live by: Thu 17 Dec, 4 PM IST (the feature freeze)
 - Design: docs/superpowers/specs/2026-12-16-visitor-page-design.md (read it first; it decides the scope)
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows; taken from lane D at Shrey's request)
+- Started: Wed 16 Dec 21:40
 
 Build the page drawn in the design: event title and date, a language switch, Read aloud, **When to come** (the 10-minute bar, the busy window, quieter times, and "Right now (expected)" only on the event day), **Getting there** (by foot from parking, by car, by auto or drop-off, each with a Directions link out to the phone's maps app; the cars-that-will-not-fit line with "Invite on WhatsApp" that shares a plain text like "I'm going to <event> on <date>. Shall we share an auto? We leave at <time>."), the **map** (event spot, ways in, parking, drop-off, volunteer posts, exits; "Show where I am" with the nearest way in or exit), and **If you are lost** (meeting point, helpline, what volunteers wear).
 
