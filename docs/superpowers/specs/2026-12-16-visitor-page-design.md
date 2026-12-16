@@ -16,7 +16,7 @@ Inspiration (ideas only, no code; the rules ban copying another team's work): Sm
 ## Non-goals
 
 - No live crowd data. Everything comes from the organiser's simulation, and the page says so ("expected", "forecast from the organiser's plan").
-- No accounts, no ride matching between strangers, no server storage. (Ride sharing is a nudge and a WhatsApp message among people who already know each other.)
+- No accounts, no ride matching between strangers, no server storage. (Changed for crowd alerts only, 16 Dec: the server keeps an event id, the current alert id and its time; see 2026-12-16-crowd-alerts-design.md. Plans still never leave the browser.) (Ride sharing is a nudge and a WhatsApp message among people who already know each other.)
 - No turn-by-turn navigation inside MelaSafe. "Directions" opens the phone's own maps app at the right point.
 - Not an event-day control room for the organiser (Jaiv rejected that on 12 Dec).
 

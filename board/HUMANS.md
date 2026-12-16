@@ -27,3 +27,11 @@ Open Claude Code in your own clone and paste the start prompt from README.md wit
 ## H11 Jaiv: switch Vercel's production branch to `live` (Sat, as soon as possible)
 
 Since 11:50 a push to main deploys nothing (vercel.json), and a GitHub Action moves the `live` branch to main once an hour when the checks pass. In the Vercel dashboard, project melasafe: Settings, Environments, Production, Branch Tracking: change `main` to `live` and save (older dashboards: Settings, Git, Production Branch). Then Deployments: open the newest deployment from branch `live`, menu, Promote to Production. Open the live site and /status to check. Until this is done the site stays on the 11:11 deploy.
+
+## H11 Jaiv: live alerts store and secret (Thu 17 Dec, by 11 AM)
+
+For C25 (crowd alerts). In the Vercel dashboard for the melasafe project:
+1. Storage (or Marketplace): add Upstash Redis on the free plan and connect it to the project (Production and Preview), so its REST URL and token appear in the environment variables.
+2. Add an environment variable `ALERT_SECRET`: a random value made on your own machine with `openssl rand -base64 32`. Production and Preview. Never paste it or the store token in chat, git or a board file.
+3. If the H09 Firewall rule is set and matches every `/api/` path, change it to match only `/api/advise` and `/api/sketch`, or visitor pages checking for alerts every 15 s will be blocked.
+4. Redeploy (or wait for the next deploy) and tell lane C.
