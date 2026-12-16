@@ -9,12 +9,16 @@ export type FixSearch =
   | { status: 'done'; key: string; baseScore: number; fixes: FixResult[]; saved?: true }
   | { status: 'error'; message: string }
 
-/** The full run of one chosen fix, with playback frames, for the compare view and the verdict. */
+/** The full run of one chosen fix, with playback frames, for the compare view and the verdict.
+ * `index` is its place in the search's list, or PICK_INDEX for the trained model's pick (B43); `fix` is the fix itself. */
 export type FixCheck =
   | null
-  | { index: number; status: 'running'; progress: number }
-  | { index: number; status: 'done'; result: SimResult }
-  | { index: number; status: 'error'; message: string }
+  | { index: number; fix: FixResult; status: 'running'; progress: number }
+  | { index: number; fix: FixResult; status: 'done'; result: SimResult }
+  | { index: number; fix: FixResult; status: 'error'; message: string }
+
+/** The check's index for our trained model's pick (B43), which is not in the search's list. */
+export const PICK_INDEX = -1
 
 export function useFixIt() {
   const [search, setSearch] = useState<FixSearch>({ status: 'idle' })
@@ -70,21 +74,23 @@ export function useFixIt() {
   /** Run one fix in full (with frames) to verify it and play it next to the original. */
   const verify = useCallback(async (index: number, fix: FixResult, scenario: Scenario) => {
     const id = ++checkId.current
-    setCheck({ index, status: 'running', progress: 0 })
+    setCheck({ index, fix, status: 'running', progress: 0 })
     try {
       const result = await runInWorker(fix.layout, fix.scenario ?? scenario, APP_SIM_OPTIONS, (p) => {
         if (checkId.current === id)
           setCheck({
             index,
+            fix,
             status: 'running',
             progress: Math.max(0, Math.min(1, p)),
           })
       })
-      if (checkId.current === id) setCheck({ index, status: 'done', result })
+      if (checkId.current === id) setCheck({ index, fix, status: 'done', result })
     } catch (e) {
       if (checkId.current === id)
         setCheck({
           index,
+          fix,
           status: 'error',
           message: e instanceof Error ? e.message : String(e),
         })

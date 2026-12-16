@@ -408,6 +408,8 @@ export function Results({
                     ...(limit
                       ? [`Holds about ${limit}${afterPeople(scenario)}: the largest crowd with no spot at crush risk, found by rerunning with smaller and larger crowds and three different random crowds.`]
                       : []),
+                    // B43: the trained model's pick is shown only on the example events (C20).
+                    'Our trained model runs on a laptop, so it can only suggest changes for the example events.',
                   ]}
                   range={plan.range}
                   assumptions={assumed}

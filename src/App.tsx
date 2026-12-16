@@ -28,6 +28,7 @@ import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
 import { bakedBuildings } from './demos/demoBuildings'
 import { pushkarDemoScenario } from './demos/demos'
+import { pickKey, trainedPick } from './demos/trainedPicks'
 import { addEntrance, entranceQuestion, placeName, runLayout, type Paths } from './app/entrances'
 import { Entrances } from './app/EntranceQuestion'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
@@ -205,22 +206,24 @@ function Main() {
   // B46: a demo opens with its saved result; the live run and its checks then take over, one by one.
   const demoId = typeof roadsFrom === 'object' ? roadsFrom.demo : null
   const saved = useSavedResult(demoId, simLayout, scenario)
+  // Our trained model's pick for this demo (C20, B43), only while the layout and event are still the demo's own.
+  const pick = useMemo(() => {
+    const p = demoId ? trainedPick(demoId) : null
+    return p && p.key === pickKey(layout, scenario) ? p : null
+  }, [demoId, layout, scenario])
   const base = live ?? saved?.result ?? null
   useEffect(() => {
     if (saved?.fixes && fixit.search.status === 'idle') fixit.show(baseKey, saved.fixes.baseScore, savedFixes(saved, simLayout))
   }, [saved, fixit.search.status])
   // A fix that was checked in full in the Fix it step goes into the plan too.
-  const tested =
-    fixit.search.status === 'done' && fixit.check?.status === 'done'
-      ? { fix: fixit.search.fixes[fixit.check.index].fix, after: fixit.check.result.metrics }
-      : undefined
+  // The check carries its own fix, so the trained model's pick (B43), which is not in the search's list, works the same way.
+  const tested = fixit.check?.status === 'done' ? { fix: fixit.check.fix.fix, after: fixit.check.result.metrics } : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
   const event = useEventPlan(simLayout, scenario, live, tested?.fix, saved)
   const traffic = useTrafficPlan(simLayout, scenario, base, SHOW_TRAFFIC)
   const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
-  const checkedFix =
-    fixit.search.status === 'done' && fixit.check?.status === 'done' ? fixit.search.fixes[fixit.check.index] : undefined
+  const checkedFix = fixit.check?.status === 'done' ? fixit.check.fix : undefined
   const staggerScenario = checkedFix?.fix.kind === 'stagger-arrivals' ? checkedFix.scenario : undefined
   // Slots cover the stagger fix's window when one is checked, otherwise the event's own arrival window.
   const slotScenario = staggerScenario ?? scenario
@@ -317,8 +320,8 @@ function Main() {
   }, [scenario])
 
   if (step === 'plan') {
-    const { search, check } = fixit
-    const chosen = search.status === 'done' && check?.status === 'done' ? search.fixes[check.index] : null
+    const { check } = fixit
+    const chosen = check?.status === 'done' ? check.fix : null
     const compared = check?.status === 'done' ? check.result : null
     return (
       <Results
@@ -362,6 +365,7 @@ function Main() {
         safer={
               <FixPanel
                 layout={simLayout}
+                pick={pick}
                 scenario={scenario}
                 sim={sim.state}
                 fixit={fixit}

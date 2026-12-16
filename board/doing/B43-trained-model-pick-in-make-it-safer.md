@@ -28,5 +28,14 @@ On a demo's Make it safer page, above the other changes, one row:
 ## Done when
 
 - [ ] the row shows on every demo with a pick, at 390 and 1366 px, light and dark, and its check runs
-- [ ] a test checks that the row's text and fix come from trainedPicks.json, and that a missing or invalid entry shows no button
+- [x] a test checks that the row's text and fix come from trainedPicks.json, and that a missing or invalid entry shows no button
 - [ ] checked on the live site (not only the dev server); no console errors
+
+## Handoff
+
+- Wed 16 Dec 14:09 (Jaiv's lane C agent, MacBook). Code pushed; live check left.
+- `src/app/TrainedPickRow.tsx` is the row; `FixPanel` shows it above the search on a demo whose layout and scenario still give the pick's `key` (`pickKey` in App, memoised). "Check this" applies the pick with `applyFix` on the run layout and runs it with `fixit.verify(PICK_INDEX, ...)`; the verdict, compare maps, "Use this layout" and the written plan work as for any other change, because a check now carries its own fix (`check.fix` in useFixIt) instead of an index into the search's list. App reads `check.fix` in the three places that used `search.fixes[check.index]`.
+- The row says 84% (C22's 5-seed number), not the 81% in this task's sketch, and never shows the model's `why` (its numbers are guesses, C20).
+- How we know has the line "Our trained model runs on a laptop, so it can only suggest changes for the example events."
+- Checked on the dev server (headless Chrome): example temple row, "Check this" gives Safer (crush risk 24 to 0 min, peak 8 to 4.9), side-by-side maps; Pushkar says "does not fit this layout" with no button; 1366 and 390 px, dark and light; no console errors.
+- Next: when on live, repeat that check on the live site and move this to done.

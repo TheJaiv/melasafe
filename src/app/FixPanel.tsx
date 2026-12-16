@@ -1,7 +1,10 @@
-import type { Layout, Scenario } from '../shared/types'
+import type { TrainedPick } from '../demos/trainedPicks'
+import type { FixResult, Layout, Scenario } from '../shared/types'
+import { applyFix } from '../sim/fixit'
 import { metricChanges, scoreChange, verdict } from './fixCompare'
 import { normalizeScenario } from './scenario'
-import type { FixIt } from './useFixIt'
+import { TrainedPickRow } from './TrainedPickRow'
+import { PICK_INDEX, type FixIt } from './useFixIt'
 import { inputKey, type SimState } from './useSimulation'
 import { Stopped } from './Stopped'
 
@@ -21,12 +24,15 @@ export function FixPanel({
   fixit,
   onRunBaseline,
   onUse,
+  pick = null,
 }: {
   layout: Layout
   scenario: Scenario
   sim: SimState
   fixit: FixIt
   onRunBaseline: () => void
+  /** Our trained model's pick for this demo (B43), only while the demo is as the pick was made for it. */
+  pick?: TrainedPick | null
   /** `changed` is the new scenario when the fix changes the event, not the layout (stagger arrivals, A19). */
   onUse: (layout: Layout, changed?: Scenario) => void
 }) {
@@ -51,9 +57,47 @@ export function FixPanel({
   const searching = search.status === 'searching'
   const stale = search.status === 'done' && search.key !== key
 
+  /** The full run of a fix once it is picked: progress, then the verdict. */
+  const checkArea = (i: number, f: FixResult) => {
+    if (check?.index !== i) return null
+    return (
+      <>
+        {check.status === 'running' && (
+          <>
+            <p className="muted small">Running it in full…</p>
+            <Progress value={check.progress} />
+          </>
+        )}
+        {check.status === 'error' && <Stopped what="The check" message={check.message} />}
+        {check.status === 'done' && baseline && (
+          <Verdict
+            before={baseline.metrics}
+            after={check.result.metrics}
+            extraClearMin={f.scenario ? f.scenario.arrivalEndMin - scenario.arrivalEndMin : 0}
+            changesEvent={!!f.scenario}
+            onUse={() => onUse(f.layout, f.scenario)}
+            onClose={fixit.closeCheck}
+          />
+        )}
+      </>
+    )
+  }
+
+  // The pick is a layout change (C20 matched it to the simulator's own candidate), applied as Fix it applies one (B43).
+  const picked: FixResult | null =
+    pick?.valid && pick.fix && baseline ? { fix: pick.fix, layout: applyFix(layout, pick.fix), metrics: baseline.metrics, score: Number.NaN } : null
+
   return (
     <div className="fix">
       <p>We try changes to gates, exits, barriers, parking and arrival times, and show the best three. Pick one to see it next to yours.</p>
+      <TrainedPickRow
+        pick={pick}
+        canCheck={!!picked}
+        open={check?.index === PICK_INDEX}
+        onCheck={() => picked && fixit.verify(PICK_INDEX, picked, normalizeScenario(scenario))}
+      >
+        {picked && checkArea(PICK_INDEX, picked)}
+      </TrainedPickRow>
       <div className="row">
         <button type="button" className="btn btn-main" disabled={searching || !baseline} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
           {search.status === 'done' ? 'Search again' : 'Find changes that help'}
@@ -93,23 +137,7 @@ export function FixPanel({
                     Check and compare
                   </button>
                 )}
-                {open && check.status === 'running' && (
-                  <>
-                    <p className="muted small">Running it in full…</p>
-                    <Progress value={check.progress} />
-                  </>
-                )}
-                {open && check.status === 'error' && <Stopped what="The check" message={check.message} />}
-                {open && check.status === 'done' && baseline && (
-                  <Verdict
-                    before={baseline.metrics}
-                    after={check.result.metrics}
-                    extraClearMin={f.scenario ? f.scenario.arrivalEndMin - scenario.arrivalEndMin : 0}
-                    changesEvent={!!f.scenario}
-                    onUse={() => onUse(f.layout, f.scenario)}
-                    onClose={fixit.closeCheck}
-                  />
-                )}
+                {checkArea(i, f)}
               </li>
             )
           })}
