@@ -90,6 +90,8 @@ export function limitPace(scenario: Scenario): string {
   if (scenario.mode === 'exit-all') return 'leaving at once'
   const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
   if (minutes <= 0) return 'arriving together'
+  // The smaller crowds it was found with rush too, so the whole window would promise too little: evenly, more fit in it.
+  if (scenario.mode === 'rush') return `if most arrive within the same ${Math.max(1, Math.round(minutes * 0.2))} minutes`
   if (minutes < 90) return `coming over the same ${Math.round(minutes)} minutes`
   return `coming over the same ${Math.round((minutes / 60) * 2) / 2} hours`
 }

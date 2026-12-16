@@ -24,7 +24,7 @@ describe('verdictCard', () => {
   it('gives the verdict, limit, risk window and cause separately', () => {
     const c = verdictCard(plan, kartikPurnimaMorning, 'the sanctum', false)
     expect(c.word).toBe('Not safe')
-    expect(c.limit).toBe('About 1,600 to 1,700 people coming over the same 2 hours')
+    expect(c.limit).toBe('About 1,600 to 1,700 people if most arrive within the same 24 minutes')
     expect(c.risk).toEqual({ label: 'Crush risk', text: 'Near the sanctum, 5:51 to 7:30 AM' })
     expect(c.cause).toContain('168')
   })

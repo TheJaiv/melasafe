@@ -56,8 +56,9 @@ describe('why a plan is Tight (B48)', () => {
   })
 
   it('ties the safe number to the same hours, never "at once" for people arriving (DECISIONS)', () => {
-    expect(limitPace(evening)).toBe('coming over the same 2 hours')
-    expect(limitPace({ ...evening, arrivalEndMin: 45 })).toBe('coming over the same 45 minutes')
+    expect(limitPace(evening)).toBe('if most arrive within the same 24 minutes') // a rush: evenly over the 2 hours, more would fit
+    expect(limitPace({ ...evening, mode: 'normal' })).toBe('coming over the same 2 hours')
+    expect(limitPace({ ...evening, mode: 'normal', arrivalEndMin: 45 })).toBe('coming over the same 45 minutes')
     expect(limitPace({ ...evening, mode: 'exit-all' })).toBe('leaving at once')
   })
 

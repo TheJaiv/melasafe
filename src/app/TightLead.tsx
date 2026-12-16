@@ -20,7 +20,7 @@ export function TightLead({ metrics, overflowCars }: { metrics: Metrics; overflo
           Short of parking for {cars} {overflowCars === 1 ? 'car' : 'cars'}: find that much more parking nearby, or ask guests to share cars or come by auto.
         </p>
       )}
-      {causes.includes('queue') && <p className="rs-lead">Cars queue for about {Math.round(metrics.maxJamLengthM / 10) * 10} m at the worst. A drop-off further from the gate, or fewer cars, shortens it.</p>}
+      {causes.includes('queue') && <p className="rs-lead">Cars queue for about {Math.round(metrics.maxJamLengthM / 10) * 10} m at the worst.</p>}
     </>
   )
 }

@@ -86,7 +86,7 @@ describe('the results of a run people could not get into (B45)', () => {
     expect(reachOf(result, leaving)).toEqual({ stuck: 5000, people: 5000, level: 'none' })
     const html = page(entryOnly, leaving, result)
     expect(html).toContain('Could not check: most people cannot get out')
-    expect(html).toContain('Set a gate to “Exit only” or “In and out”')
+    expect(html).toContain('a gate set to “Exit only” or “In and out”')
     for (const gone of ['THE VERDICT', 'THE PAPERS', 'Holds safely', 'None found']) expect(html).not.toContain(gone)
     // The same gates with people arriving: they get in and cannot leave, so the advice is the gate, not the entrance.
     expect([onlyIn(entryOnly), onlyIn(pushkarTemple), onlyIn({ elements: [] })]).toEqual([true, false, false])

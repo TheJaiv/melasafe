@@ -40,7 +40,7 @@ export function noVerdictText({ stuck, people }: Reach, mode: Scenario['mode'], 
   const who = stuck > people / 2 ? 'most people' : 'too many people'
   const why = `${n(stuck)} of ${n(people)} people had no way through, so this run says nothing about the crowd.`
   if (mode === 'exit-all' || noExit)
-    return { head: `Could not check: ${who} cannot get out`, why, todo: 'Set a gate to “Exit only” or “In and out”, or open a wall between the crowd and the way out.', cell: 'Needs a way out' }
+    return { head: `Could not check: ${who} cannot get out`, why, todo: 'Give people a way out: a gate set to “Exit only” or “In and out”, or an opening in the wall.', cell: 'Needs a way out' }
   return {
     head: `Could not check: ${who} cannot reach the place`,
     why,
