@@ -5,8 +5,8 @@
 - Files: ai/advisor/plan.py, ai/advisor/plan_prompt.py, ai/advisor/event_texts.py, api/advise.py, tests in ai/
 - Wanted on live by: Thu 17 Dec, 2 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Wed 16 Dec 12:09 IST
 
 ## Why
 
