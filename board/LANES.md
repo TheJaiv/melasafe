@@ -4,7 +4,7 @@ Update your line when you start or stop (AGENTS.md section 2). `free` means anyo
 
 | Lane | Running now | Since (IST) |
 | --- | --- | --- |
-| A - Simulation | free: A43 done | Wed 16 Dec 18:15 |
+| A - Simulation | Aditya: A40 | Wed 16 Dec 18:27 |
 | B - App | Shrey, Windows laptop: B47 and B44 done; B52 next once A43 is done. Aditya: B48, B49 and B50 done (live check left), free | Wed 16 Dec 18:30 |
 | C - AI, Adaption, status | free: C21, C20, C22 and B43 done today. C23 is for Saturday; C24 needs Jaiv's OK | Wed 16 Dec 14:33 |
 | D - Proof and event day | free | Wed 16 Dec 11:00 |

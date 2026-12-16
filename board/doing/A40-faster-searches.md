@@ -5,8 +5,8 @@
 - Files: src/sim/safeLimit.ts, src/sim/fixit.ts, src/sim/fixJobs.ts, src/sim/pool.ts, src/sim/*InWorker.ts, src/app/useEventPlan.ts, src/app/useSimulation.ts
 - Wanted on live by: Thu 17 Dec, 2 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya (lane B agent, taking a lane A task)
+- Started: Wed 16 Dec 18:27
 
 ## Why
 
