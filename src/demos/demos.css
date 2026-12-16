@@ -6,6 +6,7 @@
 .demo-card { border: 1px solid #e2e2dc; border-radius: 6px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
 .demo-card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
 .demo-card p { margin: 0; }
+.demo-card .demo-verdict { font-weight: 600; }
 .demo-kind { font-size: 13px; color: #555; }
 .demo-source { font-size: 13px; color: #555; }
 .demo-source summary { cursor: pointer; text-decoration: underline; }

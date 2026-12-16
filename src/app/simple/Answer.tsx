@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { demoLayout } from '../../demos/demoBuildings'
+import { DemoMap } from '../../demos/DemoMap'
+import { SavedNote } from '../../demos/SavedNote'
+import { useSavedResult } from '../../demos/useSavedResult'
 import type { FixResult, Layout, Scenario, Vec2 } from '../../shared/types'
 import { Compare } from '../Compare'
 import { DrawingWarnings } from '../DrawingWarnings'
@@ -59,8 +62,11 @@ export function Answer({
     if (!waiting) void sim.run(walked, scenario)
   }, [walked, scenario, waiting])
 
-  const result = !waiting && sim.state.status === 'done' && sim.state.inputKey === inputKey(walked, scenario) ? sim.state.result : null
-  const event = useEventPlan(walked, scenario, result)
+  const live = !waiting && sim.state.status === 'done' && sim.state.inputKey === inputKey(walked, scenario) ? sim.state.result : null
+  // B46: the example is the Pushkar demo, so it has the demo's saved result until the live run takes over.
+  const saved = useSavedResult(example && changes.length === 0 ? 'pushkar' : null, walked, scenario)
+  const result = live ?? saved?.result ?? null
+  const event = useEventPlan(walked, scenario, live, undefined, saved)
   const plan = result ? event.plan : null
   const reach = result ? reachOf(result, scenario).level : 'all'
 
@@ -126,6 +132,8 @@ export function Answer({
       estimate={example}
       nothingToDo={NOTHING_FOUND}
       onFixWay={{ label: 'Change answers', go: onFixWay }}
+      saved={saved && event.recheck && <SavedNote state={event.recheck} saved={saved.plan} sim={sim.state} onRun={() => void sim.run(walked, scenario)} />}
+      still={saved && <DemoMap id="pushkar" title={layout.name} />}
       waiting={
         sim.state.status === 'error' ? (
           <>

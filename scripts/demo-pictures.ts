@@ -22,7 +22,7 @@ export const PICTURE_SIM_OPTIONS = { ...DEFAULT_SIM_OPTIONS, frameEverySec: 10 }
 export const PICTURES_DIR = new URL('../public/demo-maps/', import.meta.url)
 
 /** The layout the app runs when this demo opens (App.tsx, demoRun). */
-async function runLayoutOf(demo: Demo): Promise<Layout> {
+export async function runLayoutOf(demo: Demo): Promise<Layout> {
   // In the browser the Pushkar roads are fetched; here they are read from the same file.
   const layout =
     demo.id === 'pushkar'

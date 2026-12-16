@@ -33,7 +33,10 @@ export function FixPanel({
   const key = inputKey(layout, scenario)
   const baseline = sim.status === 'done' && sim.inputKey === key ? sim.result : null
 
-  if (!baseline)
+  const { search, check } = fixit
+  const saved = search.status === 'done' && search.saved === true && search.key === key
+
+  if (!baseline && !saved)
     return (
       <div className="fix">
         <p className="small">Fix it compares changes against a run of your layout as it is now. Run it first.</p>
@@ -45,7 +48,6 @@ export function FixPanel({
       </div>
     )
 
-  const { search, check } = fixit
   const searching = search.status === 'searching'
   const stale = search.status === 'done' && search.key !== key
 
@@ -53,7 +55,7 @@ export function FixPanel({
     <div className="fix">
       <p>We try changes to gates, exits, barriers, parking and arrival times, and show the best three. Pick one to see it next to yours.</p>
       <div className="row">
-        <button type="button" className="btn btn-main" disabled={searching} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
+        <button type="button" className="btn btn-main" disabled={searching || !baseline} onClick={() => fixit.find(layout, normalizeScenario(scenario))}>
           {search.status === 'done' ? 'Search again' : 'Find changes that help'}
         </button>
         {searching && (
@@ -69,6 +71,11 @@ export function FixPanel({
         </>
       )}
       {search.status === 'error' && <Stopped what="Fix it" message={search.message} />}
+      {saved && (
+        <p className="muted small">
+          These come from a saved search of this demo. Checking one runs it live{baseline ? '' : ', once the run of the demo itself is done'}.
+        </p>
+      )}
       {stale && <p className="muted small">The layout or scenario changed since this search. Search again to update.</p>}
       {search.status === 'done' && search.fixes.length === 0 && (
         <p className="small">None of the changes the simulator can try made this layout safer.</p>
@@ -82,7 +89,7 @@ export function FixPanel({
                 <p className="fix-desc">{f.fix.description}</p>
                 <p className="muted small">Quick check: risk score {scoreChange(search.baseScore, f.score)}.</p>
                 {!open && (
-                  <button type="button" className="btn" disabled={stale} onClick={() => fixit.verify(i, f, normalizeScenario(scenario))}>
+                  <button type="button" className="btn" disabled={stale || !baseline} onClick={() => fixit.verify(i, f, normalizeScenario(scenario))}>
                     Check and compare
                   </button>
                 )}
@@ -93,7 +100,7 @@ export function FixPanel({
                   </>
                 )}
                 {open && check.status === 'error' && <Stopped what="The check" message={check.message} />}
-                {open && check.status === 'done' && (
+                {open && check.status === 'done' && baseline && (
                   <Verdict
                     before={baseline.metrics}
                     after={check.result.metrics}

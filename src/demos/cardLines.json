@@ -1,0 +1,10 @@
+{
+  "backtest-elphinstone": "Not safe: holds about 150 to 200 of 3,000; crush risk 10:15 to 10:28 AM",
+  "backtest-elphinstone-wider": "Not safe: holds about 720 of 3,000; crush risk 10:15 to 10:22 AM",
+  "backtest-elphinstone-held": "Tight: holds about 1,300 of 3,000; crush risk 10:23 to 10:33 AM",
+  "backtest-chinnaswamy": "Not safe: 40,000 people; crush risk 2:06 to 5:30 PM",
+  "society": "Tight: 920 people, holds about 3,400 to 3,700; 82 cars find no parking",
+  "pushkar": "Not safe: holds about 1,700 of 6,700; crush risk 5:51 to 7:30 AM",
+  "kashi-vishwanath": "Not safe: holds about 2,600 to 2,900 of 8,200; crush risk 6:01 to 6:40 PM",
+  "example-temple": "Not safe: holds about 2,600 to 2,900 of 4,200; crush risk 6:33 to 6:57 PM"
+}

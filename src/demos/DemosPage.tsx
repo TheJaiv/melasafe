@@ -1,7 +1,9 @@
 import type { Scenario } from '../shared/types'
 import { arrivalWindowText } from '../app/eventPlanView'
+import { expectedPeople } from '../sim/safeLimit'
+import cardLines from './cardLines.json'
 import { DemoMap, DemoMapKey } from './DemoMap'
-import { SHOWN_DEMOS, type Demo } from './demos'
+import { CARD_DEMOS, type Demo } from './demos'
 import './demos.css'
 
 // /demos: ready-made venues, one click each to open and run in the main app (task B13).
@@ -21,7 +23,10 @@ const MODE_LABEL: Record<Scenario['mode'], string> = {
 function scenarioLine(s: Scenario): string {
   const n = (v: number) => v.toLocaleString('en-IN')
   const when = s.mode === 'exit-all' ? '' : `, ${arrivalWindowText(s)}`
-  return `${MODE_LABEL[s.mode]}: ${n(s.walkers)} on foot, ${n(s.cars)} cars, ${n(s.twoWheelers)} two-wheelers${when}.`
+  // The crowd is everyone the demo runs (B46), as its result counts them: 6,700 at Pushkar, 5,000 of them on foot.
+  const all = expectedPeople(s)
+  const how = all === s.walkers ? (s.cars + s.twoWheelers === 0 ? 'all on foot' : `on foot, with ${n(s.cars)} cars and ${n(s.twoWheelers)} two-wheelers`) : `${n(s.walkers)} on foot, the rest in ${n(s.cars)} cars and on ${n(s.twoWheelers)} two-wheelers`
+  return `${MODE_LABEL[s.mode]}: ${n(all)} people, ${how}${when}.`
 }
 
 function DemoCard({ d }: { d: Demo }) {
@@ -29,6 +34,7 @@ function DemoCard({ d }: { d: Demo }) {
     <li className="demo-card">
       <h3>{d.title}</h3>
       <DemoMap id={d.id} title={d.title} />
+      <p className="demo-verdict">{(cardLines as Record<string, string>)[d.id]}</p>
       <p>{scenarioLine(d.scenario)}</p>
       <p className="demo-kind">{d.id.startsWith('backtest') ? 'Rebuilt from public reports' : KIND_LABEL[d.kind]}</p>
       <details className="demo-source">
@@ -43,8 +49,6 @@ function DemoCard({ d }: { d: Demo }) {
 }
 
 export function DemosPage() {
-  const venues = SHOWN_DEMOS.filter((d) => !d.id.startsWith('backtest'))
-  const backtests = SHOWN_DEMOS.filter((d) => d.id.startsWith('backtest'))
   return (
     <main className="demos">
       <p>
@@ -52,32 +56,16 @@ export function DemosPage() {
       </p>
       <h1>Demos</h1>
       <p className="demos-lead">
-        Each picture shows where the crowd packs in that demo. Open one and the simulation starts on the map; you can then change the layout or the
-        crowd and run it again.
+        Each picture shows where the crowd packs in that demo. Open one to see its result at once; the simulation then runs again on
+        your device to check it, and you can change the layout or the crowd. The back-tests are real crushes rebuilt from public reports, to see whether
+        the model finds the spot where it happened.
       </p>
       <DemoMapKey />
-      <section>
-        <h2>Venues</h2>
-        <ul className="demo-list">
-          {venues.map((d) => (
-            <DemoCard key={d.id} d={d} />
-          ))}
-        </ul>
-      </section>
-      {backtests.length > 0 && (
-        <section>
-          <h2>Back-tests: real crushes, rebuilt</h2>
-          <p className="demos-lead">
-            Real crushes rebuilt from public reports, to see whether the model finds the spot where it happened: the Elphinstone Road footbridge in
-            Mumbai (2017), as it was and with the changes the inquiry recommended, and Chinnaswamy Stadium in Bengaluru (2025).
-          </p>
-          <ul className="demo-list">
-            {backtests.map((d) => (
-              <DemoCard key={d.id} d={d} />
-            ))}
-          </ul>
-        </section>
-      )}
+      <ul className="demo-list">
+        {CARD_DEMOS.map((d) => (
+          <DemoCard key={d.id} d={d} />
+        ))}
+      </ul>
     </main>
   )
 }

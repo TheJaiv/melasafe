@@ -6,7 +6,7 @@ import { APP_SIM_OPTIONS, inputKey } from './useSimulation'
 export type FixSearch =
   | { status: 'idle' }
   | { status: 'searching'; progress: number }
-  | { status: 'done'; key: string; baseScore: number; fixes: FixResult[] }
+  | { status: 'done'; key: string; baseScore: number; fixes: FixResult[]; saved?: true }
   | { status: 'error'; message: string }
 
 /** The full run of one chosen fix, with playback frames, for the compare view and the verdict. */
@@ -57,6 +57,11 @@ export function useFixIt() {
     [stop],
   )
 
+  /** A demo's saved search (B46), shown until someone searches. */
+  const show = useCallback((key: string, baseScore: number, fixes: FixResult[]) => {
+    setSearch((now) => (now.status === 'idle' ? { status: 'done', key, baseScore, fixes, saved: true } : now))
+  }, [])
+
   const cancel = useCallback(() => {
     stop()
     setSearch({ status: 'idle' })
@@ -98,7 +103,7 @@ export function useFixIt() {
     setSearch({ status: 'idle' })
   }, [stop])
 
-  return { search, check, find, cancel, verify, closeCheck, reset }
+  return { search, check, find, show, cancel, verify, closeCheck, reset }
 }
 
 export type FixIt = ReturnType<typeof useFixIt>

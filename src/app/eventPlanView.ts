@@ -15,7 +15,7 @@ const VERDICT = { safe: 'Safe for', tight: 'Tight for', unsafe: 'Not safe for' }
 const VERDICT_WORD = { safe: 'Safe', tight: 'Tight', unsafe: 'Not safe' }
 
 /** "5:51 to 7:30 AM", or "11:50 AM to 12:10 PM" across noon. */
-function timeRange(scenario: Scenario, atMin: number, untilMin: number): string {
+export function timeRange(scenario: Scenario, atMin: number, untilMin: number): string {
   const from = clockAt(scenario.startClock, atMin)
   const to = clockAt(scenario.startClock, untilMin)
   return from.slice(-2) === to.slice(-2) ? `${from.slice(0, -3)} to ${to}` : `${from} to ${to}`

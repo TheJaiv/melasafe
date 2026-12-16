@@ -33,6 +33,9 @@ import { Entrances } from './app/EntranceQuestion'
 import { passesSaferRule, verdict as fixVerdict } from './app/fixCompare'
 import { isExitRun } from './app/firstScreens'
 import { useEventPlan } from './app/useEventPlan'
+import { savedFixes } from './demos/savedResult'
+import { SavedNote } from './demos/SavedNote'
+import { useSavedResult } from './demos/useSavedResult'
 import { useTrafficPlan } from './app/useTrafficPlan'
 import { SlotsPanel } from './app/SlotsPanel'
 import { arrivalSlots, trafficAdvisory } from './app/trafficText'
@@ -198,14 +201,21 @@ function Main() {
   }, [roadsFrom, tb, layout.origin.lat, layout.origin.lng])
 
   const baseKey = inputKey(simLayout, scenario)
-  const base = sim.state.status === 'done' && sim.state.inputKey === baseKey ? sim.state.result : null
+  const live = sim.state.status === 'done' && sim.state.inputKey === baseKey ? sim.state.result : null
+  // B46: a demo opens with its saved result; the live run and its checks then take over, one by one.
+  const demoId = typeof roadsFrom === 'object' ? roadsFrom.demo : null
+  const saved = useSavedResult(demoId, simLayout, scenario)
+  const base = live ?? saved?.result ?? null
+  useEffect(() => {
+    if (saved?.fixes && fixit.search.status === 'idle') fixit.show(baseKey, saved.fixes.baseScore, savedFixes(saved, simLayout))
+  }, [saved, fixit.search.status])
   // A fix that was checked in full in the Fix it step goes into the plan too.
   const tested =
     fixit.search.status === 'done' && fixit.check?.status === 'done'
       ? { fix: fixit.search.fixes[fixit.check.index].fix, after: fixit.check.result.metrics }
       : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
-  const event = useEventPlan(simLayout, scenario, base, tested?.fix)
+  const event = useEventPlan(simLayout, scenario, live, tested?.fix, saved)
   const traffic = useTrafficPlan(simLayout, scenario, base, SHOW_TRAFFIC)
   const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
@@ -323,6 +333,8 @@ function Main() {
         nothingToDo="Nothing needs doing before the event in this plan. Keep to the numbers you entered."
         map={{ plain: planView, note: planNote, onShowRealMap: () => setPlanView(false) }}
         onEditAssumptions={() => setStep('event')}
+        saved={saved && event.recheck && <SavedNote state={event.recheck} saved={saved.plan} sim={sim.state} onRun={() => sim.run(simLayout, normalizeScenario(scenario))} />}
+        still={saved && demoId && <DemoMap id={demoId} title={findDemo(demoId)?.title ?? layout.name} />}
         onFixWay={{ label: 'Edit the place', go: () => setStep('place') }}
         warnings={<DrawingWarnings layout={layout} />}
         reported={backtestDemo && <BacktestBox demoId={backtestDemo} />}

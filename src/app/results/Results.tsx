@@ -63,6 +63,8 @@ export function Results({
   warnings,
   waiting,
   onFixWay,
+  saved,
+  still,
   safer,
   compare,
   checked,
@@ -101,6 +103,9 @@ export function Results({
   waiting: ReactNode
   /** The way back when people could not get in (B45): the button's words, and where it goes. */
   onFixWay: { label: string; go: () => void }
+  /** A demo's saved result (B46): the line that says so, and the picture that stands in until the live run can move the crowd. */
+  saved?: ReactNode
+  still?: ReactNode
   safer: ReactNode
   /** Before and after side by side, once a change was checked. */
   compare?: ReactNode
@@ -165,6 +170,7 @@ export function Results({
     title.current?.focus({ preventScroll: true })
   }
   const [place, time] = card?.risk ? [card.risk.text.slice(0, card.risk.text.lastIndexOf(', ')), card.risk.text.slice(card.risk.text.lastIndexOf(', ') + 2)] : ['', '']
+  const standIn = shown === 'result' && ready && result.frames.length === 0 && !!still
   const showCompare = shown === 'safer' && !!compare
   const noMap = shown === 'more' || shown === 'papers' || shown === 'share' || shown === 'how'
 
@@ -272,6 +278,7 @@ export function Results({
         )}
         {shown === 'result' && ready && (
           <section className="rs-notes small">
+            {saved}
             {warnings}
             {changes}
             {reported}
@@ -286,7 +293,7 @@ export function Results({
           </section>
         )}
 
-        <div className={`rs-map${noMap || (shown === 'result' && packed && ready) || showCompare ? ' rs-parked' : ''}`} inert={noMap || undefined}>
+        <div className={`rs-map${noMap || (shown === 'result' && packed && ready) || standIn || showCompare ? ' rs-parked' : ''}`} inert={noMap || undefined}>
           <div className="rs-canvas">
             <ResultsMap
               page={shown}
@@ -321,7 +328,8 @@ export function Results({
           <div ref={setControls} />
         </div>
         {showCompare && <div className="rs-compare">{compare}</div>}
-        {shown === 'result' && ready && packed && (
+        {standIn && <div className="rs-packed rs-still">{still}</div>}
+        {shown === 'result' && ready && packed && !standIn && (
           <div className="rs-packed">
             <button type="button" className="btn" onClick={() => setPacked(false)}>
               Back to the moving crowd

@@ -76,6 +76,8 @@
 .rs-packed { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; justify-items: start; }
 .rs-packed .crowd-map { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: start; }
 .rs-packed .crowd-map svg { height: 100%; width: auto; max-width: 100%; }
+.rs-still { grid-template-rows: minmax(0, 1fr); }
+.rs-still .demo-map { height: 100%; width: auto; max-width: 100%; min-height: 220px; }
 .rs-player { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rs-player .timeline { position: static; flex: 1; min-width: 300px; margin: 0; animation: none; }
 .rs-clock { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 4.8em; text-align: right; }

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
+import { agrees, compareWithSaved, type Recheck, type SavedResult } from '../demos/savedResult'
 import type { EventPlan, Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
 import * as sim from '../sim'
-import { expectedPeople, planPosts, startLadder } from '../sim'
+import { expectedPeople, startLadder } from '../sim'
 import { checkBarricadesInWorker } from './barricadeCheck'
 import { mockEventPlan } from './eventPlanFixture'
-import { forExitRun, isExitRun } from './firstScreens'
+import { planFrom } from './planFrom'
 import { reachOf } from './results/reach'
 
 type Build = (
@@ -26,10 +27,12 @@ const safeLimitInWorker = exported['safeLimitInWorker'] as SafeLimit | undefined
  * its own ranges are on /validation. */
 export const BROWSER_CHECKS_MAX_PEOPLE = 20000
 
-export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult | null, fix?: Fix) {
+export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult | null, fix?: Fix, saved: SavedResult | null = null) {
   // B45: a run most people never got into makes no plan, so there is no verdict, safe number or paper to show from it, and none of
   // the follow-up runs below start.
   const result = run && reachOf(run, scenario).level === 'none' ? null : run
+  // B46: a demo's saved plan stands until each live check has its own answer. A live run that says otherwise drops it at once.
+  const held = saved && (!run || agrees(run.metrics, saved.result.metrics)) ? saved.plan : null
   const tooBig = expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE
   const [limit, setLimit] = useState<{ result: SimResult; people: number; range?: { low: number; high: number } } | null>(null)
   // C16: why the safe-limit check stopped, if it did. Without this the card said "Working it out…" for ever (a tab older than
@@ -100,16 +103,28 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
   const ladder = ladderFor && ladderFor.result === result ? ladderFor.steps : undefined
   const safeLimitRange = limit && limit.result === result ? limit.range : undefined
   const plan = useMemo(() => {
-    if (!result) return null
-    let made: EventPlan = build ? build(layout, scenario, result, { safeLimit, safeLimitRange, ladder, fix }) : { ...mockEventPlan(layout, scenario, result), safeLimit }
-    if (build && barricadesFor && barricadesFor.result === result && barricadesFor.fix === fix) {
-      const barricades = barricadesFor.barricades
-      made = { ...made, barricades, posts: planPosts(layout, result, made.signs, barricades, scenario, safeLimitRange?.low ?? safeLimit ?? undefined) }
-    }
-    // Everyone leaves: no banners for people walking in, no "stop entry" duties (B23).
-    return isExitRun(scenario) ? forExitRun(made) : made
-  }, [layout, scenario, result, safeLimit, safeLimitRange, ladder, fix, barricadesFor])
+    if (!result) return run ? null : held
+    if (!build) return { ...mockEventPlan(layout, scenario, result), safeLimit }
+    const checkedBarricades = barricadesFor && barricadesFor.result === result && barricadesFor.fix === fix ? barricadesFor.barricades : undefined
+    return planFrom(layout, scenario, result, {
+      safeLimit: safeLimit ?? held?.safeLimit ?? null,
+      safeLimitRange: safeLimit === null ? held?.safeLimitRange : safeLimitRange,
+      ladder: ladder?.length ? ladder : (held?.ladder ?? ladder),
+      fix,
+      barricades: checkedBarricades ?? (fix ? undefined : held?.barricades),
+    })
+  }, [layout, scenario, result, run, held, safeLimit, safeLimitRange, ladder, fix, barricadesFor])
 
   const stopped = limitStopped && limitStopped.result === result ? limitStopped.message : null
-  return { plan, mock: !build, checking: !!safeLimitInWorker && safeLimit === null && !tooBig && !stopped, stopped }
+  const recheck: Recheck | null = !saved
+    ? null
+    : !held
+      ? 'changed'
+      : !run || !plan || (!stopped && !ladderDone)
+        ? 'running'
+        : stopped || (!tooBig && !ladder?.length)
+          ? 'stopped'
+          : compareWithSaved(saved.plan, plan)
+  const known = !!plan && plan.safeLimit !== null
+  return { plan, mock: !build, checking: !!safeLimitInWorker && !known && !tooBig && !stopped, stopped: known ? null : stopped, recheck }
 }

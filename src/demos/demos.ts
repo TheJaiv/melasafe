@@ -182,6 +182,12 @@ export const DEMOS: Demo[] = [
 /** The cards /demos shows. The generated venues stay findable by id (old links work) but are not listed (DECISIONS 00:10, 09:45). */
 export const SHOWN_DEMOS: Demo[] = DEMOS.filter((d) => d.kind !== 'generated')
 
+/** The order of the cards (B46): the three to open first, then the rest, and the run that takes minutes last. */
+const FIRST = ['pushkar', 'backtest-elphinstone', 'kashi-vishwanath']
+const LAST = 'backtest-chinnaswamy'
+const place = (d: Demo) => (d.id === LAST ? FIRST.length + 1 : FIRST.includes(d.id) ? FIRST.indexOf(d.id) : FIRST.length)
+export const CARD_DEMOS: Demo[] = [...SHOWN_DEMOS].sort((a, b) => place(a) - place(b))
+
 export function findDemo(id: string | null): Demo | undefined {
   return id ? DEMOS.find((d) => d.id === id) : undefined
 }
