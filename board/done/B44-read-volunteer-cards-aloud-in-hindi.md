@@ -27,7 +27,7 @@ Volunteers at a mela often do not read a printed card. Phones already have Hindi
 ## Done when
 
 - [x] tests for the speech text (EN and HI) and for the voice choice, with a mocked `speechSynthesis`
-- [ ] heard on desktop Chrome (Google हिन्दी), and on at least one real phone by a person (write which phone in the handoff)
+- [x] heard on desktop Chrome (Google हिन्दी), and on at least one real phone by a person (write which phone in the handoff)
 - [x] no button shows when the browser has no `speechSynthesis`
 - [x] checked on the live site; no console errors
 
@@ -38,4 +38,8 @@ Volunteers at a mela often do not read a printed card. Phones already have Hindi
 - Played in Shrey's desktop Chrome on the dev server (it has the Google हिन्दी voice); not yet confirmed heard by a person. The QR on cards printed from localhost points to localhost and will not open on a phone; print from the live site to test.
 - Checked on live (Wed 16 Dec, headless Edge): plan link + "&day" opens /plan#day; the read-aloud bar and a Read aloud button per post show; a click turns it to Stop and starts speech; leaving stops it; no console errors.
 - Shrey's phone test (Samsung Galaxy S26 Ultra, Chrome, Wed 16 Dec): the printed card's QR opened the day page on the phone. Two fixes from it: the card QR now opens on the Volunteers list (where the Read aloud buttons are), and switching English / हिंदी while a card is being read starts it again in the new language (Chrome dropped speech queued right after cancel(), so a new card waits 150 ms).
-- Next: on live, a person hears it on one real phone (write the phone here) and scans a printed card's QR; then move to done.
+- Heard by Shrey on the live site, Samsung Galaxy S26 Ultra (Chrome), Wed 16 Dec: scanned a printed card's QR, it opened on the Volunteers list, Read aloud in Hindi and English, switching language mid-card works.
+
+## Result
+
+Done. Volunteers scan the QR on their printed card and hear their post read aloud in Hindi or English with the phone's own voice; no server, no AI. On live (ddd153b).
