@@ -4,8 +4,8 @@
 - Depends on: C20 (src/demos/trainedPicks.json). Build against a hand-made sample file until it lands.
 - Files: src/app/results/ (the Make it safer page), src/app/MakeSafer.tsx, src/demos/
 - Wanted on live by: Thu 17 Dec, 6 PM IST
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook), from lane C: its tasks for today are done
+- Started: Wed 16 Dec 14:20 IST
 
 ## What the judge sees
 
