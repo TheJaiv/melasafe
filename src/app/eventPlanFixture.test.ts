@@ -69,18 +69,18 @@ describe('verdictLine', () => {
 
   it('says how many are coming, how many it holds, and when and where it is worst', () => {
     const line = verdictLine({ ...plan, safeLimit: 800 }, newYearEvening, 'the main gate')
-    expect(line).toBe('Not safe for 920 people arriving over 60 minutes. This layout holds about 800 in the same time. Crush risk near the main gate, 7:30 to 8:00 PM.')
+    expect(line).toBe('Not safe for 920 people arriving over 60 minutes. This layout holds about 800 people coming over the same 60 minutes. Crush risk near the main gate, 7:30 to 8:00 PM.')
   })
 
   it('shows the safe limit as a range, or one figure when low and high agree (A28)', () => {
-    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1500, high: 1900 } }, newYearEvening, 'x')).toContain('holds about 1,500 to 1,900 in the same time')
-    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1700, high: 1700 } }, newYearEvening, 'x')).toContain('holds about 1,700 in the same time')
+    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1500, high: 1900 } }, newYearEvening, 'x')).toContain('holds about 1,500 to 1,900 people coming over the same 60 minutes')
+    expect(verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: { low: 1700, high: 1700 } }, newYearEvening, 'x')).toContain('holds about 1,700 people coming over the same 60 minutes')
   })
 
   it('never says "at once", and never gives the limit to the unit (DECISIONS 09:45)', () => {
     const line = verdictLine({ ...plan, safeLimit: 1733, safeLimitRange: undefined }, newYearEvening, 'x')
     expect(line).not.toContain('at once')
-    expect(line).toContain('holds about 1,700 in the same time')
+    expect(line).toContain('holds about 1,700 people coming over the same 60 minutes')
     expect(verdictLine({ ...plan, safeLimit: 847, safeLimitRange: undefined }, newYearEvening, 'x')).toContain('holds about 850 ')
   })
 
@@ -98,13 +98,13 @@ describe('verdictLine', () => {
 
   it('says when cars find no parking, so a tight verdict has its reason', () => {
     const tight = { ...plan, verdict: 'tight' as const, safeLimit: 3436, timeline: [], overflowCars: 82 }
-    expect(verdictLine(tight, newYearEvening, 'x')).toBe('Tight for 920 people arriving over 60 minutes. This layout holds about 3,400 in the same time. 82 cars find no parking.')
+    expect(verdictLine(tight, newYearEvening, 'x')).toBe('Tight for 920 people arriving over 60 minutes. This layout holds about 3,400 people coming over the same 60 minutes. 82 cars find no parking.')
     expect(verdictLine({ ...tight, overflowCars: 1 }, newYearEvening, 'x')).toContain('1 car finds no parking.')
   })
 
   it('reads well when the event is safe', () => {
     const safe = { ...plan, verdict: 'safe' as const, safeLimit: 2000, timeline: [] }
-    expect(verdictLine(safe, newYearEvening, 'x')).toBe('Safe for 920 people arriving over 60 minutes. This layout holds about 2,000 in the same time.')
+    expect(verdictLine(safe, newYearEvening, 'x')).toBe('Safe for 920 people arriving over 60 minutes. This layout holds about 2,000 people coming over the same 60 minutes.')
   })
 })
 

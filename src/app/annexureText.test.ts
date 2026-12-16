@@ -46,7 +46,7 @@ describe('annexureText (B22)', () => {
     const a = annexureText(planFor(), pushkarTemple, kartikPurnimaMorning, metrics, 'the sanctum', 'en')
     const expected = a.sections[0].items.find((i) => i.num === '1.4')!.lines!
     expect(expected[0]).toBe(`Claimed: ${planFor().expectedPeople.toLocaleString('en-IN')} people, most arriving within 24 minutes.`)
-    expect(expected[1]).toContain('holds about 1,600 to 1,700 in the same time')
+    expect(expected[1]).toContain('holds about 1,600 to 1,700 people if most arrive within the same 24 minutes')
     expect(expected[2]).toMatch(/^What sets the limit: At the peak/)
     expect(JSON.stringify(a)).not.toContain('1,650')
     expect(JSON.stringify(a)).not.toContain('at once')

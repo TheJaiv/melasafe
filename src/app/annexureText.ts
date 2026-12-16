@@ -3,7 +3,7 @@
 // "Event application" list, sections 1 to 9). Pure, tested. Headings MelaSafe cannot fill print
 // empty with "To be filled by the organiser"; nothing is invented for them.
 import type { EventPlan, Language, Layout, Metrics, RoadNetwork, Scenario, SimResult } from '../shared/types'
-import { afterPeople, crushWindow, limitText } from './eventPlanView'
+import { afterPeople, crushWindow, limitPace, limitText } from './eventPlanView'
 import { assumptions, assumptionsInHindi, GATE_FLOW_PER_M_PER_MIN, SOURCES, SOURCES_HI } from './numbersText'
 import { fixInHindi, placeInHindi } from './hindi'
 import { planLists } from './printText'
@@ -195,7 +195,7 @@ const WORDS = {
     wayOut: ', way out only',
     wayIn: ', way in only',
     claimed: (people: number, window: string) => `Claimed: ${n(people)} people${window}.`,
-    holds: (limit: string, same: string) => `This layout holds about ${limit} ${same}, with no spot at crush risk (MelaSafe, several runs).`,
+    holds: (limit: string, same: string) => `This layout holds about ${limit} people ${same}, with no spot at crush risk (MelaSafe, several runs).`,
     holdsUnknown: 'Safe limit not worked out yet: run the check in MelaSafe before attaching this page.',
     because: (b: string) => `What sets the limit: ${b}`,
     duration2: (from: string, to: string, window: string) => `${from} to ${to}; people${window}.`,
@@ -207,8 +207,6 @@ const WORDS = {
     noCrush: 'No spot reached crush risk (5 people per m²) in the run.',
     minutes: (min: number, max: number, runs: number) => `Minutes at crush risk across ${runs} runs: ${n(min)} to ${n(max)}.`,
     peak: (v: string) => `Peak density: ${v} people per m².`,
-    sameTime: 'in the same time',
-    leaving: 'leaving at once',
     recTitle: 'Recommendation from MelaSafe’s runs (the officer decides)',
     recWithConditions: (limit: string, claimed: string) => `Approve up to ${limit} as planned, or ${claimed} with these conditions:`,
     recFix: (d: string, b: number, a: number) => `${d} (checked with a full run: ${n(b)} min at crush risk before, ${n(a)} after).`,
@@ -279,7 +277,7 @@ const WORDS = {
     wayOut: ', केवल निकास',
     wayIn: ', केवल प्रवेश',
     claimed: (people: number, window: string) => `दावा: ${n(people)} लोग, ${window}।`,
-    holds: (limit: string, same: string) => `यह स्थल ${same} लगभग ${limit} लोगों को बिना दबाव के जोखिम के सँभालता है (MelaSafe, कई रन)।`,
+    holds: (limit: string, same: string) => `यह स्थल लगभग ${limit} लोगों को, ${same}, बिना दबाव के जोखिम के सँभालता है (MelaSafe, कई रन)।`,
     holdsUnknown: 'सुरक्षित सीमा अभी नहीं निकाली गई: यह पृष्ठ लगाने से पहले MelaSafe में जाँच चलाएँ।',
     because: (b: string) => `सीमा किससे तय होती है: ${b}`,
     duration2: (from: string, to: string) => `${from} से ${to} तक।`,
@@ -291,8 +289,6 @@ const WORDS = {
     noCrush: 'रन में कोई स्थान दबने के जोखिम (5 लोग प्रति m²) तक नहीं पहुँचा।',
     minutes: (min: number, max: number, runs: number) => `${runs} रन में जोखिम के मिनट: ${n(min)} से ${n(max)}।`,
     peak: (v: string) => `सबसे अधिक घनत्व: ${v} लोग प्रति m²।`,
-    sameTime: 'उसी समय में',
-    leaving: 'एक साथ निकलते हुए',
     recTitle: 'MelaSafe के रन से सिफ़ारिश (निर्णय अधिकारी का)',
     recWithConditions: (limit: string, claimed: string) => `योजना के अनुसार ${limit} तक की अनुमति दें, या इन शर्तों के साथ ${claimed}:`,
     recFix: (d: string, b: number, a: number) => `${d} (पूरे रन से जाँचा गया: दबने के जोखिम के मिनट पहले ${n(b)}, बाद में ${n(a)})।`,
@@ -327,6 +323,16 @@ function hindiWindow(scenario: Scenario): string {
   return `${Math.round((minutes / 60) * 2) / 2} घंटे में आते हुए`
 }
 
+/** limitPace (eventPlanView.ts) in Hindi: what the safe number counts. */
+export function limitPaceHindi(scenario: Scenario): string {
+  if (scenario.mode === 'exit-all') return 'एक साथ निकलते हुए'
+  const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
+  if (minutes <= 0) return 'एक साथ आते हुए'
+  if (scenario.mode === 'rush') return `अगर ज़्यादातर लोग उन्हीं ${Math.max(1, Math.round(minutes * 0.2))} मिनट में आएँ`
+  if (minutes < 90) return `उन्हीं ${Math.round(minutes)} मिनट में आते हुए`
+  return `उन्हीं ${Math.round((minutes / 60) * 2) / 2} घंटों में आते हुए`
+}
+
 const HEADLINE_HI: Record<string, string> = {
   'Not safe': 'सुरक्षित नहीं',
   Tight: 'तंग',
@@ -341,7 +347,7 @@ export function verdictLineHindi(plan: EventPlan, scenario: Scenario, nearLabel:
   const word = (headline && HEADLINE_HI[headline]) || VERDICT_HI[plan.verdict]
   const parts = [`${word}: ${people} लोग, ${hindiWindow(scenario)}।`]
   const limit = limitText(plan)
-  if (limit) parts.push(`यह जगह ${scenario.mode === 'exit-all' ? 'एक साथ निकलते हुए' : 'इतने ही समय में'} लगभग ${limit.replace(' to ', ' से ')} लोग सँभालती है।`)
+  if (limit) parts.push(`यह जगह लगभग ${limit.replace(' to ', ' से ')} लोग सँभालती है, ${limitPaceHindi(scenario)}।`)
   const w = crushWindow(plan.timeline)
   if (w) parts.push(`${placeInHindi(nearLabel)} के पास ${w.crush ? 'दबने का जोखिम' : 'भीड़'}, ${clockAt(scenario.startClock, w.atMin)} से ${clockAt(scenario.startClock, w.untilMin)}।`)
   if (plan.verdict === 'tight' && plan.overflowCars > 0) parts.push(`${plan.overflowCars.toLocaleString('en-IN')} गाड़ियों को पार्किंग नहीं मिलती।`)
@@ -372,7 +378,8 @@ export function annexureText(
     barricades: mergeSameLines(raw.barricades),
   }
   const window = language === 'hi' ? hindiWindow(scenario) : afterPeople(scenario)
-  const same = scenario.mode === 'exit-all' ? w.leaving : w.sameTime
+  // B48's words for the safe number, as on the screens: "if most arrive within the same 24 minutes", never "in the same time".
+  const same = hi ? limitPaceHindi(scenario) : limitPace(scenario)
   const limitRaw = limitText(plan)
   // B29: the range's "to" in Hindi too.
   const limit = limitRaw && hi ? limitRaw.replace(' to ', ' से ') : limitRaw
