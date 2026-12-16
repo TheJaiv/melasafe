@@ -155,6 +155,29 @@ describe('the reader (B44)', () => {
     expect(synth.spoken).toHaveLength(0)
   })
 
+  it('switching cards or language mid-reading: the new one starts after a pause (Chrome drops it otherwise), unless stopped', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+    const synth = { ...fakeSynth([voice('en-IN'), voice('hi-IN')]), speaking: false }
+    const reader = createReader(synth as unknown as SpeechSynthesis)!
+    reader.speak('One.', 'en', () => {})
+    expect(synth.spoken).toHaveLength(1)
+    synth.speaking = true
+    reader.speak('दो।', 'hi', () => {})
+    expect(synth.spoken).toHaveLength(1)
+    // the cut-off English sentence errors late: it must not cancel the Hindi one
+    const cancels = synth.cancel.mock.calls.length
+    synth.spoken[0].onerror?.()
+    expect(synth.cancel.mock.calls.length).toBe(cancels)
+    vi.advanceTimersByTime(200)
+    expect(synth.spoken.map((u) => u.lang)).toEqual(['en-IN', 'hi-IN'])
+    reader.speak('Three.', 'en', () => {})
+    reader.stop()
+    vi.advanceTimersByTime(200)
+    expect(synth.spoken).toHaveLength(2)
+    vi.useRealTimers()
+  })
+
   it('finds voices that load late', () => {
     const synth = fakeSynth([])
     const reader = createReader(synth as unknown as SpeechSynthesis)!

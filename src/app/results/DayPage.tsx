@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { EventPlan, Layout, Scenario, Vec2 } from '../../shared/types'
 import { groupSigns, nextActions } from '../eventPlanView'
 import { clockAt } from '../scenario'
@@ -18,6 +18,7 @@ export function DayPage({
   layout,
   scenario,
   nothingToDo,
+  startOnVolunteers = false,
   onFocus,
 }: {
   plan: EventPlan
@@ -25,9 +26,11 @@ export function DayPage({
   scenario: Scenario
   /** What to say when the plan has no action of its own. */
   nothingToDo: string
+  /** Opened from a volunteer card's QR: start on the volunteers list. */
+  startOnVolunteers?: boolean
   onFocus: (p: Vec2) => void
 }) {
-  const [part, setPart] = useState<Part>('first')
+  const [part, setPart] = useState<Part>(startOnVolunteers ? 'volunteers' : 'first')
   // B44: read a volunteer's card aloud with the device's own voice. No buttons at all without speechSynthesis.
   const reader = useMemo(() => createReader(), [])
   const [lang, setLang] = useState<SpeakLang>('en')
@@ -54,17 +57,33 @@ export function DayPage({
   )
   const noHindi = reader !== null && !reader.has('hi')
   const useLang: SpeakLang = lang === 'hi' && noHindi ? 'en' : lang
+  // Each reading has its own number, so a cancelled one ending late cannot mark the new one as done.
+  const run = useRef(0)
+  const speakCard = (id: string, l: SpeakLang) => {
+    if (!reader || !cards) return
+    const card = cards[l].find((c) => c.id === id)
+    if (!card) return
+    const mine = ++run.current
+    const started = reader.speak(cardSpeech(card, l), l, () => {
+      if (run.current === mine) setReading(null)
+    })
+    setReading(started ? id : null)
+  }
   const readAloud = (id: string) => {
     if (!reader || !cards) return
     if (reading === id) {
+      run.current++
       reader.stop()
       setReading(null)
       return
     }
-    const card = cards[useLang].find((c) => c.id === id)
-    if (!card) return
-    const started = reader.speak(cardSpeech(card, useLang), useLang, () => setReading((r) => (r === id ? null : r)))
-    setReading(started ? id : null)
+    speakCard(id, useLang)
+  }
+  // Switching language while a card is being read starts that card again in the new language.
+  const pickLang = (l: SpeakLang) => {
+    if (l === lang) return
+    setLang(l)
+    if (reading) speakCard(reading, l)
   }
   const at = (min: number) => clockAt(scenario.startClock, min)
   const people = plan.posts.reduce((a, v) => a + v.people, 0)
@@ -127,10 +146,10 @@ export function DayPage({
       {part === 'volunteers' && reader && plan.posts.length > 0 && (
         <div className="rs-speak" role="group" aria-label="Language to read cards aloud in">
           <span className="muted small">Read cards aloud in</span>
-          <button type="button" className={useLang === 'en' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'en'} onClick={() => setLang('en')}>
+          <button type="button" className={useLang === 'en' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'en'} onClick={() => pickLang('en')}>
             English
           </button>
-          <button type="button" className={useLang === 'hi' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'hi'} onClick={() => setLang('hi')} disabled={noHindi} lang="hi">
+          <button type="button" className={useLang === 'hi' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'hi'} onClick={() => pickLang('hi')} disabled={noHindi} lang="hi">
             {noHindi ? 'No Hindi voice on this device' : 'हिंदी'}
           </button>
         </div>

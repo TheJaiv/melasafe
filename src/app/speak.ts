@@ -64,12 +64,17 @@ export interface Reader {
 export function createReader(synth: SpeechSynthesis | undefined = typeof window === 'undefined' ? undefined : window.speechSynthesis): Reader | null {
   if (!synth) return null
   const voice = (lang: SpeakLang) => pickVoice(synth.getVoices(), lang)
+  // Chrome drops speech queued straight after cancel() of speech in progress, so a new card waits a moment; a stop() or a newer
+  // card in that moment wins.
+  let turn = 0
   return {
     has: (lang) => voice(lang) !== null,
     speak(text, lang, onDone) {
       const v = voice(lang)
       if (!v) return false
+      const busy = synth.speaking || synth.pending
       synth.cancel()
+      const mine = ++turn
       // Chrome stops long utterances part way: one sentence each, queued; done after the last (or the first error).
       const parts = sentences(text)
       let left = parts.length
@@ -79,23 +84,32 @@ export function createReader(synth: SpeechSynthesis | undefined = typeof window 
         over = true
         onDone()
       }
-      for (const part of parts) {
-        const u = new SpeechSynthesisUtterance(part)
-        u.voice = v
-        u.lang = v.lang
-        u.rate = lang === 'hi' ? 0.9 : 0.95
-        u.onend = () => {
-          if (--left === 0) finish()
+      const go = () => {
+        if (mine !== turn) return
+        for (const part of parts) {
+          const u = new SpeechSynthesisUtterance(part)
+          u.voice = v
+          u.lang = v.lang
+          u.rate = lang === 'hi' ? 0.9 : 0.95
+          u.onend = () => {
+            if (--left === 0) finish()
+          }
+          u.onerror = () => {
+            // A reading cut off by a newer one errors late: leave the newer one alone.
+            if (mine === turn) synth.cancel()
+            finish()
+          }
+          synth.speak(u)
         }
-        u.onerror = () => {
-          synth.cancel()
-          finish()
-        }
-        synth.speak(u)
       }
+      if (busy) setTimeout(go, 150)
+      else go()
       return true
     },
-    stop: () => synth.cancel(),
+    stop: () => {
+      turn++
+      synth.cancel()
+    },
     onVoices(f) {
       synth.addEventListener('voiceschanged', f)
       return () => synth.removeEventListener('voiceschanged', f)

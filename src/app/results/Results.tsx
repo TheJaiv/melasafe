@@ -14,6 +14,7 @@ import { tightReason } from '../tight'
 import { isMapBuilding } from '../tileBuildings'
 import { BROWSER_CHECKS_MAX_PEOPLE, type useEventPlan } from '../useEventPlan'
 import { DayPage } from './DayPage'
+import { VOLUNTEERS_HASH } from '../planLink'
 import { dayFinding, moreFinding, PAGES, type ResultsPage, saferFinding, safeNumber, shortCause } from './findings'
 import { MorePage } from './MorePage'
 import { entryOnly, leftOutText, noVerdictText, reachOf } from './reach'
@@ -21,7 +22,7 @@ import { ResultsMap } from './ResultsMap'
 import './results.css'
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
-const pageOf = (hash: string): ResultsPage => PAGES.find((p) => p.id === hash.slice(1))?.id ?? 'result'
+const pageOf = (hash: string): ResultsPage => (hash === VOLUNTEERS_HASH ? 'day' : (PAGES.find((p) => p.id === hash.slice(1))?.id ?? 'result'))
 
 /** The page in the address (#papers), so Back goes to the last page and not off the results. Nothing is run again. */
 function useResultsPage(): [ResultsPage, (p: ResultsPage) => void] {
@@ -134,6 +135,8 @@ export function Results({
   onEditAssumptions?: () => void
 }) {
   const [page, go] = useResultsPage()
+  // Read once: a volunteer's card QR lands here, and the day page then opens on the volunteers list.
+  const [toVolunteers] = useState(() => location.hash === VOLUNTEERS_HASH)
   const [focus, setFocus] = useState<{ p: Vec2; n: number } | null>(null)
   const [packed, setPacked] = useState(false)
   const [controls, setControls] = useState<HTMLElement | null>(null)
@@ -368,6 +371,7 @@ export function Results({
                 layout={layout}
                 scenario={scenario}
                 nothingToDo={nothingToDo}
+                startOnVolunteers={toVolunteers}
                 onFocus={(p) => {
                   setFocus((f) => ({ p, n: (f?.n ?? 0) + 1 }))
                   if (window.matchMedia('(max-width: 820px)').matches) window.scrollTo({ top: 0 })

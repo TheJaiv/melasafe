@@ -21,7 +21,7 @@ import { Results } from './app/results/Results'
 import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
-import { codeFromHash, decodePlan, opensDay, type PlanPayload, type RoadsFrom } from './app/planLink'
+import { codeFromHash, decodePlan, opensDay, VOLUNTEERS_HASH, type PlanPayload, type RoadsFrom } from './app/planLink'
 import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
 import { bakedBuildings } from './demos/demoBuildings'
@@ -271,7 +271,7 @@ export default function App() {
   useEffect(() => {
     const code = codeFromHash(location.hash)
     if (!code) return
-    history.replaceState(null, '', opensDay(location.hash) ? '/plan#day' : '/plan')
+    history.replaceState(null, '', opensDay(location.hash) ? '/plan' + VOLUNTEERS_HASH : '/plan')
     void decodePlan(code).then((p) => p && openPlan(p))
   }, [])
 

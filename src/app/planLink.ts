@@ -97,6 +97,8 @@ export const dayLink = (link: string): string => `${link}&day`
 
 /** Does this hash ask for the day page (B44)? */
 export const opensDay = (hash: string): boolean => codeFromHash(hash) !== null && hash.endsWith('&day')
+/** Where a plan link that opens the day page lands: the results' day page, on the volunteers list. */
+export const VOLUNTEERS_HASH = '#volunteers'
 
 /** A plan file (.json) is the same payload, for links too long for a QR code. */
 export function parsePlanFile(text: string): PlanPayload | null {
