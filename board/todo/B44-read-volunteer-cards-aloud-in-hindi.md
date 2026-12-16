@@ -19,6 +19,11 @@ Volunteers at a mela often do not read a printed card. Phones already have Hindi
 - Speech text: write times as spoken ("5:49 PM" stays; "→" and other symbols are dropped); numbers in Indian grouping, as on the card.
 - The plan link (Share page) opens on a volunteer's phone with the same buttons. Printed volunteer cards carry a small QR to `<plan link>#day` so a volunteer can scan it and listen. Check the QR still fits on the card.
 
+## Notes from the 16 Dec reviews
+
+- Hindi in the quick check comes from B47 (one Hindi switch for every paper). Build the speech on the same card text; until B47 lands, the Hindi button shows only where Hindi cards exist.
+- Chrome cuts off long utterances: speak one sentence at a time. iOS needs a tap before the first speech (the button is that tap). Rewrite "5/m²" and "19:20" into words before speaking. Call `cancel()` when leaving the page.
+
 ## Done when
 
 - [ ] tests for the speech text (EN and HI) and for the voice choice, with a mocked `speechSynthesis`

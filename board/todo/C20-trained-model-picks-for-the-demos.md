@@ -26,6 +26,10 @@ Best Use of Adaption is judged on what Adaption made, and today the trained Qwen
 - Never commit the adapter, the prompts with real plans, or anything under ai/data/.
 - One line in ai/results.md: "Demo picks: made on <date> with the same adapter, shown on /demos".
 
+## Risk found by the 16 Dec code review
+
+The model was trained only on layout changes (rows.jsonl has no stagger, holding or meter rows; 851 are widen-gate). On Pushkar only the staggered entry passes the Safer rule (fixit.ts:14-17), so the model's pick on the main demo will probably not help. That is fine to show, but the handoff must say, demo by demo, whether the pick helps, so the coordinator can choose which demo the video and Demo Day use. Also commit the adapter's hash and the decoding settings with the picks, and key each pick by a hash of the layout and scenario.
+
 ## Done when
 
 - [ ] trainedPicks.json has an entry for every demo, made by the script and not typed

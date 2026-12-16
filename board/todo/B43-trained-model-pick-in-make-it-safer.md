@@ -19,6 +19,12 @@ On a demo's Make it safer page, above the other changes, one row:
 - On the user's own place (not a demo), show no row. In How we know, one line: "Our trained model runs on a laptop, so it can only suggest changes for the example events."
 - Keep to the current look: neutral, left-aligned, no colour block or badge. "Our trained model" is plain bold text.
 
+## Notes from the 16 Dec code review
+
+- The check must apply the pick with `applyFix` (the layout-change path that ai/eval_fixes.ts uses), not the event-fix path: the model only picks layout changes.
+- Show the row only while the layout and scenario still match the pick's hash; once the user edits the demo, hide it.
+- The pick on Pushkar will probably not help (see C20). Show that plainly. The video and Demo Day will use the demo where it does help.
+
 ## Done when
 
 - [ ] the row shows on every demo with a pick, at 390 and 1366 px, light and dark, and its check runs
