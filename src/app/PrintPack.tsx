@@ -1,10 +1,11 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { isExitRun } from './firstScreens'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
 import { AnnexurePage } from './Annexure'
-import { planPayload, type PlanPayload, type RoadsFrom } from './planLink'
+import { dayLink, planPayload, type PlanPayload, type RoadsFrom } from './planLink'
+import { cardQr } from './planQr'
 import { PlanLinkBox, usePlanLink } from './PlanLinkBox'
 import { annexureText, causeInHindi, verdictLineHindi, type AnnexureExtra } from './annexureText'
 import { LetterForm, PermissionLetterPage } from './PermissionLetter'
@@ -138,6 +139,7 @@ export function PrintPack({
   const [date, setDate] = useState(initialDate)
   const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
   const link = usePlanLink(payload)
+  const dayQr = useMemo(() => (link ? cardQr(dayLink(link)) : null), [link])
   const [view, setView] = useState<View | null>(null)
   const [mapImage, setMapImage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -371,6 +373,15 @@ export function PrintPack({
                 <div className="pp-cards">
                   {volunteerCards(plan, layout, scenario, safety, paper).map((c) => (
                     <div className="pp-card" key={c.id}>
+                      {/* B44: opens this plan's day page on a phone, where the card can be read aloud. Same code on every card. */}
+                      {dayQr && (
+                        <figure className="pp-card-qr">
+                          <svg viewBox={`0 0 ${dayQr.size} ${dayQr.size}`} role="img" aria-label="QR code that opens the day page" shapeRendering="crispEdges">
+                            <path d={dayQr.d} />
+                          </svg>
+                          <figcaption lang={paper}>{paper === 'hi' ? 'स्कैन करें और सुनें' : 'Scan to hear it read aloud'}</figcaption>
+                        </figure>
+                      )}
                       <p className="pp-card-id" lang={paper}>
                         {c.id} <span>{paper === 'hi' ? `${c.people} ${c.people === 1 ? 'व्यक्ति' : 'लोग'}` : c.people === 1 ? '1 person' : `${c.people} people`}</span>
                       </p>

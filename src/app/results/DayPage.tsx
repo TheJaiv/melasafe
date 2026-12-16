@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { EventPlan, Layout, Scenario, Vec2 } from '../../shared/types'
 import { groupSigns, nextActions } from '../eventPlanView'
 import { clockAt } from '../scenario'
+import { volunteerCards } from '../printText'
+import { cardSpeech, createReader, type SpeakLang } from '../speak'
 
 const centre = (pts: Vec2[]): Vec2 => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length })
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
@@ -26,6 +28,44 @@ export function DayPage({
   onFocus: (p: Vec2) => void
 }) {
   const [part, setPart] = useState<Part>('first')
+  // B44: read a volunteer's card aloud with the device's own voice. No buttons at all without speechSynthesis.
+  const reader = useMemo(() => createReader(), [])
+  const [lang, setLang] = useState<SpeakLang>('en')
+  const [reading, setReading] = useState<string | null>(null)
+  const [, setVoices] = useState(0)
+  useEffect(() => {
+    if (!reader) return
+    const off = reader.onVoices(() => setVoices((v) => v + 1))
+    return () => {
+      off()
+      reader.stop()
+    }
+  }, [reader])
+  useEffect(() => {
+    // Leaving the volunteers list stops the voice.
+    if (part !== 'volunteers' && reader) {
+      reader.stop()
+      setReading(null)
+    }
+  }, [part, reader])
+  const cards = useMemo(
+    () => (part === 'volunteers' && reader ? { en: volunteerCards(plan, layout, scenario), hi: volunteerCards(plan, layout, scenario, null, 'hi') } : null),
+    [part, reader, plan, layout, scenario],
+  )
+  const noHindi = reader !== null && !reader.has('hi')
+  const useLang: SpeakLang = lang === 'hi' && noHindi ? 'en' : lang
+  const readAloud = (id: string) => {
+    if (!reader || !cards) return
+    if (reading === id) {
+      reader.stop()
+      setReading(null)
+      return
+    }
+    const card = cards[useLang].find((c) => c.id === id)
+    if (!card) return
+    const started = reader.speak(cardSpeech(card, useLang), useLang, () => setReading((r) => (r === id ? null : r)))
+    setReading(started ? id : null)
+  }
   const at = (min: number) => clockAt(scenario.startClock, min)
   const people = plan.posts.reduce((a, v) => a + v.people, 0)
   const actions = nextActions(plan, scenario)
@@ -84,9 +124,31 @@ export function DayPage({
           ))}
         </ol>
       )}
+      {part === 'volunteers' && reader && plan.posts.length > 0 && (
+        <div className="rs-speak" role="group" aria-label="Language to read cards aloud in">
+          <span className="muted small">Read cards aloud in</span>
+          <button type="button" className={useLang === 'en' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'en'} onClick={() => setLang('en')}>
+            English
+          </button>
+          <button type="button" className={useLang === 'hi' ? 'rs-segment rs-segment-on' : 'rs-segment'} aria-pressed={useLang === 'hi'} onClick={() => setLang('hi')} disabled={noHindi} lang="hi">
+            {noHindi ? 'No Hindi voice on this device' : 'हिंदी'}
+          </button>
+        </div>
+      )}
       {part === 'volunteers' &&
         list(
-          plan.posts.map((v) => item(v.id, v.p, v.id, `${v.people} ${v.people === 1 ? 'person' : 'people'}: ${v.duty}`)),
+          plan.posts.map((v) => (
+            <li key={v.id} className={reader ? 'rs-post' : undefined}>
+              <button type="button" className="plan-item" onClick={() => onFocus(v.p)}>
+                <span className="plan-id">{v.id}</span> <span>{`${v.people} ${v.people === 1 ? 'person' : 'people'}: ${v.duty}`}</span>
+              </button>
+              {reader && (
+                <button type="button" className="btn rs-read" aria-pressed={reading === v.id} aria-label={`${reading === v.id ? 'Stop reading' : 'Read aloud'} ${v.id}`} onClick={() => readAloud(v.id)}>
+                  {reading === v.id ? 'Stop' : 'Read aloud'}
+                </button>
+              )}
+            </li>
+          )),
           'None needed.',
         )}
       {part === 'banners' &&

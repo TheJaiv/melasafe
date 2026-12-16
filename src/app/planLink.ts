@@ -88,9 +88,15 @@ export async function planLink(origin: string, payload: PlanPayload): Promise<st
 
 /** The code from a location hash ("#p=..."), or null. */
 export function codeFromHash(hash: string): string | null {
-  const m = /^#p=([A-Za-z0-9_-]+)$/.exec(hash)
+  const m = /^#p=([A-Za-z0-9_-]+)(?:&day)?$/.exec(hash)
   return m ? m[1] : null
 }
+
+/** B44: the plan link that opens on the day page, printed as a QR code on each volunteer card. */
+export const dayLink = (link: string): string => `${link}&day`
+
+/** Does this hash ask for the day page (B44)? */
+export const opensDay = (hash: string): boolean => codeFromHash(hash) !== null && hash.endsWith('&day')
 
 /** A plan file (.json) is the same payload, for links too long for a QR code. */
 export function parsePlanFile(text: string): PlanPayload | null {

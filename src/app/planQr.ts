@@ -18,3 +18,12 @@ export function qrPath(text: string): { size: number; d: string } | null {
     return null // too long for any QR version
   }
 }
+
+/** B44: a volunteer card prints its QR code 34 mm wide. Below 0.25 mm a module, a phone may not read it, so a longer link prints no code. */
+export const CARD_QR_MAX_SIZE = 136
+
+/** The QR code for a volunteer card, or null when it would be too fine to scan at card size. */
+export function cardQr(text: string): { size: number; d: string } | null {
+  const qr = qrPath(text)
+  return qr && qr.size <= CARD_QR_MAX_SIZE ? qr : null
+}

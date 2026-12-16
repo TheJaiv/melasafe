@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pushkarTemple, kartikPurnimaMorning } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
-import { codeFromHash, decodePlan, encodePlan, parsePlanFile, planLink, planPayload, QR_MAX_CHARS } from './planLink'
+import { codeFromHash, dayLink, decodePlan, encodePlan, opensDay, parsePlanFile, planLink, planPayload, QR_MAX_CHARS } from './planLink'
 import { qrPath } from './planQr'
 
 describe('plan link (B24)', () => {
@@ -34,6 +34,15 @@ describe('plan link (B24)', () => {
     expect(codeFromHash('#x=1')).toBeNull()
     expect(parsePlanFile('{"v":1}')).toBeNull()
     expect(parsePlanFile(JSON.stringify(planPayload(shantiVihar, newYearEvening, 'tiles')))).not.toBeNull()
+  })
+
+  it('opens on the day page from a volunteer card (B44)', () => {
+    const link = 'https://melasafe.example/plan#p=abc_D-1'
+    expect(dayLink(link)).toBe(link + '&day')
+    expect(codeFromHash('#p=abc_D-1&day')).toBe('abc_D-1')
+    expect(opensDay('#p=abc_D-1&day')).toBe(true)
+    expect(opensDay('#p=abc_D-1')).toBe(false)
+    expect(codeFromHash('#p=abc&other')).toBeNull()
   })
 
   it('gives no QR code for a link too long to scan', () => {

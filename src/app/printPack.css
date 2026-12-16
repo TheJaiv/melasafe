@@ -82,4 +82,8 @@
   .pp-tally span { flex: 1; border-bottom: 0.5pt solid #000; }
   .pp-card-id { font-size: 18pt; font-weight: 800; line-height: 1.1; }
   .pp-card-id span { font-size: 11pt; font-weight: 600; margin-left: 2mm; }
+  /* B44: the day-page QR code, top right of each card */
+  .pp-card-qr { float: right; width: 34mm; margin: 0 0 1mm 2mm; text-align: center; }
+  .pp-card-qr svg { display: block; width: 34mm; height: 34mm; }
+  .pp-card-qr figcaption { font-size: 7.5pt; line-height: 1.15; }
 }
