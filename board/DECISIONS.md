@@ -18,6 +18,7 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 - [B, Wed 16 Dec 15:38] **B50: pages load their own code.** `src/Pages.tsx` picks the page; `src/App.tsx` is now only the Full planner.
   - **A new stylesheet must also be imported in `src/main.tsx`, above `phone.css`.** Otherwise it loads after the phone and dark styles and can win over them. (The quick check's own `simple.css` is the one exception, as before.)
   - The app no longer makes mock plans. Both fixtures stay as test data. For B47: `PrintPack` was left alone, so its `mock` and `traffic` props, its mock lines and the Traffic advisory page are dead code now. Whoever has the file open can take them out, with `mock={false}` in `App.tsx` and `Answer.tsx`.
+  - If a rebase of B47 stops compiling, this is why: `useEventPlan` no longer returns `mock`, and a finished `SimState` has no `worker`. `App.tsx` is the old `Main`. `TrafficPanel.tsx` is only used by `PrintPack`'s traffic page, so the two can go together.
 - [B, Wed 16 Dec 15:30] **B49, for D08 (video):** "Check and compare" now opens both maps on the crush, 2 minutes before its worst moment, at 1x. No zooming or scrubbing needed before recording.
 - [B, Wed 16 Dec 15:01] **B48: new words on the results screens. For B47 (Hindi) and D08 (deck, video):**
   - Under "Tight" stands why: "Everyone fits, but 82 cars find no parking." (`tightReason` in src/app/tight.ts).
