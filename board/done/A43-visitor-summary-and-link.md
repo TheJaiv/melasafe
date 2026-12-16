@@ -22,7 +22,12 @@
 
 ## Done when
 
-- [ ] tests: the summary of the Pushkar demo has its busy window at 5:51 to 7:30 AM, matching the result page
-- [ ] every demo's visitor link is under 1,800 characters (test)
-- [ ] decode(encode(x)) equals x (test)
-- [ ] checked on the live site at 390 and 1366 px, light and dark; no console errors
+- [x] tests: the summary of the Pushkar demo has its busy window at 5:51 to 7:30 AM, matching the result page
+- [x] every demo's visitor link is under 1,800 characters (test)
+- [x] decode(encode(x)) equals x (test)
+- [ ] checked on the live site at 390 and 1366 px, light and dark; no console errors (no screen in this task: it is checked with D09 and B52)
+
+## Result
+
+Done in fd2a402. `visitorPayload(...)` makes the payload, `visitorLink(origin, payload)` the link, `decodeVisitor(code)` reads it. Links: Pushkar 972 characters, society 908, Kashi 881, example temple 840, Chinnaswamy 1,340. The three Elphinstone demos have none, because there everyone leaves. How to use it, and where it differs from this task: DECISIONS, Wed 16 Dec 18:15.
+not on live yet: fd2a402
