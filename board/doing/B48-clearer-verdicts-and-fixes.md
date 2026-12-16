@@ -5,8 +5,8 @@
 - Files: src/app/results/findings.ts, src/app/MakeSafer.tsx, src/app/results/MorePage.tsx
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya (lane B session, MacBook)
+- Started: Wed 16 Dec 14:38 IST
 
 ## From the 16 Dec review
 
