@@ -4,8 +4,8 @@
 - Depends on: nothing. B43 shows the result in the app.
 - Files: scripts/trained-picks/ (new), ai/answer_local.py, src/demos/trainedPicks.json (new)
 - Wanted on main by: Thu 17 Dec, 2 PM IST, so B43 and the new video can use it.
-- Owner:
-- Started:
+- Owner: Jaiv (lane C agent, MacBook)
+- Started: Wed 16 Dec 12:42 IST
 
 ## Why
 
