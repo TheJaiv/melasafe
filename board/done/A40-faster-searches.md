@@ -23,7 +23,26 @@ While there (found by the review, one line each in the handoff if left): safeLim
 
 ## Done when
 
-- [ ] a test: the parallel safe limit equals the serial one, number for number, on the demos
+- [x] a test: the parallel safe limit equals the serial one, number for number, on the demos
 - [ ] the safe number on Pushkar (demo, laptop, Chrome) takes 15 s or less, and the handoff gives before/after times
-- [ ] switching between three demos quickly leaves no old worker running (checked in the browser's task manager or a test)
+- [x] switching between three demos quickly leaves no old worker running (checked in the browser's task manager or a test)
 - [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+
+## Result
+
+Done in 146a096. Same answers: the saved results of all eight demos were made again and no byte changed; `scripts/parallel-limits.test.ts` holds the parallel search to the saved number on the seven demos the app checks.
+
+Pushkar, dev site, Aditya's MacBook (M5), before and after:
+
+| | Before | After |
+| --- | --- | --- |
+| Safe number, the search itself | 22.7 s | 8.7 to 9.7 s |
+| Safe number from the click (the run comes first, 7.8 s) | about 31 s (run and search added up) | about 17 s |
+| Make it safer, once the safe number is known | 49.7 s | 47.4 s |
+| "If more come" | 51.2 s | not changed |
+
+- **The 15 s box:** the search meets it, the time from the click does not. Starting the search together with the run was tried: the number came at 10.3 s but the verdict slipped from 7.8 to 13.1 s, so the verdict stays first.
+- **Make it safer hardly gained on this Mac.** It no longer searches the safe limit again, but 16 runs of about 10 s on 4 workers is now the floor. 8 workers gave 41 s. It gains more where the events job was the long tail (the 72 s in this task).
+- Workers: the run, the safe limit, Make it safer and its check are all stopped when something else starts (tests; and three quick switches in the planner left only the newest search's four).
+- Left as they are, because either would move published numbers: an extra seed already unsafe at lo/1.5 puts that unsafe crowd at the low end of the range (`nearby` in safeLimit.ts); and the safe limit allows no time at crush risk where the verdict and "If more come" allow under a minute.
+not on live yet: 146a096

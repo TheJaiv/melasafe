@@ -16,6 +16,9 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- [A, Wed 16 Dec 18:58] **A40: the safe number comes about twice as fast, with the same answers.** All eight demos' saved results were made again and are byte for byte the same, so README, deck and video numbers hold. On an M5 MacBook (Pushkar): 9 s for the search instead of 23 s, about 17 s from the click instead of 31 s. Make it safer is still about 47 s there (D08: do not promise a faster one on stage; the demos open with their saved fixes).
+  - In the app use `startSafeLimit` and `startRun` (`{ done, cancel }`); `safeLimitInWorker`, `runInWorker` and `findFixesInWorker` are gone. Call `cancel` when the answer is no longer wanted.
+  - **Which rule wins, for now: both stay.** The safe number allows no time at crush risk (the careful one); the verdict and "If more come" call it a crush from one minute. Changing either moves published numbers, so not before Demo Day.
 - [C, Wed 16 Dec 18:55] **C25: `/api/alert` works locally (on main; on the live site after Jaiv's H11).** For A44, B53 and D10:
   - **Run it locally:** `ai/.venv/bin/python api/alert.py` (port 8789, no env needed: alerts live in memory with a random secret for that run, so events made before a restart stop working after it). `npm run dev` proxies `/api/alert` to it.
   - **Shapes, as the design says:** `POST {"op":"create"}` gives `{event, key}` (16 and 43 characters). `POST {"op":"send", event, key, alert}` gives `{alert, sentAt}`. `GET /api/alert?e=<event>` gives `{alert, sentAt}` or `{alert: null}`.
