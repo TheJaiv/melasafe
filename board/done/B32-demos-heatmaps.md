@@ -16,6 +16,10 @@ Asked for by Aditya: show the crowd heatmap (like /validation and the last scree
 
 ## Done when
 
-- [ ] each /demos card shows where its crowd packs, without running anything
-- [ ] an opened demo shows the same picture before any click
-- [ ] the pictures match what a run of that demo gives (say how that is kept true)
+- [x] each /demos card shows where its crowd packs, without running anything
+- [x] an opened demo shows the same picture before any click
+- [x] the pictures match what a run of that demo gives (say how that is kept true)
+
+## Result
+
+Done, Wed 16 Dec: the eight demo cards show a saved picture, and an opened demo shows it while its run is in progress. `scripts/demo-pictures.test.ts` re-runs seven of them and fails if a picture is stale; Chinnaswamy takes too long, so only its inputs are checked. After a change to `src/sim/` or a demo: `npx tsx --tsconfig tsconfig.app.json scripts/demo-pictures.ts`. Live at 9ecc2ce (the picture files are served; the page was looked at on a laptop dev server, not on the live site or a phone).
