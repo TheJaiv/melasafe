@@ -5,8 +5,8 @@
 - Files: src/app/results/, src/app/simple/, src/sim/eventPlan.ts (read only unless lane A agrees)
 - Wanted on live by: Thu 17 Dec, 2 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya (lane B agent, MacBook)
+- Started: Wed 16 Dec 13:00 IST
 
 ## The bug (found by the 16 Dec review, confirmed)
 
