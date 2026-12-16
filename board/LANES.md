@@ -6,5 +6,5 @@ Update your line when you start or stop (AGENTS.md section 2). `free` means anyo
 | --- | --- | --- |
 | A - Simulation | Aditya: A40 | Wed 16 Dec 18:27 |
 | B - App | Shrey, Windows laptop: B47 and B44 done; B52 next once A43 is done. Aditya: B48, B49 and B50 done (live check left), free | Wed 16 Dec 18:30 |
-| C - AI, Adaption, status | Jaiv's MacBook: C25 (api/alert.py). C23 is for Saturday; C24 needs Jaiv's OK | Wed 16 Dec 18:35 |
+| C - AI, Adaption, status | Jaiv's MacBook: C25 built and on main, waiting on H11 for the live check. C23 is for Saturday; C24 needs Jaiv's OK | Wed 16 Dec 19:00 |
 | D - Proof and event day | free | Wed 16 Dec 11:00 |

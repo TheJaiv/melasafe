@@ -26,7 +26,7 @@ Open visitor pages must show the organiser's alert within about 13 seconds, and 
 - [x] Python tests: right and wrong key, made-up and malformed event ids (no store call), bad alert ids, both rate limits, expiry, 503 without env, the cache header
 - [ ] on live (after H11): create, send, then GET shows the alert within 13 s; a wrong key gets 403
 - [ ] the H09 firewall rule (if set) does not block `/api/alert` (it must match only `/api/advise` and `/api/sketch`)
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -42,6 +42,7 @@ Wed 16 Dec 18:55 (lane C, Jaiv's MacBook). **Built and tested locally; waiting o
   - Store errors give 502.
   - `ALERT_SECRET` must be at least 16 characters, or alerts stay off.
   - Every Upstash command goes in the POST body as a JSON array to the store's base URL, so no value is ever in a URL path.
+- Not on live yet at 19:00: f36de26 (live last moved 18:41).
 - Next step: after H11, on the live site run create, send, then GET until the alert shows (within 13 s), and send with a wrong key (403). Do it from a browser console on the live site; never print the key. Before H11 the live site should answer `GET /api/alert?e=AAAAAAAAAAAAAAAA` with 503 `{"error":"live alerts are off"}`; that shows the function deploys.
 - Gotchas:
   - Changing `ALERT_SECRET` after launch turns away every event made before.
