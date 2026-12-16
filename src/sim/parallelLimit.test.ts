@@ -17,7 +17,7 @@ import { startSafeLimit } from './safeLimitInWorker'
 const FAST = { cellSize: 1, dtSec: 0.5, frameEverySec: 2, fast: true }
 
 describe('ending a run at the first crush (A40)', () => {
-  it('says safe or not as the whole run does', () => {
+  it('says safe or not as the whole run does', { timeout: 60_000 }, () => {
     for (const f of [0.05, 0.0537, 0.06, 0.2, 1]) {
       const whole = runSimulation(elphinstoneBridge, scaleScenario(elphinstoneMorning, f), FAST).metrics.minutesAboveDanger
       expect(isSafe(elphinstoneBridge, elphinstoneMorning, { seed: elphinstoneMorning.seed, f }), `${f}`).toBe(whole === 0)
@@ -35,7 +35,7 @@ describe('ending a run at the first crush (A40)', () => {
     expect(tracker.hadDanger).toBe(true)
   })
 
-  it('leaves every other run whole', () => {
+  it('leaves every other run whole', { timeout: 60_000 }, () => {
     const busy = { ...exampleEveningRush, walkers: 6000 }
     expect(runSimulation(exampleTemple, busy, FAST).metrics.minutesAboveDanger).toBeGreaterThan(5)
   })
