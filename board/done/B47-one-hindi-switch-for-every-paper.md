@@ -22,7 +22,7 @@ The quick check has no Hindi at all. The Full planner's Hindi is below the fold 
 
 - [x] every printed paper and the WhatsApp text in Hindi contains no English sentence (a test scans for Latin-script words, allowing names and units)
 - [x] the switch is visible without scrolling at 390 px
-- [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+- [x] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
 
 ## Handoff
 
@@ -31,4 +31,8 @@ The quick check has no Hindi at all. The Full planner's Hindi is below the fold 
 - Test: src/app/hindiPapers.test.ts runs Shanti Vihar and Pushkar, every paper (quick and full) in Hindi, and fails on any Latin word that is not a name, id or unit; plus every Fix it template.
 - Checked in headless Edge on the dev server: switch at 1366 and 390, Hindi cards, banners and annexure printed to PDF, WhatsApp guest message in Hindi, no console errors.
 - Still English in Hindi: the quick check's "result for your committee" WhatsApp text (simple.ts answerMessage, from the screen's English card and actions) and the quick check's "Not counted" note above the verdict on the printed plan (printNote). The app screens themselves stay English; the switch is for papers and messages.
-- Next: check on live at 390 and 1366, tick the last box, move to done.
+- Checked on live (Wed 16 Dec, headless Edge): switch at 1366 and 390 (top right, no scroll), Hindi cards, banners and annexure printed, Hindi WhatsApp guest message, no console errors.
+
+## Result
+
+Done. One English / हिंदी switch turns every paper and the guest WhatsApp text into Hindi, without the AI. The follow-ups 193d0a6, 1b5bc13, 819f1eb (B48 wording on the papers, dead mock lines and traffic page removed) are on main but were not on live yet at the check; they reach live with the next live move.
