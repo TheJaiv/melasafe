@@ -21,6 +21,17 @@ The demo video shows the AI-written plan saying "1852 safe limit" while the app 
 
 ## Done when
 
-- [ ] tests: a reply with an invented number falls back to the template for that part; a reply with only allowed numbers passes
+- [x] tests: a reply with an invented number falls back to the template for that part; a reply with only allowed numbers passes
 - [ ] the Pushkar demo's written plan (one live call) says about 1,700 and suggests only checked changes
 - [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+
+## Handoff
+
+- Wed 16 Dec 12:40 (Jaiv's lane C agent). Code done and pushed; waiting for the live site to take it.
+- What changed (all in ai/advisor, tests in ai/test_advise.py and ai/test_event_texts.py):
+  - The prompt gives the safe limit only as the app shows it (`limit_text` in event_texts.py mirrors `limitText`: range, rounded to 10 under 1,000, else 100). It used to print the search's own figure (Pushkar: "Safe limit: 1733"), which is where "1852 safe limit" in the video came from. The raw `safeLimit` is no longer an allowed number in any text.
+  - The prompt lists "CHANGES YOU MAY SUGGEST (only these)": the tested fix first (if any), then the template's standard steps (`template_changes` in fallback.py). The instructions forbid any other change. "Use separate gates" is only suggested when there are two or more gates.
+  - `check_numbers` in plan.py: summary, changes, volunteer notes and announcements each fall back to the template, as a whole part, if any text has a number not in the prompt (rounded variants allowed; ids like w104-0 or S12 ignored). The server log note says which parts came from the template.
+  - The 107 map buildings are no longer listed as "stalls" in the prompt (just counted); the busy spot is named by its nearest label, as the app does.
+- Live call 1 of 3 (local api/advise.py, Pushkar request built in Node): no invented numbers, only listed changes, but the summary left out the limit. The summary rule now asks for it.
+- Next: when `git merge-base --is-ancestor <commit> origin/live` says on-live, open the Pushkar demo on the live site, write the plan in English (live call 2 of 3), check it says about 1,700 and only listed changes, at 390 and 1366 px, no console errors. Then move this to done.

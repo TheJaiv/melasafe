@@ -52,10 +52,34 @@ def numbers_in(text: str) -> set:
     return found
 
 
+def _rounded_limit(v: float) -> int:
+    """As the app rounds a limit (roundLimit in src/sim/safeLimit.ts): nearest 10 under 1,000, else nearest 100."""
+    step = 10 if v < 1000 else 100
+    return int(math.floor(v / step + 0.5)) * step
+
+
+def _fmt(n: int) -> str:
+    return f"{n:,}"
+
+
+def limit_text(plan) -> str:
+    """The safe limit as the app shows it ("1,600 to 1,700", or "1,700"), never to the unit (task C21).
+    Empty when the plan has no limit yet. Mirrors limitText in src/app/eventPlanView.ts."""
+    r = plan.get("safeLimitRange")
+    if isinstance(r, dict) and all(isinstance(r.get(k), (int, float)) and not isinstance(r.get(k), bool) for k in ("low", "high")):
+        low, high = _rounded_limit(r["low"]), _rounded_limit(r["high"])
+        return _fmt(low) if low == high else f"{_fmt(low)} to {_fmt(high)}"
+    v = plan.get("safeLimit")
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
+        return _fmt(_rounded_limit(v))
+    return ""
+
+
 def allowed_numbers(req) -> set:
-    """Numbers the texts may use: every number in the event plan, scenario and layout labels, rounded too, and every clock time."""
+    """Numbers the texts may use: every number in the event plan, scenario and layout labels, rounded too, and every clock time.
+    The safe limit only as the app shows it (rounded), never the search's own figure (task C21)."""
     plan, scenario = req["eventPlan"], req.get("scenario") or {}
-    allowed = set()
+    allowed = numbers_in(limit_text(plan))
 
     def walk(v):
         if isinstance(v, bool):
@@ -71,7 +95,7 @@ def allowed_numbers(req) -> set:
             for x in v:
                 walk(x)
 
-    walk(plan)
+    walk({k: v for k, v in plan.items() if k != "safeLimit"})
     walk(scenario)
     for e in (req.get("layout") or {}).get("elements", []):
         walk(e.get("label", ""))
@@ -216,11 +240,19 @@ def plan_section(req) -> str:
     """The event plan as text for the model, with clock times worked out."""
     plan, scenario = req["eventPlan"], req.get("scenario") or {}
     start = scenario.get("startClock")
+    limit = limit_text(plan)
+    same = "leaving at once" if scenario.get("mode") == "exit-all" else "arriving in the same time"
     lines = [
-        f"Verdict: {plan.get('verdict')}. People expected: {plan.get('expectedPeople')}. Safe limit: {plan.get('safeLimit') if plan.get('safeLimit') is not None else 'not checked'}.",
+        f"Verdict: {plan.get('verdict')}. People expected: {plan.get('expectedPeople')}.",
+        f"Safe limit, as the app shows it: about {limit} people {same}. Write it exactly like this, never a more exact number."
+        if limit
+        else "Safe limit: not checked yet. Do not give one.",
         f"Start time: {start or 'not set'}. Guests arrive from {clock(start, scenario.get('arrivalStartMin', 0))} to {clock(start, scenario.get('arrivalEndMin', 0))}.",
-        "Parking, in the order cars are sent:",
     ]
+    for key in ("limitBecause", "crowdNote"):
+        if isinstance(plan.get(key), str) and plan[key].strip():
+            lines.append(("What sets the limit: " if key == "limitBecause" else "The crowd: ") + plan[key].strip())
+    lines.append("Parking, in the order cars are sent:")
     for p in sorted(plan.get("parking", []), key=lambda p: p.get("fillOrder", 0)):
         full = f", full at {clock(start, p['fullAtMin'])}" if p.get("fullAtMin") is not None else ", never full"
         lines.append(f"- {p['label']}: {p['capacity']} spaces, {p['carsParked']} cars parked{full}")

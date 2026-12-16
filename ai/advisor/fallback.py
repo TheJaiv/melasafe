@@ -66,10 +66,61 @@ def _label(e) -> str:
     return e.get("label") or e["id"]
 
 
-def build_plan(req: AdviseRequest) -> SafetyPlan:
+def near(layout, p) -> str:
+    """The label of the element nearest a point ("Sanctum (darshan)"), as the app's nearestLabel picks it;
+    the point itself when nothing has a label."""
+    best, best_d = "", float("inf")
+    for e in layout.get("elements", []):
+        if not e.get("label") or e.get("kind") in ("spawn", "wall") or str(e.get("id", "")).startswith(("mask-building-", "mask-outline-")):
+            continue
+        for q in e.get("points") or []:
+            d = (q["x"] - p.get("x", 0)) ** 2 + (q["y"] - p.get("y", 0)) ** 2
+            if d < best_d:
+                best, best_d = e["label"], d
+    return best or where(p)
+
+
+def _language(req) -> str:
     language = req.get("language", "en")
-    if language not in TEXT:
-        language = "en"
+    return language if language in TEXT else "en"
+
+
+def template_changes(req: AdviseRequest, language: str = "en") -> list:
+    """The changes the template plan suggests: the change tested in the simulator first, if there is one,
+    then standard steps for what the run found. The model may only reword these (task C21)."""
+    t = TEXT[language if language in TEXT else "en"]
+    layout, scenario, before = req["layout"], req.get("scenario") or {}, req["before"]
+    after, fix = req.get("after"), req.get("fix")
+    elements = layout.get("elements", [])
+    gates = [e for e in elements if e.get("kind") == "gate" and e.get("points")]
+    dropoffs = [e for e in elements if e.get("kind") == "dropoff" and e.get("points")]
+    parking = [e for e in elements if e.get("kind") == "parking" and e.get("points")]
+    pd = float(before.get("peakDensity") or 0)
+    at = before.get("peakDensityAt") or {"x": 0, "y": 0}
+    jam = float(before.get("maxJamLengthM") or 0)
+    cars = float(scenario.get("cars") or 0) + float(scenario.get("twoWheelers") or 0)
+
+    changes = []
+    if fix:
+        if after:
+            changes.append(t["fix_change"].format(desc=fix.get("description", ""), pd=num(pd), pd2=num(after.get("peakDensity"))))
+        else:
+            changes.append(fix.get("description", ""))
+    # Splitting entry and exit needs a second gate; with one gate it is a new gate nobody tested (C21).
+    if pd >= DENSITY_DANGER and len(gates) > 1 and any(g.get("role", "both") == "both" for g in gates):
+        changes.append(t["split"])
+    if pd >= DENSITY_AMBER:
+        changes.append(t["batches"].format(at=near(layout, at)))
+    if jam >= JAM_WORTH_FIXING_M and dropoffs:
+        changes.append(t["dropoff"])
+    if parking and cars > 0:
+        changes.append(t["parking"].format(label=_label(parking[0])))
+    changes.append(t["exits"])
+    return [c for c in changes if c][:MAX_CHANGES]
+
+
+def build_plan(req: AdviseRequest) -> SafetyPlan:
+    language = _language(req)
     t = TEXT[language]
 
     layout, scenario, before = req["layout"], req.get("scenario") or {}, req["before"]
@@ -84,29 +135,13 @@ def build_plan(req: AdviseRequest) -> SafetyPlan:
     jam = float(before.get("maxJamLengthM") or 0)
     cars = float(scenario.get("cars") or 0) + float(scenario.get("twoWheelers") or 0)
 
-    summary = t["peak"].format(pd=num(pd), band=_band(t, pd), at=where(at), t=num((before.get("peakDensityAtSec") or 0) / 60))
+    summary = t["peak"].format(pd=num(pd), band=_band(t, pd), at=near(layout, at), t=num((before.get("peakDensityAtSec") or 0) / 60))
     if float(before.get("minutesAboveDanger") or 0) > 0:
         summary += t["danger"].format(danger=DENSITY_DANGER, m=num(before["minutesAboveDanger"]))
     if jam > 0:
         summary += t["jam"].format(jam=num(jam), delay=num(before.get("avgCarDelayMin") or 0))
     if fix and after:
         summary += t["fixed"].format(desc=fix.get("description", ""), pd2=num(after.get("peakDensity")))
-
-    changes = []
-    if fix:
-        if after:
-            changes.append(t["fix_change"].format(desc=fix.get("description", ""), pd=num(pd), pd2=num(after.get("peakDensity"))))
-        else:
-            changes.append(fix.get("description", ""))
-    if pd >= DENSITY_DANGER and any(g.get("role", "both") == "both" for g in gates):
-        changes.append(t["split"])
-    if pd >= DENSITY_AMBER:
-        changes.append(t["batches"].format(at=where(at)))
-    if jam >= JAM_WORTH_FIXING_M and dropoffs:
-        changes.append(t["dropoff"])
-    if parking and cars > 0:
-        changes.append(t["parking"].format(label=_label(parking[0])))
-    changes.append(t["exits"])
 
     spots = []
     if pd >= DENSITY_AMBER:
@@ -126,7 +161,7 @@ def build_plan(req: AdviseRequest) -> SafetyPlan:
     plan = {
         "language": language,
         "summary": summary,
-        "changes": [c for c in changes if c][:MAX_CHANGES],
+        "changes": template_changes(req, language),
         "volunteerSpots": spots[:MAX_SPOTS],
         "announcements": announcements,
         "model": "fallback",

@@ -2,7 +2,9 @@
 
 The model gets the layout summary, the scenario, the simulator's numbers and
 the tested fix. It must not invent numbers: the simulator found the risks, the
-model only explains them and turns them into a plan.
+model only explains them and turns them into a plan. It may only suggest the
+changes listed for it (the tested fix and the template's standard steps), and
+it sees the safe limit only as the app shows it (task C21).
 """
 
 from typing import Tuple
@@ -17,6 +19,7 @@ from .contracts import (
     num,
     where,
 )
+from .fallback import template_changes
 
 MAX_ROAD_GROUPS = 12
 MAX_IDS_PER_GROUP = 6
@@ -37,11 +40,21 @@ def _name(e) -> str:
     return f'{e["id"]} "{e["label"]}"' if e.get("label") else e["id"]
 
 
+MAP_SHAPES = ("mask-building-", "mask-outline-")
+
+
+def _from_map(e) -> bool:
+    """Buildings baked from the map tiles and a place's outline walls (B30, B36, B37): not places an organiser names."""
+    return str(e.get("id", "")).startswith(MAP_SHAPES)
+
+
 def layout_summary(layout) -> str:
     elements = layout.get("elements", [])
     by_kind = {}
     for e in elements:
-        by_kind.setdefault(e.get("kind"), []).append(e)
+        if not _from_map(e):
+            by_kind.setdefault(e.get("kind"), []).append(e)
+    from_map = sum(1 for e in elements if _from_map(e))
 
     area = layout.get("walkArea") or {}
     lo, hi = area.get("min") or {}, area.get("max") or {}
@@ -67,7 +80,7 @@ def layout_summary(layout) -> str:
                 lines.append(f"- {_name(e)}: centre {where(centre(e['points']))}{rate}")
 
     walls, barriers = len(by_kind.get("wall", [])), len(by_kind.get("barrier", []))
-    lines.append(f"Walls: {walls} line(s). Barriers: {barriers}.")
+    lines.append(f"Walls: {walls} line(s). Barriers: {barriers}." + (f" Buildings and outlines from the map: {from_map}." if from_map else ""))
 
     if by_kind.get("spawn"):
         lines.append("Where walkers arrive:")
@@ -133,13 +146,14 @@ Density bands (people per square metre): below {amber} comfortable; {amber} to {
 
 Reply with JSON only, no markdown and no other text, with exactly these keys:
 {{"summary": "...", "changes": ["..."], "volunteerSpots": [{{"p": {{"x": 0, "y": 0}}, "note": "..."}}], "announcements": ["..."]}}
-- summary: 2 or 3 sentences on the main risk and what to do about it.
-- changes: 3 to 5 concrete changes to the layout or to how people are managed. Put the change tested in the simulator first, if there is one. Name places by their label.
+- summary: 2 or 3 sentences on the main risk and what to do about it. When the event plan gives a safe limit, say it in the summary, written exactly as given there.
+- changes: up to 5 changes, taken only from CHANGES YOU MAY SUGGEST (and, when there is an event plan, its volunteer duties and timeline). Reword them for the organiser; keep the first one first, because it is the one the simulator tested. Name places by their label.
 - volunteerSpots: 3 to 6 places to post volunteers. Use positions from the layout or the peak density point, in metres, and say what the volunteer does there.
 - announcements: 3 to 5 short loudspeaker announcements for visitors.
 
 Rules:
-- Use only the numbers given. Never make up densities, counts, distances or times.
+- Use only the numbers given. Never make up densities, counts, distances, times or limits, and never make a given number more exact. A text with a number that is not given is thrown away.
+- Never suggest a change that is not on the list, such as a new gate, a one-way system or more barriers: the simulator has not checked it.
 - Calm, plain words that a volunteer can follow. No alarm, no blame.
 - Name places by their label ("Main gate"), not their id ("gate-main").
 - Write summary, changes, notes and announcements in {language}. Keep numbers as digits."""
@@ -165,6 +179,9 @@ def build_prompt(req: AdviseRequest) -> Tuple[str, str]:
         parts += ["", "CHANGE TESTED IN THE SIMULATOR", f'{fix.get("description", "")} ({fix.get("kind")} on {fix.get("targetId")})']
         if req.get("after"):
             parts += ["Results with this change:", metrics_summary(req["after"])]
+    else:
+        parts += ["", "No change was tested in the simulator for this run."]
+    parts += ["", "CHANGES YOU MAY SUGGEST (only these)", *(f"- {c}" for c in template_changes(req))]
     if req.get("eventPlan"):
         from .event_texts import EXTRA_KEYS, plan_section
 

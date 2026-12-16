@@ -277,3 +277,76 @@ def test_http_post_with_bad_json_is_a_400(server):
     status, body = post(server, b"{not json")
     assert status == 400
     assert "error" in body
+
+
+# ---------------------------------------------------------------- C21: only the simulator's numbers and checked changes
+
+
+def reply(**parts):
+    return json.dumps(dict(GOOD_EN, **parts), ensure_ascii=False)
+
+
+def test_a_reply_with_only_given_numbers_is_kept_whole():
+    req = example("en")
+    raw = reply(
+        summary="The main gate reaches 6 people/m², crush risk for about 28 min. Widen it from 4 m to 8 m.",
+        announcements=["Please walk slowly; there is time for all 2,500 visitors."],
+    )
+    plan, note = make_plan(req, FakeModel(raw))
+    assert note == "try 1"
+    data = json.loads(raw)
+    assert plan["summary"] == data["summary"] and plan["changes"] == data["changes"] and plan["announcements"] == data["announcements"]
+
+
+@pytest.mark.parametrize(
+    "part, bad",
+    [
+        ("summary", "The main gate reaches 6 people/m². It is safe for 1,852 people."),
+        ("changes", ["Widen the main gate from 4 m to 8 m.", "Add 12 volunteers at a new east gate of 6.5 m."]),
+        ("announcements", ["Please walk slowly.", "The next batch goes in at 7:45."]),
+        ("volunteerSpots", [{"p": {"x": 0, "y": -20}, "note": "Let 35 people in at a time."}]),
+    ],
+)
+def test_a_part_with_an_invented_number_is_replaced_by_the_template(part, bad):
+    req = example("en")
+    plan, note = make_plan(req, FakeModel(reply(**{part: bad})))
+    template = build_plan(req)
+    assert plan[part] == template[part]
+    assert note == f"try 1; template for {part}"
+    for other in {"summary", "changes", "announcements"} - {part}:
+        assert plan[other] == (GOOD_EN[other]), other  # the other parts stay the model's
+
+
+def test_hindi_numbers_are_checked_too():
+    req = example("hi")
+    bad = dict(GOOD_HI, summary="मुख्य द्वार पर भीड़ ६ लोग/m² तक पहुँचती है। यहाँ १८५२ लोग सुरक्षित हैं।")
+    plan = parse_plan(json.dumps(bad, ensure_ascii=False), req, "m")
+    assert plan["summary"] == build_plan(req)["summary"]
+    good = dict(GOOD_HI, summary="मुख्य द्वार पर भीड़ ६ लोग/m² तक पहुँचती है। द्वार ८ मीटर चौड़ा करें।")
+    assert parse_plan(json.dumps(good, ensure_ascii=False), req, "m")["summary"] == good["summary"]
+
+
+def test_prompt_lists_only_checked_changes_tested_one_first():
+    _, text = build_prompt(example("en"))
+    listed = text.split("CHANGES YOU MAY SUGGEST (only these)\n")[1].split("\n\n")[0].splitlines()
+    assert listed[0].startswith("- Widen the main gate from 4 m to 8 m (tested in the simulator")
+    assert all(line.startswith("- ") for line in listed)
+    _, untested = build_prompt(example("en", with_fix=False))
+    assert "No change was tested in the simulator for this run." in untested
+
+
+def test_one_gate_gets_no_advice_to_split_entry_and_exit():
+    req = example("en")
+    gates = [e for e in req["layout"]["elements"] if e["kind"] == "gate"]
+    req["layout"]["elements"] = [e for e in req["layout"]["elements"] if e["kind"] != "gate" or e is gates[0]]
+    assert not any("separate gates" in c for c in build_plan(req)["changes"])
+    assert "separate gates" not in build_prompt(req)[1]
+
+
+def test_buildings_from_the_map_are_counted_not_listed():
+    req = example("en")
+    building = {"id": "mask-building-7", "kind": "stall", "label": "Building (from the map)", "points": [{"x": 1, "y": 1}, {"x": 9, "y": 1}, {"x": 9, "y": 9}]}
+    req["layout"]["elements"] += [building, dict(building, id="mask-outline-1", kind="wall")]
+    _, text = build_prompt(req)
+    assert "mask-building-7" not in text and "Building (from the map)" not in text
+    assert "Buildings and outlines from the map: 2." in text

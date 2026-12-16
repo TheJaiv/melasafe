@@ -7,7 +7,7 @@ import time
 from typing import Callable, Tuple
 
 from .contracts import LANGUAGES, AdviseRequest, SafetyPlan
-from .event_texts import check_texts
+from .event_texts import allowed_numbers, check_texts, invented, numbers_in
 from .fallback import build_plan
 from .plan_prompt import build_prompt
 from .traffic_texts import check_traffic_texts
@@ -20,6 +20,8 @@ MAX_CHANGES = 6
 MAX_SPOTS = 8
 MAX_ANNOUNCEMENTS = 6
 SPOT_MARGIN_M = 100
+
+ID_LIKE = re.compile(r"\b[A-Za-z]+\d+(?:-\d+)*\b")
 
 RETRY_NOTE = "\n\nYour previous answer could not be used. Reply with the JSON object only, in the language asked for."
 
@@ -117,8 +119,45 @@ def _check_language(language, texts):
             raise ValueError("plan is not in English")
 
 
+def prompt_numbers(req: AdviseRequest) -> set:
+    """Every number the model was given (task C21), also rounded as a writer would: 98.8 -> 99 or 98."""
+    instructions, prompt = build_prompt(req)
+    # Ids such as road "w104-0" or banner "S12" are not numbers a reader is given.
+    text = ID_LIKE.sub(" ", instructions + "\n" + prompt)
+    allowed = set()
+    for n in numbers_in(text):
+        allowed.update({n, float(round(n)), float(round(n, 1)), float(math.floor(n)), float(math.ceil(n))})
+    if req.get("eventPlan"):
+        allowed |= allowed_numbers(req)
+    return allowed
+
+
+def check_numbers(plan: SafetyPlan, req: AdviseRequest) -> list:
+    """Each of summary, changes, volunteer notes and announcements with a number the model was not given
+    is replaced, as a whole part, by the template's (task C21). Returns the parts replaced."""
+    allowed = prompt_numbers(req)
+    template, replaced = None, []
+    parts = {
+        "summary": [plan["summary"]],
+        "changes": plan["changes"],
+        "volunteerSpots": [s["note"] for s in plan["volunteerSpots"]],
+        "announcements": plan["announcements"],
+    }
+    for key, texts in parts.items():
+        if any(invented(t, allowed) for t in texts):
+            template = template or build_plan(req)
+            plan[key] = template[key]
+            replaced.append(key)
+    return replaced
+
+
 def parse_plan(text: str, req: AdviseRequest, model: str) -> SafetyPlan:
     """Turn the model's reply into a SafetyPlan, or raise ValueError."""
+    return _parse_plan(text, req, model)[0]
+
+
+def _parse_plan(text: str, req: AdviseRequest, model: str):
+    """(plan, the parts that came from the template)."""
     body = re.sub(r"^\s*```(?:json)?|```\s*$", "", text or "").strip()
     start, end = body.find("{"), body.rfind("}")
     if start < 0 or end <= start:
@@ -143,13 +182,16 @@ def parse_plan(text: str, req: AdviseRequest, model: str) -> SafetyPlan:
         "announcements": announcements,
         "model": model,
     }
+    replaced = check_numbers(plan, req)
     if req.get("eventPlan"):
-        texts, _ = check_texts(data, req, req["language"])
+        texts, more = check_texts(data, req, req["language"])
         plan.update(texts)
+        replaced += more
     if req.get("trafficPlan") or req.get("slots"):
-        texts, _ = check_traffic_texts(data, req, req["language"])
+        texts, more = check_traffic_texts(data, req, req["language"])
         plan.update(texts)
-    return plan
+        replaced += more
+    return plan, replaced
 
 
 def make_plan(req: AdviseRequest, ask: Ask, timeout_s: float = 20, clock=time.monotonic) -> Tuple[SafetyPlan, str]:
@@ -164,7 +206,8 @@ def make_plan(req: AdviseRequest, ask: Ask, timeout_s: float = 20, clock=time.mo
             break
         try:
             text, model = ask(instructions, prompt if attempt == 0 else prompt + RETRY_NOTE, remaining)
-            return parse_plan(text, req, model), f"try {attempt + 1}"
+            plan, replaced = _parse_plan(text, req, model)
+            return plan, f"try {attempt + 1}" + (f"; template for {', '.join(replaced)}" if replaced else "")
         except Exception as e:  # any failure of the model or its answer: try again, then fall back
             errors.append(f"{type(e).__name__}: {str(e)[:80]}" if isinstance(e, ValueError) else type(e).__name__)
     return build_plan(req), "fallback after " + "; ".join(errors)
