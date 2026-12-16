@@ -9,16 +9,22 @@ Writes ai/data/answers_<name>.jsonl ({id, text}), which ai/eval_fixes.py then sc
 Each prompt goes through the model's chat template as one user turn, with thinking turned off where the
 template supports it. Generation stops as soon as the "fix" object is complete (it is the first key of the JSON),
 or after MAX_TOKENS; the evaluator reads only the fix.
+
+For the demo picks (task C20, scripts/trained-picks/run.sh):
+    --input <prompts.jsonl> --out <answers.jsonl> --until why --fresh
+reads any {id, prompt} file, and stops only once the "why" text after the fix is complete too.
 """
 
 import argparse
 import json
+import re
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "ai" / "data"
 MAX_TOKENS = 300
+WHY_DONE = re.compile(r'"why"\s*:\s*"(?:[^"\\]|\\.)*"')
 
 
 def merge_peft(model, folder: Path):
@@ -56,6 +62,11 @@ def main():
     ap.add_argument("--peft", help="LoRA adapter folder in Hugging Face PEFT format (AutoScientist's download), merged into the weights")
     ap.add_argument("--name", required=True, help="source name in results.md; answers go to answers_<name>.jsonl")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--input", type=Path, default=DATA / "heldout.jsonl", help="{id, prompt} lines (default: the held-out file)")
+    ap.add_argument("--out", type=Path, help="answers file (default: ai/data/answers_<name>.jsonl)")
+    ap.add_argument("--until", choices=["fix", "why"], default="fix", help="stop once the fix, or the fix and its why, are complete")
+    ap.add_argument("--fresh", action="store_true", help="start the answers file again instead of resuming it")
+    ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
     args = ap.parse_args()
 
     import sys
@@ -68,10 +79,12 @@ def main():
     model, tokenizer = load(args.model, adapter_path=args.adapter) if args.adapter else load(args.model)
     if args.peft:
         merge_peft(model, Path(args.peft))
-    rows = [json.loads(l) for l in (DATA / "heldout.jsonl").read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in args.input.read_text().splitlines() if l.strip()]
     if args.limit:
         rows = rows[: args.limit]
-    out = DATA / f"answers_{args.name}.jsonl"
+    out = args.out or DATA / f"answers_{args.name}.jsonl"
+    if args.fresh and out.exists():
+        out.unlink()
     done = {json.loads(l)["id"] for l in out.read_text().splitlines() if l.strip()} if out.exists() else set()
     sampler = make_sampler(temp=0.0)
     started = time.time()
@@ -85,15 +98,18 @@ def main():
             except TypeError:  # a template without the thinking switch
                 prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
             text = ""
-            for part in stream_generate(model, tokenizer, prompt=prompt, max_tokens=MAX_TOKENS, sampler=sampler):
+            for part in stream_generate(model, tokenizer, prompt=prompt, max_tokens=args.max_tokens, sampler=sampler):
                 text += part.text
-                if '"fix"' in text and text.rstrip().endswith("}") and fix_object(text) is not None:
+                if args.until == "why":
+                    if fix_object(text) is not None and WHY_DONE.search(text):
+                        break
+                elif '"fix"' in text and text.rstrip().endswith("}") and fix_object(text) is not None:
                     break
             f.write(json.dumps({"id": r["id"], "text": text}, ensure_ascii=False) + "\n")
             f.flush()
             if (i + 1) % 10 == 0:
                 print(f"{i + 1} of {len(rows)} in {time.time() - started:.0f} s", flush=True)
-    print(f"wrote {out.relative_to(ROOT)}")
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

@@ -257,6 +257,10 @@ def report(rows, models):
             f"AutoScientist run `{job.get('run_id')}` ({job.get('model')}, {job.get('iterations_completed', 0):g} iterations) reports a best win rate of {job['best_win_rate']:.3f} "
             f"against the untrained model (its target was {job.get('target_win_rate')}): its own judge, comparing whole answers. The table above is the stricter test: does the change make the venue safer in the simulator.",
         ]
+    picks = ROOT / "src" / "demos" / "trainedPicks.json"
+    made_on = json.loads(picks.read_text()).get("madeOn") if picks.exists() else None
+    if made_on:
+        lines += ["", f"Demo picks: made on {made_on} with the same adapter, shown on /demos (scripts/trained-picks/run.sh, task C20)."]
     ours = "qwen3.5-4b-melasafe" if "qwen3.5-4b-melasafe" in sources else None
     if ours:
         by_id = {o["id"]: o for o in outs}

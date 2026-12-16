@@ -42,3 +42,4 @@ ai/data/adapted_raw.jsonl
 ai/data/checkpoint/
 ai/data/eval_in.jsonl
 ai/data/eval_out.jsonl
+ai/data/trained-picks/

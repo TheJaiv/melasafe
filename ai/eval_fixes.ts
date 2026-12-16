@@ -11,6 +11,7 @@
 
 import { createReadStream, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
+import { pathToFileURL } from 'node:url'
 import { createInterface } from 'node:readline'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { applyFix, candidateFixes } from '../src/sim/fixit.ts'
@@ -69,7 +70,8 @@ function runLine(line: string): string {
 
 if (!isMainThread) {
   parentPort!.on('message', (job: { index: number; line: string }) => parentPort!.postMessage({ index: job.index, output: runLine(job.line) }))
-} else if (process.argv[2]) {
+} else if (process.argv[2] && import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  // Only when run as a script: importing matchCandidate (scripts/trained-picks/finish.ts) must not start a run.
   const [inFile, outFile, workerCount] = process.argv.slice(2)
   const lines: string[] = []
   for await (const line of createInterface({ input: createReadStream(inFile) })) if (line.trim()) lines.push(line)

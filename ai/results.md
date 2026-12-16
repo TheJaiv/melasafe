@@ -41,6 +41,8 @@ A p above 0.05 means the difference from the baseline could be chance on 126 ven
 
 AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b` (Qwen/Qwen3.5-4B, 3 iterations) reports a best win rate of 0.497 against the untrained model (its target was 0.7): its own judge, comparing whole answers. The table above is the stricter test: does the change make the venue safer in the simulator.
 
+Demo picks: made on 2026-12-16 with the same adapter, shown on /demos (scripts/trained-picks/run.sh, task C20).
+
 ## Three example venues
 
 **evt-0012-v1** (ours works, gemma does not; the full search's best change is move-dropoff):
