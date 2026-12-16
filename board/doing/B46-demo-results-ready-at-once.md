@@ -5,8 +5,8 @@
 - Files: scripts/demo-numbers.ts, src/demos/, public/demo-results/ (new)
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya (lane B agent, MacBook)
+- Started: Wed 16 Dec 13:24 IST
 
 ## Why
 
