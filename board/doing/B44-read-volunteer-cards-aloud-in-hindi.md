@@ -4,8 +4,8 @@
 - Depends on: nothing
 - Files: src/app/results/DayPage.tsx, src/app/printText.ts (card text), a new src/app/speak.ts
 - Wanted on live by: Thu 17 Dec, 6 PM IST
-- Owner:
-- Started:
+- Owner: Shrey (lane B session, Windows)
+- Started: Wed 16 Dec 13:52
 
 ## Why
 
@@ -26,7 +26,14 @@ Volunteers at a mela often do not read a printed card. Phones already have Hindi
 
 ## Done when
 
-- [ ] tests for the speech text (EN and HI) and for the voice choice, with a mocked `speechSynthesis`
+- [x] tests for the speech text (EN and HI) and for the voice choice, with a mocked `speechSynthesis`
 - [ ] heard on desktop Chrome (Google हिन्दी), and on at least one real phone by a person (write which phone in the handoff)
-- [ ] no button shows when the browser has no `speechSynthesis`
+- [x] no button shows when the browser has no `speechSynthesis`
 - [ ] checked on the live site; no console errors
+
+## Handoff
+
+- Done, on top of B47: src/app/speak.ts reads the printed card's own words (volunteerCards, English or B47's Hindi), one sentence per utterance (Chrome cuts long ones), m² said in words; voice hi, else en-IN, else en; never Hindi with an English voice. DayPage Volunteers: English / हिंदी switch and Read aloud / Stop per post; stops on leaving the list or page; no buttons without speechSynthesis; "No Hindi voice on this device" disabled when there is none. 14 tests (speak.test.ts).
+- Plan link + "&day" (planLink.dayLink / opensDay) opens straight on the day page. Printed volunteer cards carry a 34 mm QR to it, only when each module is 0.25 mm or more (planQr.cardQr); Durga Visarjan and the Chinnaswamy back-test links are too long, so their cards print without it.
+- Played in Shrey's desktop Chrome on the dev server (it has the Google हिन्दी voice); not yet confirmed heard by a person. The QR on cards printed from localhost points to localhost and will not open on a phone; print from the live site to test.
+- Next: on live, a person hears it on one real phone (write the phone here) and scans a printed card's QR; then move to done.
