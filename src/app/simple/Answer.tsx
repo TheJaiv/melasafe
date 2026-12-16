@@ -228,6 +228,7 @@ export function Answer({
             realMap
             safety={null}
             metrics={result.metrics}
+            result={result}
             language={language}
             roadsFrom={example ? { demo: 'pushkar' } : 'tiles'}
             quick={example ? undefined : head}

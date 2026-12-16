@@ -19,6 +19,22 @@
 .print-pack-ui .pp-sub { margin: 14px 0 6px; font-size: 14px; }
 .print-pack-ui .pp-textlink { display: block; margin: 0 0 6px; padding: 4px 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
 
+/* B52: For visitors on the Share page. */
+/* The visitor link is one long word: let it wrap, or it widens its column into the next one. */
+.rs-sends > .vs { min-width: 0; }
+.print-pack-ui .vs .rs-message { overflow-wrap: anywhere; }
+.print-pack-ui .vs-fields { display: grid; gap: 8px; max-width: 420px; }
+.print-pack-ui .vs-fields label { display: grid; gap: 2px; }
+.print-pack-ui .vs-fields input, .print-pack-ui .vs-fields select {
+  font: inherit; padding: 6px 8px; border: 1px solid var(--control, #c9c9c2); border-radius: 4px;
+  background: var(--surface, #fff); color: var(--text, #1a1a1a);
+}
+.print-pack-ui .vs-link { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+/* The QR on screen stays black on white in dark mode too, so a phone can read it. */
+.print-pack-ui .vs-qr { width: 168px; height: 168px; flex: none; background: #fff; fill: #000; border-radius: 4px; }
+.print-pack-ui .vs-actions { display: grid; gap: 6px; min-width: 200px; flex: 1; }
+.print-pack-ui .vs-actions .btn { text-align: center; text-decoration: none; }
+
 /* The print views live in a container that is not shown on screen. */
 .print-root { display: none; }
 
@@ -26,6 +42,7 @@
 @page plan { size: A4 portrait; margin: 10mm; }
 @page banner { size: A4 landscape; margin: 8mm; }
 @page cards { size: A4 portrait; margin: 10mm; }
+@page poster { size: A4 portrait; margin: 14mm; }
 
 @media print {
   body.print-pack, html:has(body.print-pack) { background: #fff; }
@@ -70,6 +87,18 @@
   .print-root .pp-banner-text { margin: 0; font-size: 72pt; line-height: 1.12; font-weight: 800; overflow-wrap: anywhere; }
   .print-root .pp-banner-en { margin: 0; font-size: 44pt; line-height: 1.1; font-weight: 600; }
   .print-root .pp-banner-foot { margin: auto 0 0; font-size: 11pt; }
+
+  /* B52: the visitor poster, one A4 page: big title, when to come, getting there, help, the QR code large. */
+  .pp-poster { page: poster; break-inside: avoid; font-size: 13pt; line-height: 1.35; }
+  .print-root .pp-poster h1 { font-size: 30pt; margin: 0 0 2mm; }
+  .print-root .pp-poster h2 { font-size: 15pt; margin: 5mm 0 1.5mm; }
+  .print-root .pp-poster li { margin: 0 0 1.5mm; }
+  .print-root .pp-poster-place { font-size: 15pt; margin: 0; }
+  .print-root .pp-poster-when { font-size: 15pt; font-weight: 700; margin: 0 0 2mm; }
+  .pp-poster-qr { margin: 6mm 0 0; }
+  .pp-poster-qr svg { display: block; width: 75mm; height: 75mm; }
+  .pp-poster-qr figcaption { font-size: 13pt; font-weight: 600; margin-top: 1mm; }
+  .print-root .pp-poster-foot { margin-top: 5mm; font-size: 9.5pt; }
 
   /* Volunteer cards: small cards, two across. */
   .pp-cards-page { page: cards; }

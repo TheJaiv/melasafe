@@ -408,6 +408,7 @@ export default function App() {
                     realMap={!planView}
                     safety={safety}
                     metrics={base.metrics}
+                    result={base}
                     language={language}
                   />
           )

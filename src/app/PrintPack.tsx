@@ -2,7 +2,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { isExitRun } from './firstScreens'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
+import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, SimResult, Vec2 } from '../shared/types'
+import { NO_VISITOR_FIELDS, VisitorShare, type VisitorFields } from './VisitorShare'
 import { AnnexurePage } from './Annexure'
 import { dayLink, planPayload, type PlanPayload, type RoadsFrom } from './planLink'
 import { cardQr } from './planQr'
@@ -96,6 +97,7 @@ export function PrintPack({
   part,
   answer,
   guests = true,
+  result,
 }: {
   plan: EventPlan
   /** The safe limit is still being worked out. */
@@ -129,8 +131,11 @@ export function PrintPack({
   answer?: string
   /** False where the drawing never asked about gates and parking, which the guest message speaks of (a quick check). */
   guests?: boolean
+  /** The run on screen, for the visitor link (B52). */
+  result?: SimResult
 }) {
   const [date, setDate] = useState(initialDate)
+  const [visitorFields, setVisitorFields] = useState<VisitorFields>(NO_VISITOR_FIELDS)
   const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
   const link = usePlanLink(payload)
   const dayQr = useMemo(() => (link ? cardQr(dayLink(link)) : null), [link])
@@ -294,6 +299,20 @@ export function PrintPack({
                 </a>
               </div>
             </section>
+          )}
+          {/* B52: back-tests and everyone-leaves runs have no visitors to tell. */}
+          {result && !backtest && !isExitRun(scenario) && (
+            <VisitorShare
+              layout={layout}
+              scenario={scenario}
+              result={result}
+              plan={plan}
+              date={date}
+              dateText={dateText}
+              language={paper}
+              fields={visitorFields}
+              onFields={setVisitorFields}
+            />
           )}
           <section>
             <PlanLinkBox link={link} payload={payload} onOpen={onOpenPlan} />
