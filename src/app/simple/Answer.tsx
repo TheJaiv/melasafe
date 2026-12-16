@@ -217,7 +217,7 @@ export function Answer({
           <PrintPack
             part={part}
             plan={plan}
-            mock={event.mock}
+            mock={false}
             checking={event.checking}
             layout={layout}
             scenario={scenario}

@@ -1,26 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { agrees, compareWithSaved, type Recheck, type SavedResult } from '../demos/savedResult'
-import type { EventPlan, Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
-import * as sim from '../sim'
-import { expectedPeople, startLadder } from '../sim'
+import type { Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
+import { buildEventPlan, expectedPeople, safeLimitInWorker, startLadder } from '../sim'
 import { checkBarricadesInWorker } from './barricadeCheck'
-import { mockEventPlan } from './eventPlanFixture'
 import { planFrom } from './planFrom'
 import { reachOf } from './results/reach'
-
-type Build = (
-  layout: Layout,
-  scenario: Scenario,
-  result: SimResult,
-  opts?: { safeLimit?: number | null; safeLimitRange?: { low: number; high: number }; ladder?: LadderStep[]; fix?: Fix },
-) => EventPlan
-type SafeLimit = (layout: Layout, scenario: Scenario) => Promise<{ people: number; runs: number; range?: { low: number; high: number } }>
-
-// Lane A's buildEventPlan (A18) and safeLimitInWorker (A14) are used as soon as src/sim exports them;
-// until then the screen shows the app's mock plan, labelled as such.
-const exported = sim as unknown as Record<string, unknown>
-const build = exported['buildEventPlan'] as Build | undefined
-const safeLimitInWorker = exported['safeLimitInWorker'] as SafeLimit | undefined
 
 /** Above this many people the follow-up checks (the safe limit, "If more come" and the barricade check) are each 7 to 16 more full
  * runs, many minutes of work in the browser, so they are skipped. The Chinnaswamy back-test (40,000 people) is the case;
@@ -44,7 +28,7 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
   const [ladderFor, setLadderFor] = useState<{ result: SimResult; steps: LadderStep[] } | null>(null)
 
   useEffect(() => {
-    if (!result || !safeLimitInWorker) return
+    if (!result) return
     if (tooBig) {
       setChecked(result)
       return
@@ -62,7 +46,7 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
 
   const ready = !!result && checked === result
   useEffect(() => {
-    if (!result || !ready || !build) return
+    if (!result || !ready) return
     if (tooBig) {
       setLadderFor({ result, steps: [] })
       return
@@ -84,8 +68,8 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
   const [barricadesFor, setBarricadesFor] = useState<{ result: SimResult; fix?: Fix; barricades: PlanBarricade[] } | null>(null)
   const ladderDone = !!ladderFor && ladderFor.result === result
   useEffect(() => {
-    if (!result || !ladderDone || !build || tooBig) return
-    const planned = build(layout, scenario, result, { fix }).barricades
+    if (!result || !ladderDone || tooBig) return
+    const planned = buildEventPlan(layout, scenario, result, { fix }).barricades
     if (!planned.some((b) => b.kind !== 'block')) return
     let live = true
     const run = checkBarricadesInWorker(layout, scenario, planned)
@@ -104,7 +88,6 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
   const safeLimitRange = limit && limit.result === result ? limit.range : undefined
   const plan = useMemo(() => {
     if (!result) return run ? null : held
-    if (!build) return { ...mockEventPlan(layout, scenario, result), safeLimit }
     const checkedBarricades = barricadesFor && barricadesFor.result === result && barricadesFor.fix === fix ? barricadesFor.barricades : undefined
     return planFrom(layout, scenario, result, {
       safeLimit: safeLimit ?? held?.safeLimit ?? null,
@@ -126,5 +109,5 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
           ? 'stopped'
           : compareWithSaved(saved.plan, plan)
   const known = !!plan && plan.safeLimit !== null
-  return { plan, mock: !build, checking: !!safeLimitInWorker && !known && !tooBig && !stopped, stopped: known ? null : stopped, recheck }
+  return { plan, checking: !known && !tooBig && !stopped, stopped: known ? null : stopped, recheck }
 }

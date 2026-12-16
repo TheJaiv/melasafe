@@ -37,9 +37,8 @@ import { useEventPlan } from './app/useEventPlan'
 import { savedFixes } from './demos/savedResult'
 import { SavedNote } from './demos/SavedNote'
 import { useSavedResult } from './demos/useSavedResult'
-import { useTrafficPlan } from './app/useTrafficPlan'
 import { SlotsPanel } from './app/SlotsPanel'
-import { arrivalSlots, trafficAdvisory } from './app/trafficText'
+import { arrivalSlots } from './app/trafficText'
 import { tileRoadsLine, useTileRoads } from './app/useTileRoads'
 import { useFixIt } from './app/useFixIt'
 import { inputKey, useSimulation } from './app/useSimulation'
@@ -54,8 +53,6 @@ import { ValidationPage } from './validation/ValidationPage'
 
 const SimpleFlow = lazy(() => import('./app/simple/SimpleFlow'))
 
-/** The traffic plan screen and its print page (B21) stay in the code but are hidden: the traffic plan search was cut (DECISIONS 09:45). */
-const SHOW_TRAFFIC = false
 /** Arrival slots are for events with a guest list (a society, a wedding), not open temples (DECISIONS 09:45). */
 const GUEST_LIST_MAX = 2000
 
@@ -220,7 +217,6 @@ function Main() {
   const tested = fixit.check?.status === 'done' ? { fix: fixit.check.fix.fix, after: fixit.check.result.metrics } : undefined
   const planKey = JSON.stringify([baseKey, language, tested?.fix.description ?? ''])
   const event = useEventPlan(simLayout, scenario, live, tested?.fix, saved)
-  const traffic = useTrafficPlan(simLayout, scenario, base, SHOW_TRAFFIC)
   const safety = plan.state.status === 'done' && plan.state.key === planKey ? plan.state.plan : null
   // A stagger-arrivals fix (A19) carries its own scenario: its arrival slots go to the plan screen and to /api/advise.
   const checkedFix = fixit.check?.status === 'done' ? fixit.check.fix : undefined
@@ -419,7 +415,7 @@ function Main() {
                         : {}),
                     }}
                     plan={event.plan}
-                    mock={event.mock}
+                    mock={false}
                     checking={event.checking}
                     layout={layout}
                     scenario={scenario}
@@ -428,15 +424,6 @@ function Main() {
                     safety={safety}
                     metrics={base.metrics}
                     language={language}
-                    traffic={
-                      SHOW_TRAFFIC && traffic.plan
-                        ? {
-                            plan: traffic.plan,
-                            mock: traffic.mock,
-                            text: safety?.trafficAdvisory || trafficAdvisory(traffic.plan, layout, scenario),
-                          }
-                        : undefined
-                    }
                   />
           )
         }
@@ -457,8 +444,7 @@ function Main() {
                     plan.ask(
                       {
                         ...adviseRequest(layout, normalizeScenario(scenario), base.metrics, language, tested),
-                        ...(event.plan && !event.mock ? { eventPlan: event.plan } : {}),
-                        ...(traffic.plan && !traffic.mock ? { trafficPlan: traffic.plan } : {}),
+                        ...(event.plan ? { eventPlan: event.plan } : {}),
                         ...(slots.length ? { slots } : {}),
                       },
                       planKey,

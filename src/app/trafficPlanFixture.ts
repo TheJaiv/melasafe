@@ -1,7 +1,8 @@
-// Mock traffic plan (B21), until lane A's findTrafficPlan (A26) is in src/sim. Built from the venue's real roads
-// with plain shortest paths, so the places are sensible; it claims no effect: `after` repeats `before`, and the
-// screen says the numbers with the plan are not worked out yet.
+// Test data: a traffic plan (B21) for the tests of its wording. Built from the venue's real roads with plain shortest paths, so the
+// places are sensible; it claims no effect: `after` repeats `before`. The app never shows it: the search that makes a real one was cut
+// (DECISIONS, 12 Dec 09:45).
 import type { Layout, RoadKind, RoadNetwork, RoadSegment, SimResult, TrafficNumbers, TrafficPlan, Vec2 } from '../shared/types'
+import { segLength } from './trafficText'
 
 const CLOSE_WITHIN_M = 100
 const NO_PARKING_WITHIN_M = 300
@@ -12,7 +13,6 @@ const centre = (pts: Vec2[]): Vec2 => ({
   x: pts.reduce((a, p) => a + p.x, 0) / pts.length,
   y: pts.reduce((a, p) => a + p.y, 0) / pts.length,
 })
-export const segLength = (s: RoadSegment) => s.points.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - s.points[i].x, p.y - s.points[i].y), 0)
 const near = (s: RoadSegment, p: Vec2, d: number) => s.points.some((q) => Math.hypot(q.x - p.x, q.y - p.y) <= d)
 
 /** Where people are going: the first target's centre, else the walk area's. */

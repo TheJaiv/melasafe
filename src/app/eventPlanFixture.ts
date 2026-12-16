@@ -1,5 +1,5 @@
-// MOCK event plan, made in the app from the layout and the run, until lane A's buildEventPlan (A18)
-// lands. The screen labels it "mock plan". Same shape as EventPlan, plain JSON.
+// Test data: an event plan made from the layout and the run with simple rules, in the shape of EventPlan. The app never shows it; its
+// plans come from buildEventPlan (src/sim/eventPlan.ts).
 import {
   DENSITY_AMBER,
   DENSITY_DANGER,

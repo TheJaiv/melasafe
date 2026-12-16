@@ -1,14 +1,14 @@
 // Traffic plan and arrival slot wording (B21). Pure, tested. The advisory and slot messages here are the
-// on-device template; /api/advise writes them when lane C's C15 is live.
-import type { ArrivalSlot, Layout, RoadNetwork, Scenario, SimResult, TrafficPlan, Vec2 } from '../shared/types'
+// on-device template; /api/advise writes its own when it is asked for a safety plan.
+import type { ArrivalSlot, Layout, RoadNetwork, RoadSegment, Scenario, SimResult, TrafficPlan, Vec2 } from '../shared/types'
 import { clockAt } from './scenario'
-import { segLength } from './trafficPlanFixture'
 
 /** Free speed for an ambulance on an empty road (src/sim/traffic.ts FREE_SPEED, 25 km/h). */
 const FREE_KMH = 25
 const ADVISORY_MAX = 900
 const SLOT_MESSAGE_MAX = 300
 
+export const segLength = (s: RoadSegment) => s.points.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - s.points[i].x, p.y - s.points[i].y), 0)
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 
 /** Road names for a list of segment ids, each once, in order; unnamed ones counted. */
