@@ -45,7 +45,7 @@ You can also search any place, draw the venue, or upload a photo of a paper plan
 Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vercel hosting. About 650 Vitest tests and 100 Python tests. The simulator is our own (`src/sim/`). Two Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it`, one for the written plan and one for reading a photo of a paper plan; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph B["Browser"]
     MAP["Map and editor<br/>MapLibre, roads from OpenStreetMap tiles"] --> SIM["Simulator in Web Workers<br/>crowd, cars, safe limit, Fix it"]
     SIM --> RES["Results, plan, papers, share"]
