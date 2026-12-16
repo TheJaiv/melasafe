@@ -5,8 +5,8 @@
 - Files: api/alert.py (new), ai/test_alert.py (new), vercel.json (the function entry), vite.config.ts (dev-only proxy for /api/alert)
 - Wanted on live by: Thu 17 Dec, 11 AM IST (B53 and D10 build on it). If it is not live by 1 PM, the team ships WhatsApp only and keeps this for Demo Day.
 - Design: docs/superpowers/specs/2026-12-16-crowd-alerts-design.md, section "Live channel" (it decides the API; updated after a builder check)
-- Owner:
-- Started:
+- Owner: Jaiv's MacBook (lane C agent)
+- Started: Wed 16 Dec 18:35 IST
 
 ## Why
 
