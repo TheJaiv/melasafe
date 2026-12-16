@@ -10,6 +10,7 @@ const saved = (id: string) => readFileSync(new URL(`${id}.svg`, PICTURES_DIR), '
 
 /** Takes about a minute to run, so only its inputs are checked: a change to the simulator alone shows in the others. */
 const TOO_SLOW = 'backtest-chinnaswamy'
+const stale = (id: string) => `${id}: saved picture is stale, run npx tsx --tsconfig tsconfig.app.json scripts/demo-pictures.ts`
 
 describe('demo pictures', () => {
   it('are drawn from the same run the app does', () => {
@@ -17,10 +18,10 @@ describe('demo pictures', () => {
   })
 
   it('were drawn from each demo as it is now', async () => {
-    for (const d of SHOWN_DEMOS) expect(saved(d.id).split('\n')[0], d.id).toBe(`<!-- inputs ${await inputsOf(d)} -->`)
+    for (const d of SHOWN_DEMOS) expect(saved(d.id).split('\n')[0], stale(d.id)).toBe(`<!-- inputs ${await inputsOf(d)} -->`)
   })
 
   it('match what the simulator gives today', async () => {
-    for (const d of SHOWN_DEMOS.filter((d) => d.id !== TOO_SLOW)) expect(await demoPicture(d) === saved(d.id), d.id).toBe(true)
+    for (const d of SHOWN_DEMOS.filter((d) => d.id !== TOO_SLOW)) expect(await demoPicture(d) === saved(d.id), stale(d.id)).toBe(true)
   }, 180_000)
 })

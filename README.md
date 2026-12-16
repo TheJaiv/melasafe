@@ -42,7 +42,7 @@ You can also search any place, draw the venue, or upload a photo of a paper plan
 
 ## Tech
 
-Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vitest (about 580 tests), Vercel hosting. The simulator is our own (`src/sim/`). Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it` for the written plan and for reading sketches; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
+Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vitest (about 640 tests), Vercel hosting. The simulator is our own (`src/sim/`). Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it` for the written plan and for reading sketches; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
 
 ## How we used Adaption
 
