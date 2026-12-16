@@ -33,4 +33,4 @@ More than 5% with no way through gives no verdict, on the Quick check and the Fu
 - **To see it:** /check, "Brahma Temple Pushkar", tap the temple, tap **"Undo, use a small square"**, Next, tap the square's east edge, Next, tap south-east, Next, 6700, Check. Without the Undo the whole building is marked, its east side can be walked to, and there is a real verdict.
 - Two wordings beyond the task: "too many people" instead of "most people" when it is half or fewer, and "cannot get out" for an event where everyone leaves.
 - The count is read from the engine's warning sentence; engine.test.ts holds that wording.
-- Checked on the dev site, not the live one: /check at 1366 and 390 px, /plan at 390 px, no console errors. Not on live yet: 81f3d63. The last box stays open until someone looks at the live site.
+- Checked on the dev site, not the live one: /check at 1366 and 390 px, /plan at 390 px, no console errors. On live now (81f3d63). The last box stays open until someone opens the live site.
