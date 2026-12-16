@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { normalizeScenario, PRESETS } from '../app/scenario'
+import { DEMOS } from '../demos/demos'
 import { elphinstoneBridge, elphinstoneMorning } from '../shared/backtest'
 import { exampleEveningRush, exampleTemple } from '../shared/examples'
 import { newYearEvening, shantiVihar } from '../shared/society'
@@ -114,6 +116,16 @@ describe('stopping the workers (A40)', () => {
       expect(alive()).toBeGreaterThan(1)
       for (const job of [run, limit, fixes]) job.cancel()
       expect(alive()).toBe(0)
+    }
+  })
+
+  it('finds the plan\'s search again from the event as Make it safer passes it, for every demo and preset', () => {
+    for (const scenario of [...DEMOS.map((d) => d.scenario), ...PRESETS.map((p) => p.scenario)]) {
+      const plan = startSafeLimit(shantiVihar, scenario)
+      const fixes = startSafeLimit(shantiVihar, normalizeScenario(scenario))
+      expect(fixes.done, scenario.name).toBe(plan.done)
+      plan.cancel()
+      fixes.cancel()
     }
   })
 
