@@ -22,7 +22,21 @@ describe('the strip', () => {
     expect(saferFinding(metrics(0))).toBe('Nothing to fix')
     expect(saferFinding(metrics(0.5))).toBe('Under 1 min at risk')
     expect(saferFinding(metrics(99))).toBe('99 min at crush risk')
-    expect(saferFinding(metrics(99), { before: 99, after: 35 })).toBe('99 to 35 min at risk')
+    expect(saferFinding(metrics(99), { before: metrics(99), after: metrics(35) })).toBe('99 to 35 min at risk')
+  })
+  it('never says "Nothing to fix" for a Tight plan (B48)', () => {
+    const calm = { minutesAboveDanger: 0, peakDensity: 1, maxJamLengthM: 0 } as Metrics
+    expect(saferFinding(calm)).toBe('Nothing to fix')
+    expect(saferFinding({ ...calm, peakDensity: 3.4 })).toBe('Crowded at the peak')
+    expect(saferFinding(calm, null, 82)).toBe('82 cars too many')
+    expect(saferFinding({ ...calm, maxJamLengthM: 240 })).toBe('Long car queue')
+    expect(saferFinding({ ...calm, peakDensity: 3.4 }, { before: { ...calm, peakDensity: 3.4 }, after: calm })).toBe('3.4 to 1.0 people per m²')
+  })
+  it('does not call a crowd above the safe number fine (B48)', () => {
+    const steps = [rung(1, 0), rung(1.5, 0), rung(2, 4)]
+    expect(moreFinding(plan({ ladder: steps, safeLimit: 120, safeLimitRange: { low: 110, high: 120 } }))).toBe('Too many from 1.5×')
+    expect(moreFinding(plan({ ladder: steps, safeLimit: 60 }))).toBe('Over the safe number')
+    expect(moreFinding(plan({ ladder: steps, safeLimit: 150 }))).toBe('Crush risk at 2×')
   })
 })
 

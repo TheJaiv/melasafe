@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Metrics } from '../shared/types'
-import { metricChanges, passesSaferRule, scoreChange, verdict } from './fixCompare'
+import { metricChanges, passesSaferRule, quickEstimate, verdict, worthListing } from './fixCompare'
 
 const base: Metrics = {
   peakDensity: 6,
@@ -91,10 +91,36 @@ describe('metricChanges', () => {
   })
 })
 
-describe('scoreChange', () => {
-  it('gives the percent change, negative when safer', () => {
-    expect(scoreChange(10000, 9600)).toBe('4% lower')
-    expect(scoreChange(10000, 9990)).toBe('under 1% lower')
-    expect(scoreChange(0, 0)).toBe('no change')
+describe('the list of fixes (B48)', () => {
+  const tight = { ...base, minutesAboveDanger: 0, peakDensity: 3.4, maxJamLengthM: 0 }
+
+  it('says what a fix does in minutes at crush risk, never as a risk score', () => {
+    expect(quickEstimate({ ...base, minutesAboveDanger: 98.7 }, { ...base, minutesAboveDanger: 35.1 })).toBe('Crush time 99 → 35 min (quick estimate)')
+    expect(quickEstimate(base, { ...base, minutesAboveDanger: 0.4 })).toBe('Crush time 20 → under 1 min (quick estimate)')
+    expect(quickEstimate(null, { ...base, minutesAboveDanger: 3 })).toBe('Crush time about 3 min (quick estimate)')
+  })
+
+  it('with no crush to cut, says what made the event Tight, never "0 → 0 min"', () => {
+    expect(quickEstimate(tight, { ...tight, peakDensity: 1.4 })).toBe('Fullest spot 3.4 → 1.4 people per m² (quick estimate)')
+    expect(quickEstimate({ ...tight, peakDensity: 1, maxJamLengthM: 240 }, { ...tight, peakDensity: 1, maxJamLengthM: 100 })).toBe('Car queue 240 → 100 m (quick estimate)')
+  })
+
+  it('leaves out a fix that gains under 10%', () => {
+    const f = (score: number, metrics = base) => ({ score, metrics })
+    expect(worthListing(base, 1000, f(900))).toBe(true)
+    expect(worthListing(base, 1000, f(901))).toBe(false)
+    expect(worthListing(null, 1000, f(990))).toBe(false)
+    // No crush: the score is nearly all time to clear, so the crowding decides.
+    expect(worthListing(tight, 64, f(62, { ...tight, peakDensity: 2 }))).toBe(true)
+    expect(worthListing(tight, 64, f(63.9, { ...tight, peakDensity: 3.39 }))).toBe(false)
+  })
+})
+
+describe('a change that makes a Tight event fine (B48)', () => {
+  const tight = { ...base, minutesAboveDanger: 0, peakDensity: 3.4, maxJamLengthM: 0 }
+  it('says fine only by the same rule as the plan', () => {
+    expect(verdict(tight, { ...tight, peakDensity: 2.9 }).text).toMatch(/^Fine with this change/)
+    expect(verdict(tight, { ...tight, peakDensity: 3 }).text).toMatch(/^Safer/)
+    expect(verdict(tight, { ...tight, peakDensity: 2.9 }, undefined, 0, 12).text).toMatch(/^Safer/) // 12 cars still find no parking
   })
 })

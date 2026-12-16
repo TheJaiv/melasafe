@@ -1,5 +1,7 @@
 import type { FixResult, Layout, Metrics, Scenario } from '../../shared/types'
 import { metricChanges, verdict } from '../fixCompare'
+import { tightCauses } from '../tight'
+import { TightLead } from '../TightLead'
 import { normalizeScenario } from '../scenario'
 import { Stopped } from '../Stopped'
 import type { FixIt } from '../useFixIt'
@@ -17,7 +19,9 @@ export function MakeSafer({
   layout,
   scenario,
   before,
+  overflowCars,
   options,
+  found,
   busy,
   fixit,
   onUse,
@@ -25,28 +29,32 @@ export function MakeSafer({
   layout: Layout
   scenario: Scenario
   before: Metrics
+  /** Cars with no parking in that run. */
+  overflowCars: number
   /** The quick check's own ideas first, then what the search found. */
   options: FixResult[]
+  /** How many of them the search found. */
+  found: number
   busy: boolean
   fixit: FixIt
   onUse: (f: FixResult) => void
 }) {
   const { search, check } = fixit
 
-  if (before.minutesAboveDanger <= 0)
-    return <p className="rs-lead">No time at crush risk in this run, so there is nothing to fix.</p>
+  if (tightCauses(before, overflowCars).length === 0)
+    return <p className="rs-lead">No crush risk and nowhere too crowded in this run, so there is nothing to fix.</p>
 
   const onFoot = scenario.cars + scenario.twoWheelers === 0
-  const found = search.status === 'done' ? search.fixes : []
   return (
     <div className="fix">
+      <TightLead metrics={before} overflowCars={overflowCars} />
       <p>Check a change and the map plays it next to how it is now.</p>
       {options.length > 0 && (
         <ol className="fix-list">
           {options.map((f, i) => {
             const open = check?.index === i ? check : null
             const extra = f.scenario ? f.scenario.arrivalEndMin - scenario.arrivalEndMin : 0
-            const v = open?.status === 'done' ? verdict(before, open.result.metrics, undefined, extra) : null
+            const v = open?.status === 'done' ? verdict(before, open.result.metrics, undefined, extra, open.result.overflowCars) : null
             return (
               <li key={f.fix.description} className={open ? 'fix-item fix-open' : 'fix-item'}>
                 <p className="fix-desc">{f.fix.description}</p>
@@ -111,8 +119,8 @@ export function MakeSafer({
           </button>
         </>
       )}
-      {search.status === 'done' && found.length === 0 && (
-        <p className="small">The search found no other change that helps. With the real walls, gates and exits drawn in the Full planner, it can try more.</p>
+      {search.status === 'done' && found === 0 && (
+        <p className="small">The search found no other change that cuts the risk by 10% or more. With the real walls, gates and exits drawn in the Full planner, it can try more.</p>
       )}
     </div>
   )

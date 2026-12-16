@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LadderStep } from '../shared/types'
-import { ladderLine, ladderSummary, minutesText } from './ladderText'
+import { ladderLine, ladderSummary, minutesText, rungOf } from './ladderText'
 
 const rung = (factor: number, crushRuns: number): LadderStep => ({
   factor,
@@ -51,6 +51,26 @@ describe('"If more come" wording', () => {
     )
     // Same place: said once.
     expect(ladderSummary([rung(1, 4)], '18:00', 'the sanctum')).toBe('Already at the claimed crowd there is crush risk from 6:40 PM, worst near the sanctum.')
+  })
+
+  it('marks a crowd above the safe number, even when no run of it crushed (B48)', () => {
+    const safe = { low: 1100, top: 1200, text: '1,100 to 1,200', tight: false }
+    expect(ladderSummary([rung(1, 0), rung(1.5, 0), rung(2, 3)], '18:00', undefined, safe)).toBe(
+      'Fine at the claimed crowd; 1.5× is over the safe number (about 1,100 to 1,200); from 2×, crush risk near the sanctum from 6:40 PM.',
+    )
+    expect(ladderSummary([rung(1, 0), rung(1.5, 0)], '18:00', undefined, { low: 900, top: 900, text: '900', tight: false })).toBe(
+      'The claimed crowd is over the safe number (about 900); no run had a full minute at crush risk.',
+    )
+    expect(ladderSummary([rung(1, 0), rung(1.5, 2)], '18:00', undefined, safe)).toMatch(/^Fine at the claimed crowd; from 1\.5×, crush risk/)
+  })
+
+  it('does not say "Fine" for a crowd the result calls Tight, or one inside the range of the safe number (B48)', () => {
+    const steps = [rung(1, 0), rung(1.5, 0), rung(2, 3)]
+    const safe = { low: 1400, top: 1600, text: '1,400 to 1,600', tight: false }
+    expect(steps.map((s) => rungOf(s, safe))).toEqual(['fine', 'tight', 'crush'])
+    expect(steps.map((s) => rungOf(s, { ...safe, tight: true }))).toEqual(['tight', 'tight', 'crush'])
+    expect(ladderSummary(steps, '18:00', undefined, { ...safe, tight: true })).toBe('No crush risk up to about 1.5× the claim; from 2×, crush risk near the sanctum from 6:40 PM.')
+    expect(ladderSummary([rung(1, 0), rung(3, 0)], '18:00', undefined, { low: Infinity, top: Infinity, text: '', tight: true })).toMatch(/^No crush risk even at 3×/)
   })
 
   it('writes the spread of minutes', () => {

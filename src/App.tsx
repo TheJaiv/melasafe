@@ -366,6 +366,7 @@ function Main() {
               <FixPanel
                 layout={simLayout}
                 pick={pick}
+                saved={saved?.result.metrics}
                 scenario={scenario}
                 sim={sim.state}
                 fixit={fixit}
@@ -380,7 +381,7 @@ function Main() {
                 }}
               />
         }
-        checked={chosen && compared && base ? { before: base.metrics.minutesAboveDanger, after: compared.metrics.minutesAboveDanger } : null}
+        checked={chosen && compared && base ? { before: base.metrics, after: compared.metrics } : null}
         compare={
           chosen &&
           compared &&

@@ -13,6 +13,8 @@ export function cardLine(plan: EventPlan, scenario: Scenario): string {
   const short = (plan.safeLimitRange?.high ?? plan.safeLimit ?? Infinity) < plan.expectedPeople
   const holds = !limit ? `${people} people` : short ? `holds about ${limit} of ${people}` : `${people} people, holds about ${limit}`
   const cars = plan.overflowCars > 0 && plan.verdict === 'tight' ? `${n(plan.overflowCars)} cars find no parking` : ''
-  const when = w ? `${w.crush ? 'crush risk' : 'crowded'} ${timeRange(scenario, w.atMin, w.untilMin)}` : ''
+  // "Tight" has under a minute at crush risk in all (B48), spread over this window.
+  const risk = w?.crush ? (plan.verdict === 'tight' ? 'under a minute of crush risk,' : 'crush risk') : 'crowded'
+  const when = w ? `${risk} ${timeRange(scenario, w.atMin, w.untilMin)}` : ''
   return `${word}: ${[holds, cars, when].filter(Boolean).join('; ')}`
 }

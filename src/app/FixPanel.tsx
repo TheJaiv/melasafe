@@ -1,10 +1,12 @@
 import type { TrainedPick } from '../demos/trainedPicks'
-import type { FixResult, Layout, Scenario } from '../shared/types'
+import type { FixResult, Layout, Metrics, Scenario } from '../shared/types'
 import { applyFix } from '../sim/fixit'
-import { metricChanges, scoreChange, verdict } from './fixCompare'
+import { metricChanges, quickEstimate, verdict, worthListing } from './fixCompare'
 import { normalizeScenario } from './scenario'
 import { TrainedPickRow } from './TrainedPickRow'
-import { PICK_INDEX, type FixIt } from './useFixIt'
+import { spreadIdea } from './simple/ideas'
+import { TightLead } from './TightLead'
+import { PICK_INDEX, SPREAD_INDEX, type FixIt } from './useFixIt'
 import { inputKey, type SimState } from './useSimulation'
 import { Stopped } from './Stopped'
 
@@ -25,6 +27,7 @@ export function FixPanel({
   onRunBaseline,
   onUse,
   pick = null,
+  saved = null,
 }: {
   layout: Layout
   scenario: Scenario
@@ -33,6 +36,8 @@ export function FixPanel({
   onRunBaseline: () => void
   /** Our trained model's pick for this demo (B43), only while the demo is as the pick was made for it. */
   pick?: TrainedPick | null
+  /** A demo's saved numbers (B46), what its saved fixes are compared with until the live run is done. */
+  saved?: Metrics | null
   /** `changed` is the new scenario when the fix changes the event, not the layout (stagger arrivals, A19). */
   onUse: (layout: Layout, changed?: Scenario) => void
 }) {
@@ -40,9 +45,9 @@ export function FixPanel({
   const baseline = sim.status === 'done' && sim.inputKey === key ? sim.result : null
 
   const { search, check } = fixit
-  const saved = search.status === 'done' && search.saved === true && search.key === key
+  const fromSaved = search.status === 'done' && search.saved === true && search.key === key
 
-  if (!baseline && !saved)
+  if (!baseline && !fromSaved)
     return (
       <div className="fix">
         <p className="small">Fix it compares changes against a run of your layout as it is now. Run it first.</p>
@@ -75,6 +80,7 @@ export function FixPanel({
             after={check.result.metrics}
             extraClearMin={f.scenario ? f.scenario.arrivalEndMin - scenario.arrivalEndMin : 0}
             changesEvent={!!f.scenario}
+            overflowCars={check.result.overflowCars}
             onUse={() => onUse(f.layout, f.scenario)}
             onClose={fixit.closeCheck}
           />
@@ -87,8 +93,25 @@ export function FixPanel({
   const picked: FixResult | null =
     pick?.valid && pick.fix && baseline ? { fix: pick.fix, layout: applyFix(layout, pick.fix), metrics: baseline.metrics, score: Number.NaN } : null
 
+  const now = baseline?.metrics ?? (fromSaved ? saved : null)
+  // A crowd that fits but packs (B48): the search has no change for that, so arriving evenly is offered before it.
+  const spread = baseline && baseline.metrics.minutesAboveDanger < 1 ? spreadIdea(layout, scenario, baseline.metrics.peakDensity) : null
+  const listed = search.status === 'done' ? search.fixes.flatMap((f, i) => (worthListing(now, search.baseScore, f) ? [{ f, i }] : [])) : []
+
   return (
     <div className="fix">
+      {baseline && <TightLead metrics={baseline.metrics} overflowCars={baseline.overflowCars ?? 0} />}
+      {spread && (
+        <div className={check?.index === SPREAD_INDEX ? 'fix-item fix-open' : 'fix-item'}>
+          <p className="fix-desc">{spread.fix.description}</p>
+          {check?.index !== SPREAD_INDEX && (
+            <button type="button" className="btn" onClick={() => fixit.verify(SPREAD_INDEX, spread, normalizeScenario(scenario))}>
+              Check and compare
+            </button>
+          )}
+          {checkArea(SPREAD_INDEX, spread)}
+        </div>
+      )}
       <p>We try changes to gates, exits, barriers, parking and arrival times, and show the best three. Pick one to see it next to yours.</p>
       <TrainedPickRow
         pick={pick}
@@ -115,23 +138,23 @@ export function FixPanel({
         </>
       )}
       {search.status === 'error' && <Stopped what="Fix it" message={search.message} />}
-      {saved && (
+      {fromSaved && (
         <p className="muted small">
           These come from a saved search of this demo. Checking one runs it live{baseline ? '' : ', once the run of the demo itself is done'}.
         </p>
       )}
       {stale && <p className="muted small">The layout or scenario changed since this search. Search again to update.</p>}
-      {search.status === 'done' && search.fixes.length === 0 && (
-        <p className="small">None of the changes the simulator can try made this layout safer.</p>
+      {search.status === 'done' && listed.length === 0 && (
+        <p className="small">None of the changes the simulator can try cuts the risk by 10% or more.</p>
       )}
-      {search.status === 'done' && search.fixes.length > 0 && (
+      {listed.length > 0 && (
         <ol className="fix-list">
-          {search.fixes.map((f, i) => {
+          {listed.map(({ f, i }) => {
             const open = check?.index === i
             return (
               <li key={i} className={open ? 'fix-item fix-open' : 'fix-item'}>
                 <p className="fix-desc">{f.fix.description}</p>
-                <p className="muted small">Quick check: risk score {scoreChange(search.baseScore, f.score)}.</p>
+                <p className="muted small">{quickEstimate(now, f.metrics)}</p>
                 {!open && (
                   <button type="button" className="btn" disabled={stale || !baseline} onClick={() => fixit.verify(i, f, normalizeScenario(scenario))}>
                     Check and compare
@@ -151,6 +174,7 @@ function Verdict({
   before,
   after,
   extraClearMin,
+  overflowCars,
   changesEvent,
   onUse,
   onClose,
@@ -158,11 +182,12 @@ function Verdict({
   before: Parameters<typeof verdict>[0]
   after: Parameters<typeof verdict>[1]
   extraClearMin: number
+  overflowCars: number | undefined
   changesEvent: boolean
   onUse: () => void
   onClose: () => void
 }) {
-  const v = verdict(before, after, undefined, extraClearMin)
+  const v = verdict(before, after, undefined, extraClearMin, overflowCars)
   return (
     <div className="fix-check">
       <p className={`verdict verdict-${v.kind === 'better' ? 'small' : v.kind}`}>{v.text}</p>

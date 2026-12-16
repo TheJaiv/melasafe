@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { expectedPeople } from '../../sim'
-import type { Layout, Scenario, SimResult, Vec2 } from '../../shared/types'
+import type { Layout, Metrics, Scenario, SimResult, Vec2 } from '../../shared/types'
 import { DarkSwitch } from '../DarkSwitch'
-import { afterPeople, crushWindow, limitText, nearestLabel, verdictCard } from '../eventPlanView'
+import { afterPeople, crushWindow, limitPace, limitText, nearestLabel, verdictCard } from '../eventPlanView'
 import { HowWeKnow } from '../HowWeKnow'
 import { Mark } from '../Mark'
 import { areaArithmetic, arrivalArithmetic, assumptions, crushArithmetic, gateArithmetic, parkingArithmetic, peopleArithmetic, queueArithmetic } from '../numbersText'
@@ -10,10 +10,11 @@ import { clockAt } from '../scenario'
 import { scoreLines } from '../scoreLines'
 import { CrowdMap } from '../simple/CrowdMap'
 import { Stopped } from '../Stopped'
+import { tightReason } from '../tight'
 import { isMapBuilding } from '../tileBuildings'
 import { BROWSER_CHECKS_MAX_PEOPLE, type useEventPlan } from '../useEventPlan'
 import { DayPage } from './DayPage'
-import { dayFinding, moreFinding, PAGES, type ResultsPage, saferFinding, shortCause } from './findings'
+import { dayFinding, moreFinding, PAGES, type ResultsPage, saferFinding, safeNumber, shortCause } from './findings'
 import { MorePage } from './MorePage'
 import { entryOnly, leftOutText, noVerdictText, reachOf } from './reach'
 import { ResultsMap } from './ResultsMap'
@@ -109,7 +110,7 @@ export function Results({
   safer: ReactNode
   /** Before and after side by side, once a change was checked. */
   compare?: ReactNode
-  checked?: { before: number; after: number } | null
+  checked?: { before: Metrics; after: Metrics } | null
   /** The print pack: the same element on both pages, so the event date is asked once. */
   pack: (part: 'papers' | 'share') => ReactNode
   /** The safety plan written out in Hindi or English. */
@@ -148,14 +149,15 @@ export function Results({
   const limit = plan ? limitText(plan) : null
   const window_ = plan ? crushWindow(plan.timeline) : null
   const assumed = assumptions(runLayout, scenario)
-  const fixable = !!result && result.metrics.minutesAboveDanger > 0
+  const fixable = !!result && (result.metrics.minutesAboveDanger > 0 || plan?.verdict === 'tight')
+  const tight = plan && result ? tightReason(plan, result.metrics, scenario) : null
   const why = shortCause(cause)
 
   const findings: Record<ResultsPage, string> | null =
     plan && result
       ? {
           result: head.length > 24 ? 'No crush risk found' : head,
-          safer: saferFinding(result.metrics, checked),
+          safer: saferFinding(result.metrics, checked, plan.overflowCars),
           more: moreFinding(plan),
           day: dayFinding(plan),
           papers: 'Police letter, banners',
@@ -231,6 +233,7 @@ export function Results({
                   for {n(plan.expectedPeople)} people
                 </span>
               </h1>
+              {tight && <p className="rs-why-tight">{tight}</p>}
               {reach?.level === 'some' && (
                 <p className="rs-left-out" role="alert">
                   {leftOutText(reach)}
@@ -242,7 +245,7 @@ export function Results({
               <p className="rs-big" aria-live="polite">
                 {limit ? `About ${limit}` : event.checking ? 'Working…' : event.stopped ? <Stopped what="The check" message={event.stopped} /> : 'Not worked out'}
               </p>
-              <p className="rs-sub">{limit ? (scenario.mode === 'exit-all' ? 'leaving at once' : 'people in the same time') : event.checking ? 'running smaller crowds' : ''}</p>
+              <p className="rs-sub">{limit ? `people ${limitPace(scenario)}` : event.checking ? 'running smaller crowds' : ''}</p>
             </div>
             {card.risk ? (
               <div className="rs-fact">
@@ -343,7 +346,7 @@ export function Results({
               {PAGES[i].name}
             </h1>
             {shown === 'safer' && safer}
-            {shown === 'more' && <MorePage ladder={plan.ladder} startClock={scenario.startClock} worst={near} tooBig={expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE} />}
+            {shown === 'more' && <MorePage ladder={plan.ladder} startClock={scenario.startClock} worst={near} tooBig={expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE} safe={safeNumber(plan)} />}
             {shown === 'day' && (
               <DayPage
                 plan={plan}

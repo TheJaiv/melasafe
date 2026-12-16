@@ -19,6 +19,8 @@ export type FixCheck =
 
 /** The check's index for our trained model's pick (B43), which is not in the search's list. */
 export const PICK_INDEX = -1
+/** The check's index for spreading the arrivals of a Tight plan (B48), which is not in it either. */
+export const SPREAD_INDEX = -2
 
 export function useFixIt() {
   const [search, setSearch] = useState<FixSearch>({ status: 'idle' })

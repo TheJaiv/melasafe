@@ -38,11 +38,10 @@ export interface VerdictCard {
 export function verdictCard(plan: EventPlan, scenario: Scenario, nearLabel: string, checking: boolean): VerdictCard {
   const limit = limitText(plan)
   const w = crushWindow(plan.timeline)
-  const same = scenario.mode === 'exit-all' ? 'leaving at once' : 'in the same time'
   return {
     word: VERDICT_WORD[plan.verdict],
     crowd: `for ${n(plan.expectedPeople)} people${afterPeople(scenario)}`,
-    limit: limit ? `About ${limit} people ${same}` : checking ? 'checking' : null,
+    limit: limit ? `About ${limit} people ${limitPace(scenario)}` : checking ? 'checking' : null,
     risk: w ? { label: w.crush ? 'Crush risk' : 'Crowded', text: `Near ${nearLabel}, ${timeRange(scenario, w.atMin, w.untilMin)}` } : null,
     cause: plan.limitBecause ?? null,
     crowdLine: plan.crowdNote ?? null,
@@ -83,6 +82,16 @@ export function arrivalWindowText(scenario: Scenario): string {
   if (minutes < 90) return `arriving over ${Math.round(minutes)} minutes`
   const hours = Math.round((minutes / 60) * 2) / 2
   return `arriving over ${hours} hours`
+}
+
+/** "people coming over the same 2 hours": what the safe number counts. Never "at once" (DECISIONS, Sat 09:45): it is a crowd that
+ * arrives as this one does, not how many stand there together. */
+export function limitPace(scenario: Scenario): string {
+  if (scenario.mode === 'exit-all') return 'leaving at once'
+  const minutes = scenario.arrivalEndMin - scenario.arrivalStartMin
+  if (minutes <= 0) return 'arriving together'
+  if (minutes < 90) return `coming over the same ${Math.round(minutes)} minutes`
+  return `coming over the same ${Math.round((minutes / 60) * 2) / 2} hours`
 }
 
 /** The window after "people": " arriving over 2 hours", or ", most arriving within 24 minutes" for a rush. */

@@ -52,6 +52,7 @@
 .rs-said { display: grid; gap: 6px; flex: none; max-width: 340px; }
 .rs-said-wide { flex: 1 1 auto; max-width: 760px; }
 .rs-verdict h1 { font-size: 38px; display: grid; gap: 2px; }
+.rs-why-tight { font-size: 15px; font-weight: 500; line-height: 1.35; }
 .rs-left-out { font-size: 14px; font-weight: 600; line-height: 1.35; }
 .rs-fact { display: grid; gap: 1px; flex: none; max-width: 250px; padding-left: 28px; border-left: 1px solid var(--line); }
 .rs-label { font-size: 13px; color: var(--soft); }

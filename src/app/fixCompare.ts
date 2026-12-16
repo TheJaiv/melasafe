@@ -1,8 +1,9 @@
 // Fix it wording and the "is it really safer?" rule (pure, tested). AI or search proposes, the full
 // simulation verifies: a fix is only called safer when the full run of it passes this rule.
-import type { Metrics } from '../shared/types'
+import { DENSITY_AMBER, type FixResult, type Metrics } from '../shared/types'
 import { score } from '../sim/score'
 import { peakText } from './numbersText'
+import { JAM_TIGHT_M, tightCauses } from './tight'
 
 const MAX_PER_M2 = 8 // the simulation never packs more than this into a square metre
 
@@ -24,7 +25,8 @@ const NOT_SAFE_MIN = 1
 const fell = (before: number, after: number, by: number) => before > 0 && after <= before * (1 - by) + 1e-9
 
 /** `extraClearMin`: minutes the fix adds on purpose (a stagger-arrivals fix lets people in later), not counted as slower. */
-export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER_RULE, extraClearMin = 0): Verdict {
+/** `overflowCars`: cars with no parking in the run of the fix, so "fine" here means what it means for the plan. */
+export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER_RULE, extraClearMin = 0, overflowCars = 0): Verdict {
   const pct = Math.round(rule.minDrop * 100)
   if (score(after) >= score(before))
     return {
@@ -45,7 +47,10 @@ export function verdict(before: Metrics, after: Metrics, rule: SaferRule = SAFER
         }
       : {
           kind: 'safer',
-          text: `Safer: checked with a full run, crowding or time at crush risk falls by ${pct}% or more.`,
+          text:
+            tightCauses(after, overflowCars).length === 0
+              ? `Fine with this change: checked with a full run, the crowd stays under ${DENSITY_AMBER} people per m² everywhere.`
+              : `Safer: checked with a full run, crowding or time at crush risk falls by ${pct}% or more.`,
         }
   const stuck = after.peakDensity >= MAX_PER_M2 - 0.05
   return {
@@ -122,11 +127,32 @@ export function metricChanges(before: Metrics, after: Metrics): MetricChange[] {
   })
 }
 
-/** Score change in words, for the list of fixes (lower score is safer). */
-export function scoreChange(before: number, after: number): string {
-  if (before <= 0 || Math.abs(after - before) < 1e-9) return 'no change'
-  const pct = ((before - after) / before) * 100
-  const word = pct > 0 ? 'lower' : 'higher'
-  const size = Math.abs(pct)
-  return size < 1 ? `under 1% ${word}` : `${Math.round(size)}% ${word}`
+const changed = (from: string, to: string) => `${from} → ${to}`
+const mins = (v: number) => (v > 0 && v < 1 ? 'under 1' : String(Math.round(v)))
+
+/** What the search's quick run of a fix says, in the number that matters for this event (B48): minutes at crush risk if there are any,
+ * else the fullest spot, else the car queue. `before` is the run on screen; null when there is none yet. */
+export function quickEstimate(before: Metrics | null, after: Metrics): string {
+  const line = !before
+    ? `Crush time about ${mins(after.minutesAboveDanger)} min`
+    : before.minutesAboveDanger >= 1 || after.minutesAboveDanger >= 1
+      ? `Crush time ${changed(mins(before.minutesAboveDanger), mins(after.minutesAboveDanger))} min`
+      : before.peakDensity >= DENSITY_AMBER || before.maxJamLengthM < JAM_TIGHT_M
+        ? `Fullest spot ${changed(before.peakDensity.toFixed(1), after.peakDensity.toFixed(1))} people per m²`
+        : `Car queue ${changed(String(Math.round(before.maxJamLengthM)), String(Math.round(after.maxJamLengthM)))} m`
+  return `${line} (quick estimate)`
+}
+
+/** A fix that gains less than this is not worth anyone's time, so it is not listed (B48). */
+export const MIN_GAIN = 0.1
+
+/** Whether the search's quick run of a fix gains enough to list. The score is nearly all "time to clear" once there is no crush, so
+ * there the number that makes the event Tight decides. */
+export function worthListing(before: Metrics | null, baseScore: number, f: Pick<FixResult, 'score' | 'metrics'>): boolean {
+  if (baseScore > 0 && f.score <= baseScore * (1 - MIN_GAIN)) return true
+  if (!before || before.minutesAboveDanger >= 1) return false
+  return (
+    (before.peakDensity >= DENSITY_AMBER && fell(before.peakDensity, f.metrics.peakDensity, MIN_GAIN)) ||
+    (before.maxJamLengthM >= JAM_TIGHT_M && fell(before.maxJamLengthM, f.metrics.maxJamLengthM, MIN_GAIN))
+  )
 }

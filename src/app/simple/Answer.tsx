@@ -10,6 +10,7 @@ import { loadLayout } from '../editor/editorModel'
 import { nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { PrintPack } from '../PrintPack'
+import { worthListing } from '../fixCompare'
 import { isNoWayLine, reachOf } from '../results/reach'
 import { Results } from '../results/Results'
 import { type Paths, runLayout } from '../entrances'
@@ -17,7 +18,7 @@ import { isMapBuilding } from '../tileBuildings'
 import { useEventPlan } from '../useEventPlan'
 import { useFixIt } from '../useFixIt'
 import { inputKey, useSimulation } from '../useSimulation'
-import { ownIdeas } from './ideas'
+import { notAlreadyOffered, ownIdeas } from './ideas'
 import { MakeSafer } from './MakeSafer'
 import { answerMessage, expertWouldReplace, headline, isRough, limitAssumes, limitLeavesOut, NOTHING_FOUND, notCounted, notCountedShort, onOpenGround, printNote, theirFigure } from './simple'
 
@@ -110,7 +111,11 @@ export function Answer({
 
   // Ideas first, so their place in the list does not move when the search finishes.
   const limit = !plan || event.checking ? null : (plan.safeLimitRange?.low ?? plan.safeLimit)
-  const options = [...ownIdeas(walked, scenario, limit, !example), ...(fixit.search.status === 'done' ? fixit.search.fixes : [])]
+  const search = fixit.search
+  const crowded = plan?.verdict === 'tight' && result ? result.metrics.peakDensity : 0
+  const own = ownIdeas(walked, scenario, limit, !example, crowded)
+  // Filtered here, where the list is made: the check, the compare maps and "Use this" all count places in this one list.
+  const options = [...own, ...(search.status === 'done' ? notAlreadyOffered(own, search.fixes.filter((f) => worthListing(result?.metrics ?? null, search.baseScore, f))) : [])]
   const check = fixit.check
   const compared = check?.status === 'done' && result ? check.result : null
 
@@ -181,7 +186,9 @@ export function Answer({
             layout={walked}
             scenario={scenario}
             before={result.metrics}
+            overflowCars={result.overflowCars ?? 0}
             options={options}
+            found={options.length - own.length}
             busy={event.checking}
             fixit={fixit}
             onUse={(f) => {
@@ -191,7 +198,7 @@ export function Answer({
           />
         )
       }
-      checked={compared && result ? { before: result.metrics.minutesAboveDanger, after: compared.metrics.minutesAboveDanger } : null}
+      checked={compared && result ? { before: result.metrics, after: compared.metrics } : null}
       compare={
         compared &&
         result &&

@@ -1,6 +1,8 @@
 // What each page of the results has to say, in a few words, for the strip that is always on screen (pure, tested).
 import type { EventPlan, Metrics, Scenario } from '../../shared/types'
-import { factorText } from '../ladderText'
+import { limitText } from '../eventPlanView'
+import { factorText, rungOf, type SafeNumber } from '../ladderText'
+import { safeTop, type TightCause, tightCauses } from '../tight'
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 
@@ -28,21 +30,43 @@ export function dayFinding(plan: EventPlan): string {
   return parts.length ? parts.slice(0, 2).join(', ') : 'Hour by hour'
 }
 
+/** The safe number for "If more come", and whether this plan is already Tight. */
+export function safeNumber(plan: EventPlan): SafeNumber {
+  const top = safeTop(plan) ?? Infinity
+  return { low: plan.safeLimitRange?.low ?? top, top, text: limitText(plan) ?? '', tight: plan.verdict === 'tight' }
+}
+
 /** Where the crowd stops being fine. Undefined ladder: still being worked out. */
 export function moreFinding(plan: EventPlan): string {
   const steps = plan.ladder
   if (!steps) return 'Working…'
   if (steps.length === 0) return 'Not worked out'
   const bad = steps.findIndex((s) => s.crushRuns > 0)
-  if (bad < 0) return `Fine up to ${factorText(steps[steps.length - 1].factor)}`
+  const over = steps.findIndex((s) => rungOf(s, safeNumber(plan)) === 'over')
+  if (over >= 0 && (bad < 0 || over < bad)) return over === 0 ? 'Over the safe number' : `Too many from ${factorText(steps[over].factor)}`
+  const fine = steps.every((s) => rungOf(s, safeNumber(plan)) === 'fine')
+  if (bad < 0) return `${fine ? 'Fine' : 'No crush'} up to ${factorText(steps[steps.length - 1].factor)}`
   if (bad === 0) return 'Too many already'
   return `Crush risk at ${factorText(steps[bad].factor)}`
 }
 
-export function saferFinding(metrics: Metrics, checked?: { before: number; after: number } | null): string {
-  if (checked) return `${n(checked.before)} to ${n(checked.after)} min at risk`
-  if (metrics.minutesAboveDanger <= 0) return 'Nothing to fix'
-  return metrics.minutesAboveDanger < 1 ? 'Under 1 min at risk' : `${n(metrics.minutesAboveDanger)} min at crush risk`
+const TIGHT: Record<TightCause, (cars: number) => string> = {
+  crush: () => 'Under 1 min at risk',
+  crowded: () => 'Crowded at the peak',
+  cars: (cars) => `${plural(cars, 'car')} too many`,
+  queue: () => 'Long car queue',
+}
+
+/** What there is to fix, then before and after once a change was checked. `overflowCars`: cars with no parking. */
+export function saferFinding(metrics: Metrics, checked?: { before: Metrics; after: Metrics } | null, overflowCars = 0): string {
+  if (checked) {
+    const [a, b] = [checked.before, checked.after]
+    if (a.minutesAboveDanger >= 1 || b.minutesAboveDanger >= 1) return `${n(a.minutesAboveDanger)} to ${n(b.minutesAboveDanger)} min at risk`
+    return `${a.peakDensity.toFixed(1)} to ${b.peakDensity.toFixed(1)} people per m²`
+  }
+  if (metrics.minutesAboveDanger >= 1) return `${n(metrics.minutesAboveDanger)} min at crush risk`
+  const [first] = tightCauses(metrics, overflowCars)
+  return first ? TIGHT[first](overflowCars) : 'Nothing to fix'
 }
 
 /** The speed that shows the whole event in about 25 to 60 seconds. `speeds` are simulated minutes a second. */
