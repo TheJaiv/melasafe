@@ -174,6 +174,43 @@ export function assumptions(layout: Layout, s: Scenario): { label: string; value
   return out
 }
 
+/** B47: the same assumptions in Hindi, for the Hindi annexure. Names stay as drawn. */
+export function assumptionsInHindi(layout: Layout, s: Scenario): string[] {
+  const out = [
+    `भीड़ का आकार: ${n(s.walkers)} पैदल, ${n(s.cars)} कारें, ${n(s.twoWheelers)} दोपहिया`,
+    `आने का समय: ${
+      s.mode === 'exit-all'
+        ? 'शुरू में सब अंदर, फिर निकलते हुए'
+        : `मिनट ${n(s.arrivalStartMin)} से ${n(s.arrivalEndMin)} तक${s.mode === 'rush' ? ', बीच में भीड़ का रेला' : ''}`
+    }`,
+    `लोगों को उतारकर चली जाने वाली गाड़ियाँ: ${s.dropoffShare === undefined ? `${pct(DEFAULT_DROPOFF_SHARE)} (मान लिया गया)` : pct(s.dropoffShare)}`,
+  ]
+  if (s.mode !== 'exit-all' && s.walkers > 0) {
+    const shares = spawnShares(layout)
+    const byName = new Map<string, number>()
+    for (const e of layout.elements) if (shares.has(e.id)) byName.set(e.label || 'बिना नाम की जगह', (byName.get(e.label || 'बिना नाम की जगह') ?? 0) + shares.get(e.id)!)
+    if (byName.size > 1) out.push(`पैदल लोग कहाँ से आते हैं: ${[...byName].map(([name, part]) => `${name} ${pct(part)}`).join(', ')}`)
+  }
+  const place = (t: Layout['elements'][number]) => t.label || 'जहाँ लोग जाते हैं'
+  for (const t of layout.elements) if (t.kind === 'target' && t.open) out.push(`${place(t)}, अंदर जाने का रास्ता: खुला मैदान, लोग किसी भी ओर से आ सकते हैं`)
+  if (layout.walkways?.length)
+    out.push(
+      `लोग कैसे चलते हैं: सड़कों और रास्तों पर; खुले मैदान का एक मीटर ${OPEN_GROUND_COST} के बराबर गिना जाता है, इसलिए लोग उसे तब लेते हैं जब रास्ते भरे हों या घूमकर जाना लंबा हो (एक मान्यता)`,
+    )
+  if (s.spreadToFreeGates && s.mode !== 'exit-all')
+    out.push('द्वार चुनना: जब कम भीड़ वाले द्वार तक चलना इंतज़ार से छोटा हो, तो लोग उस द्वार पर चले जाते हैं (एक मान्यता)')
+  for (const t of layout.elements) if (t.kind === 'target' && t.throughputPerMin) out.push(`${place(t)}, अंदर जाने की दर: ${n(t.throughputPerMin)} प्रति मिनट`)
+  return out
+}
+
+/** The sources, in Hindi. The works' names stay as published. */
+export const SOURCES_HI = [
+  'दबने का जोखिम 5 या अधिक लोग प्रति m² पर: J. Fruin, Pedestrian Planning and Design; G. Keith Still।',
+  'द्वार से प्रवाह 82 लोग प्रति मीटर प्रति मिनट: Green Guide (UK Guide to Safety at Sports Grounds)।',
+  'भीड़ में चलने की गति: Weidmann (ETH Zürich)।',
+  'प्रयोगशाला के आँकड़ों से जाँचा: हमारे द्वार 26 से 46% कम लोग निकालते हैं, और घनी भीड़ में हमारे लोग ज़्यादा तेज़ चलते हैं। दोनों गलतियाँ उलटी दिशा में खींचती हैं, इसलिए सुरक्षित सीमा को एक अनुमान मानें।',
+]
+
 export const SOURCES = [
   'Crush risk at 5 people per m² and over: J. Fruin, Pedestrian Planning and Design; G. Keith Still, crowd safety.',
   'Gate flow 82 people per metre a minute: Green Guide (UK Guide to Safety at Sports Grounds).',

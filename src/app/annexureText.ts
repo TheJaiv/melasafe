@@ -3,8 +3,9 @@
 // "Event application" list, sections 1 to 9). Pure, tested. Headings MelaSafe cannot fill print
 // empty with "To be filled by the organiser"; nothing is invented for them.
 import type { EventPlan, Language, Layout, Metrics, RoadNetwork, Scenario, SimResult } from '../shared/types'
-import { afterPeople, limitText } from './eventPlanView'
-import { assumptions, GATE_FLOW_PER_M_PER_MIN, SOURCES } from './numbersText'
+import { afterPeople, crushWindow, limitText } from './eventPlanView'
+import { assumptions, assumptionsInHindi, GATE_FLOW_PER_M_PER_MIN, SOURCES, SOURCES_HI } from './numbersText'
+import { fixInHindi, placeInHindi } from './hindi'
 import { planLists } from './printText'
 import { ladderLine } from './ladderText'
 import { clockAt } from './scenario'
@@ -326,13 +327,34 @@ function hindiWindow(scenario: Scenario): string {
   return `${Math.round((minutes / 60) * 2) / 2} घंटे में आते हुए`
 }
 
+const HEADLINE_HI: Record<string, string> = {
+  'Not safe': 'सुरक्षित नहीं',
+  Tight: 'तंग',
+  'No crush risk found in this rough check': 'इस मोटी जाँच में दबने का जोखिम नहीं मिला',
+  'No crush risk found': 'दबने का जोखिम नहीं मिला',
+}
+const VERDICT_HI = { safe: 'सुरक्षित', tight: 'तंग', unsafe: 'सुरक्षित नहीं' }
+
+/** B47: verdictLine (eventPlanView.ts) in Hindi, for the one-page plan. `nearLabel` is nearestLabel's ("the main gate"). */
+export function verdictLineHindi(plan: EventPlan, scenario: Scenario, nearLabel: string, headline?: string): string {
+  const people = Math.round(plan.expectedPeople).toLocaleString('en-IN')
+  const word = (headline && HEADLINE_HI[headline]) || VERDICT_HI[plan.verdict]
+  const parts = [`${word}: ${people} लोग, ${hindiWindow(scenario)}।`]
+  const limit = limitText(plan)
+  if (limit) parts.push(`यह जगह ${scenario.mode === 'exit-all' ? 'एक साथ निकलते हुए' : 'इतने ही समय में'} लगभग ${limit.replace(' to ', ' से ')} लोग सँभालती है।`)
+  const w = crushWindow(plan.timeline)
+  if (w) parts.push(`${placeInHindi(nearLabel)} के पास ${w.crush ? 'दबने का जोखिम' : 'भीड़'}, ${clockAt(scenario.startClock, w.atMin)} से ${clockAt(scenario.startClock, w.untilMin)}।`)
+  if (plan.verdict === 'tight' && plan.overflowCars > 0) parts.push(`${plan.overflowCars.toLocaleString('en-IN')} गाड़ियों को पार्किंग नहीं मिलती।`)
+  return parts.join(' ')
+}
+
 /** The annexure's text for one plan. `metrics` is the base run; `nearPeak` names the busiest spot. */
 export function annexureText(
   plan: EventPlan,
   layout: Layout,
   scenario: Scenario,
   metrics: Metrics,
-  nearPeak: string,
+  nearPeakEn: string,
   language: Language,
   dateText = '',
   extra: AnnexureExtra = {},
@@ -340,13 +362,14 @@ export function annexureText(
   const w = WORDS[language === 'hi' ? 'hi' : 'en']
   const at = (min: number) => clockAt(scenario.startClock, min)
   const hi = language === 'hi'
-  const raw = planLists(plan, layout, scenario, extra.quick ? w.notWorkedOut : undefined)
-  // B29: identical sign and barricade lines merged; in Hindi, the times read "से ... तक" (the plan's own words stay as written).
+  // B47: in Hindi, the place's own name ("Main gate"), not "the main gate".
+  const nearPeak = hi ? placeInHindi(nearPeakEn) : nearPeakEn
+  const raw = planLists(plan, layout, scenario, extra.quick ? w.notWorkedOut : undefined, language)
+  // B29: identical sign and barricade lines merged (B47: the Hindi lists come translated from planLists).
   const lists = {
     ...raw,
     banners: mergeSameLines(raw.banners),
     barricades: mergeSameLines(raw.barricades),
-    timeline: hi ? raw.timeline.map((l) => l.replace(/^(\d{1,2}:\d{2}(?: [AP]M)?) to (\d{1,2}:\d{2}(?: [AP]M)?) – /, '$1 से $2 तक – ')) : raw.timeline,
   }
   const window = language === 'hi' ? hindiWindow(scenario) : afterPeople(scenario)
   const same = scenario.mode === 'exit-all' ? w.leaving : w.sameTime
@@ -384,6 +407,7 @@ export function annexureText(
     ...(plan.posts.length ? [w.recPosts(plan.posts.reduce((s, p) => s + p.people, 0), plan.posts.length)] : []),
   ]
   const t = extra.tested
+  const fixText = t ? (hi ? fixInHindi(t.description) : t.description) : ''
   const before = metrics.minutesAboveDanger
   let recommendation: string[] | null = null
   // The crowd itself fits (no minute at crush risk and the claim is under the safe limit), even when the verdict is only "Tight"
@@ -393,8 +417,8 @@ export function annexureText(
   else if (limit) {
     if (plan.verdict === 'safe' || fits) recommendation = [conditions.length ? w.recSafe(claimed) : w.recSafeAlone(claimed), ...conditions]
     else if (t?.safer && t.after.minutesAboveDanger < 1)
-      recommendation = [w.recWithConditions(limit, claimed), w.recFix(t.description, before, t.after.minutesAboveDanger), ...conditions]
-    else if (t?.safer) recommendation = [w.recLowers(limit, t.description, before, t.after.minutesAboveDanger)]
+      recommendation = [w.recWithConditions(limit, claimed), w.recFix(fixText, before, t.after.minutesAboveDanger), ...conditions]
+    else if (t?.safer) recommendation = [w.recLowers(limit, fixText, before, t.after.minutesAboveDanger)]
     else recommendation = [t ? w.recNone(limit, claimed) : w.recUntested(limit)]
   }
 
@@ -484,7 +508,7 @@ export function annexureText(
     toFill: w.toFill,
     sections,
     assumptionsTitle: w.assumptionsTitle,
-    assumptions: [...assumptions(layout, scenario).map((a) => `${a.label}: ${a.value}`), ...SOURCES],
+    assumptions: hi ? [...assumptionsInHindi(layout, scenario), ...SOURCES_HI] : [...assumptions(layout, scenario).map((a) => `${a.label}: ${a.value}`), ...SOURCES],
     footer: w.footer,
     recommendation: recItem,
     recSeeAbove: w.recSeeAbove,

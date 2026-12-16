@@ -80,7 +80,12 @@ export function Results({
   links,
   map = {},
   onEditAssumptions,
+  language = 'en',
+  onLanguage,
 }: {
+  /** B47: the papers' language (letter, annexure, plan, cards, banners, WhatsApp), from one switch in the header. */
+  language?: 'en' | 'hi'
+  onLanguage?: (l: 'en' | 'hi') => void
   /** The organiser's own drawing, shown on the map and printed. */
   layout: Layout
   /** What the run walked on: the drawing with the map's buildings. */
@@ -190,6 +195,16 @@ export function Results({
           </span>
         </p>
         <div className="rs-edit">{edit}</div>
+        {onLanguage && (
+          <div className="rs-lang" role="group" aria-label="Language of the papers and messages">
+            <button type="button" className={language === 'en' ? 'rs-lang-on' : undefined} aria-pressed={language === 'en'} onClick={() => onLanguage('en')}>
+              English
+            </button>
+            <button type="button" lang="hi" className={language === 'hi' ? 'rs-lang-on' : undefined} aria-pressed={language === 'hi'} onClick={() => onLanguage('hi')}>
+              हिंदी
+            </button>
+          </div>
+        )}
         <DarkSwitch />
       </header>
 

@@ -305,6 +305,8 @@ export default function App() {
     const compared = check?.status === 'done' ? check.result : null
     return (
       <Results
+        language={language === 'hi' ? 'hi' : 'en'}
+        onLanguage={setLanguage}
         layout={layout}
         runLayout={simLayout}
         scenario={scenario}

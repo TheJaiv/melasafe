@@ -53,7 +53,7 @@ export function AnnexurePage({
       {mapImage && (
         <figure className="ax-map">
           <img src={mapImage} alt={mapAlt} />
-          {realMap && <figcaption>Map data: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
+          {realMap && <figcaption>{language === 'hi' ? 'नक्शे का डेटा' : 'Map data'}: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
         </figure>
       )}
       {link && (

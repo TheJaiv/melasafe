@@ -6,7 +6,7 @@ import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignAr
 import { AnnexurePage } from './Annexure'
 import { planPayload, type PlanPayload, type RoadsFrom } from './planLink'
 import { PlanLinkBox, usePlanLink } from './PlanLinkBox'
-import { annexureText, type AnnexureExtra } from './annexureText'
+import { annexureText, causeInHindi, verdictLineHindi, type AnnexureExtra } from './annexureText'
 import { LetterForm, PermissionLetterPage } from './PermissionLetter'
 import { EMPTY_APPLICANT, permissionLetterText, type Applicant } from './permissionLetterText'
 import { nearestLabel, verdictLine } from './eventPlanView'
@@ -114,7 +114,7 @@ export function PrintPack({
   traffic?: { plan: TrafficPlan; mock: boolean; text: string }
   /** The base run's numbers, for the permission annexure (B22). */
   metrics?: Metrics
-  /** Language of the annexure: the one picked for the safety plan. */
+  /** B47: the papers' language, from the results header's English / हिंदी switch. Only Hindi has its own papers. */
   language?: Language
   /** Where an opened plan link gets its roads (B24): this demo's own, or the map tiles. */
   roadsFrom?: RoadsFrom
@@ -149,9 +149,10 @@ export function PrintPack({
   const [needDate, setNeedDate] = useState(false)
   const dateBox = useRef<HTMLInputElement>(null)
 
-  const dateText = formatEventDate(date)
+  const paper: 'en' | 'hi' = language === 'hi' ? 'hi' : 'en'
+  const dateText = formatEventDate(date, paper)
   const extra: AnnexureExtra = { ...annexureExtra, ...(quick && { quick: true }) }
-  const message = guestMessage(plan, layout, scenario, safety, dateText, metrics)
+  const message = guestMessage(plan, layout, scenario, safety, dateText, metrics, paper)
   const whenText = `${dateText || '____________'}, ${eventStart(scenario)}`
 
   // The browser says when the print dialog is closed: put the app back.
@@ -215,7 +216,10 @@ export function PrintPack({
   }
 
   const venue = `${scenario.name}, ${layout.name}`
-  const mockLine = 'Mock plan: made in the app from this run, not by the simulator. Positions and numbers are rough.'
+  const mockLine =
+    paper === 'hi'
+      ? 'नमूना योजना: इस रन से ऐप में बनी, सिमुलेटर से नहीं। जगहें और संख्याएँ मोटे तौर पर हैं।'
+      : 'Mock plan: made in the app from this run, not by the simulator. Positions and numbers are rough.'
 
   return (
     <div className="print-pack-ui">
@@ -327,11 +331,12 @@ export function PrintPack({
                 realMap={realMap}
                 mockLine={mock ? mockLine : ''}
                 quick={quick}
+                language={paper}
               />
             )}
             {view === 'annexure' && metrics && (
               <AnnexurePage
-                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, extra)}
+                text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), paper, dateText, extra)}
                 venue={venue}
                 when={whenText}
                 mockLine={mock ? mockLine : ''}
@@ -344,7 +349,7 @@ export function PrintPack({
             )}
             {view === 'letter' && metrics && (
               <PermissionLetterPage
-                text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), language, dateText, extra, applicant)}
+                text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), paper, dateText, extra, applicant)}
                 language={language}
                 mockLine={mock ? mockLine : ''}
               />
@@ -353,35 +358,43 @@ export function PrintPack({
               <TrafficAdvisoryPage text={traffic.text} plan={traffic.plan} layout={layout} scenario={scenario} mock={traffic.mock} />
             )}
             {view === 'banners' &&
-              bannerPages(plan, layout, safety).map((b) => (
-                <BannerSheet key={b.id} banner={b} lang={safety?.language ?? 'en'} mock={mock} />
+              bannerPages(plan, layout, safety, paper).map((b) => (
+                <BannerSheet key={b.id} banner={b} lang={paper} mock={mock} />
               ))}
             {view === 'cards' && (
               <section className="pp-page pp-cards-page">
-                <h1>Volunteer cards</h1>
+                <h1 lang={paper}>{paper === 'hi' ? 'स्वयंसेवक कार्ड' : 'Volunteer cards'}</h1>
                 <p className="pp-when">
                   {venue}. {whenText}.
                 </p>
                 {mock && <p className="pp-mock">{mockLine}</p>}
                 <div className="pp-cards">
-                  {volunteerCards(plan, layout, scenario, safety).map((c) => (
+                  {volunteerCards(plan, layout, scenario, safety, paper).map((c) => (
                     <div className="pp-card" key={c.id}>
-                      <p className="pp-card-id">
-                        {c.id} <span>{c.people === 1 ? '1 person' : `${c.people} people`}</span>
+                      <p className="pp-card-id" lang={paper}>
+                        {c.id} <span>{paper === 'hi' ? `${c.people} ${c.people === 1 ? 'व्यक्ति' : 'लोग'}` : c.people === 1 ? '1 person' : `${c.people} people`}</span>
                       </p>
-                      <p>
-                        <strong>Place:</strong> near {c.place}
+                      <p lang={paper}>
+                        {paper === 'hi' ? (
+                          <>
+                            <strong>जगह:</strong> {c.place} के पास
+                          </>
+                        ) : (
+                          <>
+                            <strong>Place:</strong> near {c.place}
+                          </>
+                        )}
                       </p>
-                      <p lang={safety?.language}>
-                        <strong>Duty:</strong> {c.duty}
+                      <p lang={paper}>
+                        <strong>{paper === 'hi' ? 'काम:' : 'Duty:'}</strong> {c.duty}
                       </p>
                       {c.window && (
-                        <p>
-                          <strong>Time:</strong> {c.window}
+                        <p lang={paper}>
+                          <strong>{paper === 'hi' ? 'समय:' : 'Time:'}</strong> {c.window}
                         </p>
                       )}
                       {c.stop && (
-                        <div className="pp-card-stop" lang={safety?.language}>
+                        <div className="pp-card-stop" lang={paper}>
                           <p>{c.stop.rule}</p>
                           {c.stop.lines.map((line) => (
                             <p className="pp-tally" key={line}>
@@ -412,7 +425,9 @@ function PlanPage({
   realMap,
   mockLine,
   quick,
+  language = 'en',
 }: {
+  language?: 'en' | 'hi'
   plan: EventPlan
   layout: Layout
   scenario: Scenario
@@ -423,26 +438,28 @@ function PlanPage({
   mockLine: string
   quick?: string
 }) {
-  const lists = planLists(plan, layout, scenario, quick && 'Not worked out in the quick check.')
-  const verdict = verdictLine(plan, scenario, nearestLabel(layout, peakAt), false, quick)
-  const limit = plan.limitBecause && `What sets the limit: ${plan.limitBecause}`
-  const crowd = plan.crowdNote && `The crowd: ${plan.crowdNote}`
+  const hi = language === 'hi'
+  const lists = planLists(plan, layout, scenario, quick ? (hi ? 'त्वरित जाँच में नहीं निकाला गया।' : 'Not worked out in the quick check.') : undefined, language)
+  const near = nearestLabel(layout, peakAt)
+  const verdict = hi ? verdictLineHindi(plan, scenario, near, quick) : verdictLine(plan, scenario, near, false, quick)
+  const limit = plan.limitBecause && (hi ? `सीमा किससे तय होती है: ${causeInHindi(plan.limitBecause)}` : `What sets the limit: ${plan.limitBecause}`)
+  const crowd = plan.crowdNote && (hi ? `भीड़: ${causeInHindi(plan.crowdNote)}` : `The crowd: ${plan.crowdNote}`)
   // /check prints what it did not count above the verdict, through CSS (simple.css, `data-check-note`): it takes room too.
   const checkNote = document.body.dataset.checkNote
   const mapMm = mapHeightMm(lists, verdict, [mockLine, checkNote, limit, crowd].filter((t): t is string => !!t))
   const sections: [string, string[]][] = [
-    ['Parking', lists.parking],
-    ['Banners', lists.banners],
-    ['Barricades', lists.barricades],
-    ['Volunteers', lists.volunteers],
-    ['Timeline', lists.timeline],
+    [hi ? 'पार्किंग' : 'Parking', lists.parking],
+    [hi ? 'बैनर' : 'Banners', lists.banners],
+    [hi ? 'बैरिकेड' : 'Barricades', lists.barricades],
+    [hi ? 'स्वयंसेवक' : 'Volunteers', lists.volunteers],
+    [hi ? 'समय-सारिणी' : 'Timeline', lists.timeline],
   ]
   return (
-    <section className="pp-page pp-plan">
+    <section className="pp-page pp-plan" lang={language}>
       <h1>{scenario.name}</h1>
       <p className="pp-venue">{layout.name}</p>
       <p className="pp-when">
-        <strong>Date and start time:</strong> {when}
+        <strong>{hi ? 'तिथि और शुरू होने का समय:' : 'Date and start time:'}</strong> {when}
       </p>
       {mockLine && <p className="pp-mock">{mockLine}</p>}
       <p className="pp-verdict">{verdict}</p>
@@ -451,10 +468,10 @@ function PlanPage({
       {mapImage ? (
         <figure className="pp-map" style={{ '--pp-map-h': `${mapMm}mm` } as CSSProperties}>
           <img src={mapImage} alt={`Map of ${layout.name} with the plan marked`} />
-          {realMap && <figcaption>Map data: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
+          {realMap && <figcaption>{hi ? 'नक्शे का डेटा' : 'Map data'}: OpenStreetMap contributors, OpenFreeMap.</figcaption>}
         </figure>
       ) : (
-        <p className="pp-nomap">The map picture could not be made on this device.</p>
+        <p className="pp-nomap">{hi ? 'इस डिवाइस पर नक्शे की तस्वीर नहीं बन सकी।' : 'The map picture could not be made on this device.'}</p>
       )}
       <div className="pp-lists">
         {sections.map(([title, lines]) => (
@@ -468,7 +485,9 @@ function PlanPage({
           </div>
         ))}
       </div>
-      <p className="pp-foot">Made with MelaSafe. Flags risky spots. Does not certify an event as safe.</p>
+      <p className="pp-foot">
+        {hi ? 'MelaSafe से बना। जोखिम वाली जगहें दिखाता है। किसी कार्यक्रम को सुरक्षित प्रमाणित नहीं करता।' : 'Made with MelaSafe. Flags risky spots. Does not certify an event as safe.'}
+      </p>
     </section>
   )
 }
@@ -481,10 +500,17 @@ function BannerSheet({ banner, lang, mock }: { banner: BannerPage; lang: string;
         {banner.text}
       </p>
       {banner.english && <p className="pp-banner-en">{banner.english}</p>}
-      <p className="pp-banner-foot">
-        {banner.id}, for {banner.audience === 'drive' ? 'cars' : 'people on foot'}, put it near {banner.place}
-        {mock ? '. Mock plan: positions are rough.' : ''}
-      </p>
+      {lang === 'hi' ? (
+        <p className="pp-banner-foot" lang="hi">
+          {banner.id}, {banner.audience === 'drive' ? 'गाड़ियों' : 'पैदल लोगों'} के लिए, इसे {banner.place} के पास लगाएँ
+          {mock ? '। नमूना योजना: जगहें मोटे तौर पर हैं।' : ''}
+        </p>
+      ) : (
+        <p className="pp-banner-foot">
+          {banner.id}, for {banner.audience === 'drive' ? 'cars' : 'people on foot'}, put it near {banner.place}
+          {mock ? '. Mock plan: positions are rough.' : ''}
+        </p>
+      )}
     </section>
   )
 }

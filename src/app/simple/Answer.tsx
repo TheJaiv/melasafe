@@ -53,6 +53,8 @@ export function Answer({
 }) {
   const sim = useSimulation()
   const [note, setNote] = useState('')
+  // B47: the papers' language, from the results header's English / हिंदी switch.
+  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const fixit = useFixIt()
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.
@@ -121,6 +123,8 @@ export function Answer({
 
   return (
     <Results
+      language={language}
+      onLanguage={setLanguage}
       layout={layout}
       runLayout={walked}
       scenario={scenario}
@@ -225,6 +229,7 @@ export function Answer({
             realMap
             safety={null}
             metrics={result.metrics}
+            language={language}
             roadsFrom={example ? { demo: 'pushkar' } : 'tiles'}
             quick={example ? undefined : head}
             guests={example}

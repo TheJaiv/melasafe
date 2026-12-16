@@ -1,9 +1,10 @@
 // Print pack wording (pure, tested): the guest message, banner pages, volunteer cards and the
 // one-page plan lists. No DOM and no maplibre import, so this runs in Node tests.
-import type { EventPlan, Layout, Metrics, PlanTimeItem, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
+import type { EventPlan, Language, Layout, Metrics, PlanTimeItem, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
 import { guestGates } from './firstScreens'
 import { nearestLabel } from './eventPlanView'
 import { clockAt } from './scenario'
+import { barricadeInHindi, dutyInHindi, formatEventDateHindi, labelInHindi, placeInHindi, timelineInHindi } from './hindi'
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 const clean = (s: string | undefined) => (s ?? '').trim()
@@ -26,8 +27,9 @@ export const eventStart = (scenario: Scenario) => clockAt(scenario.startClock, 0
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
-/** "2026-12-31" (a date input's value) as "Thursday, 31 December 2026". Anything else gives "". */
-export function formatEventDate(iso: string): string {
+/** "2026-12-31" (a date input's value) as "Thursday, 31 December 2026" (B47: in Hindi, "गुरुवार, 31 दिसंबर 2026"). Anything else gives "". */
+export function formatEventDate(iso: string, language: Language = 'en'): string {
+  if (language === 'hi') return formatEventDateHindi(iso)
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   if (!m) return ''
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
@@ -35,6 +37,10 @@ export function formatEventDate(iso: string): string {
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return ''
   return `${DAYS[date.getUTCDay()]}, ${d} ${MONTHS[mo - 1]} ${y}`
 }
+
+/** B47: the AI-written texts are used only when they are in the language chosen for the papers. */
+const writtenIn = (safety: SafetyPlan | null | undefined, language: Language | undefined) =>
+  safety && (language === undefined || safety.language === language) ? safety : null
 
 /**
  * The message for guests. The written one (SafetyPlan.guestMessage) when there is one, otherwise a template:
@@ -47,9 +53,11 @@ export function guestMessage(
   safety?: SafetyPlan | null,
   dateText = '',
   metrics?: Metrics | null,
+  language?: Language,
 ): string {
-  const written = clean(safety?.guestMessage)
+  const written = clean(writtenIn(safety, language)?.guestMessage)
   if (written) return written
+  if (language === 'hi') return guestMessageHindi(plan, layout, scenario, dateText, metrics)
 
   const lines = [`${scenario.name} at ${layout.name}${dateText ? `, ${dateText}` : ''}: it starts at ${eventStart(scenario)}.`]
   // The widest gate people can enter by, never the one the run flags for crush risk while another is left (B23).
@@ -67,6 +75,23 @@ export function guestMessage(
   return lines.join('\n')
 }
 
+/** B47: the guest message in Hindi, the same lines as the English one. */
+function guestMessageHindi(plan: EventPlan, layout: Layout, scenario: Scenario, dateText: string, metrics?: Metrics | null): string {
+  const lines = [`${layout.name} में ${scenario.name}${dateText ? `, ${dateText}` : ''}: ${eventStart(scenario)} से शुरू।`]
+  const gate = guestGates(layout, metrics)[0]
+  if (gate?.label) lines.push(`कृपया ${gate.label} से आएँ।`)
+  const lots = [...plan.parking].sort((a, b) => a.fillOrder - b.fillOrder)
+  if (lots.length === 0) {
+    lines.push('अंदर पार्किंग नहीं है, इसलिए कृपया पैदल या ऑटो से आएँ।')
+  } else {
+    lines.push(`पार्किंग: कृपया ${lots.map((l) => l.label).join(', फिर ')} का उपयोग करें।`)
+    if (lots.length > 1) lines.push('एक पार्किंग भर जाए तो स्वयंसेवक आपको अगली पार्किंग भेजेंगे।')
+    lines.push('सब पार्किंग भर जाएँ तो कृपया एक गाड़ी में मिलकर आएँ, ऑटो से आएँ, या पास की सड़क पर गाड़ी लगाकर पैदल आएँ।')
+  }
+  lines.push('कृपया धीरे चलें, धक्का न दें, और बच्चों का हाथ पकड़े रहें।')
+  return lines.join('\n')
+}
+
 export interface BannerPage {
   id: string
   arrow: SignArrow
@@ -79,14 +104,19 @@ export interface BannerPage {
   place: string
 }
 
-/** One page per banner: the written text by id (else the label), with English under it when the plan is not in English. */
-export function bannerPages(plan: EventPlan, layout: Layout, safety?: SafetyPlan | null): BannerPage[] {
-  const texts = new Map((safety?.signTexts ?? []).map((t) => [t.id, clean(t.text)]))
-  const other = !!safety && safety.language !== 'en'
+/**
+ * One page per banner: the written text by id (else the label), with English under it when the papers are not in
+ * English. `language` (B47) is the papers' language; without it, the written plan's.
+ */
+export function bannerPages(plan: EventPlan, layout: Layout, safety?: SafetyPlan | null, language?: Language): BannerPage[] {
+  const lang = language ?? safety?.language ?? 'en'
+  const texts = new Map((writtenIn(safety, language)?.signTexts ?? []).map((t) => [t.id, clean(t.text)]))
+  const other = lang !== 'en'
   return plan.signs.map((s) => {
-    const text = texts.get(s.id) || s.label
+    const text = texts.get(s.id) || (lang === 'hi' ? labelInHindi(s.label) : s.label)
     const english = other && text.toLowerCase() !== s.label.trim().toLowerCase() ? s.label : undefined
-    return { id: s.id, arrow: s.arrow, text, english, audience: s.audience, place: nearestLabel(layout, s.p) }
+    const place = nearestLabel(layout, s.p)
+    return { id: s.id, arrow: s.arrow, text, english, audience: s.audience, place: lang === 'hi' ? placeInHindi(place) : place }
   })
 }
 
@@ -125,21 +155,30 @@ function stopRule(checks: NonNullable<EventPlan['posts'][number]['stopEntry']>, 
   }
 }
 
-/** One card per post: id, place, duty (the written duty card by id, else the plan's) and the time window. */
-export function volunteerCards(plan: EventPlan, layout: Layout, scenario: Scenario, safety?: SafetyPlan | null): VolunteerCard[] {
-  const cards = new Map((safety?.postCards ?? []).map((c) => [c.id, clean(c.text)]))
+/**
+ * One card per post: id, place, duty (the written duty card by id, else the plan's) and the time window.
+ * `language` (B47) is the papers' language; without it, the written plan's. In Hindi the planner's duty is translated.
+ */
+export function volunteerCards(plan: EventPlan, layout: Layout, scenario: Scenario, safety?: SafetyPlan | null, language?: Language): VolunteerCard[] {
+  const lang = language ?? safety?.language ?? 'en'
+  const hi = lang === 'hi'
+  const cards = new Map((writtenIn(safety, language)?.postCards ?? []).map((c) => [c.id, clean(c.text)]))
   const window = timelineWindow(plan.timeline, scenario.startClock)
-  return plan.posts.map((v) => ({
-    id: v.id,
-    people: v.people,
-    place: nearestLabel(layout, v.p),
-    duty: cards.get(v.id) || v.duty,
-    ...(v.stopEntry?.length && { stop: stopRule(v.stopEntry, safety?.language) }),
-    window,
-  }))
+  return plan.posts.map((v) => {
+    const place = nearestLabel(layout, v.p)
+    return {
+      id: v.id,
+      people: v.people,
+      place: hi ? placeInHindi(place) : place,
+      duty: cards.get(v.id) || (hi ? dutyInHindi(v.duty) : v.duty),
+      ...(v.stopEntry?.length && { stop: stopRule(v.stopEntry, lang) }),
+      window: hi ? window.replace(' to ', ' से ') + (window.includes(' to ') ? ' तक' : '') : window,
+    }
+  })
 }
 
 const ARROW_WORDS: Record<SignArrow, string> = { straight: 'straight on', left: 'turn left', right: 'turn right' }
+const ARROW_WORDS_HI: Record<SignArrow, string> = { straight: 'सीधे', left: 'बाएँ मुड़ें', right: 'दाएँ मुड़ें' }
 
 export interface PlanLists {
   parking: string[]
@@ -157,10 +196,11 @@ function mergeSame(items: { id: string; text: string }[]): string[] {
 }
 
 /** The five lists of the printed plan, one short line each, numbered like the pins on the map. */
-export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, nothing = 'None needed.'): PlanLists {
+export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, nothing?: string, language: Language = 'en'): PlanLists {
+  if (language === 'hi') return planListsHindi(plan, layout, scenario, nothing ?? 'कोई ज़रूरत नहीं।')
   const at = (min: number) => clockAt(scenario.startClock, min)
   // `nothing`: the quick check knows too little to say none is needed (B39).
-  const none = (lines: string[], text = nothing) => (lines.length ? lines : [text])
+  const none = (lines: string[], text = nothing ?? 'None needed.') => (lines.length ? lines : [text])
 
   const parking = plan.parking.map(
     (l, i) =>
@@ -189,6 +229,38 @@ export function planLists(plan: EventPlan, layout: Layout, scenario: Scenario, n
     barricades: none(barricades),
     volunteers: none(volunteers),
     timeline: none(timeline, 'No times set.'),
+  }
+}
+
+/** B47: the same five lists in Hindi. Names stay as drawn; the planner's sentences go through hindi.ts. */
+function planListsHindi(plan: EventPlan, layout: Layout, scenario: Scenario, nothing: string): PlanLists {
+  const at = (min: number) => clockAt(scenario.startClock, min)
+  const none = (lines: string[], text = nothing) => (lines.length ? lines : [text])
+  const near = (p: Vec2) => `${placeInHindi(nearestLabel(layout, p))} के पास`
+  const parking = plan.parking.map(
+    (l, i) => `P${i + 1} ${l.label}: ${n(l.capacity)} में से ${n(l.carsParked)} गाड़ियाँ${l.fullAtMin !== undefined ? `, ${at(l.fullAtMin)} पर भर गई` : ''}`,
+  )
+  if (plan.overflowCars > 0)
+    parking.push(`${n(plan.overflowCars)} गाड़ियों को जगह नहीं मिलेगी: मेहमानों से एक गाड़ी में मिलकर या ऑटो से आने को कहें, या पास में और पार्किंग ढूँढें।`)
+  const banners = mergeSame(
+    plan.signs.map((s) => ({
+      id: s.id,
+      text: `“${labelInHindi(s.label)}”, ${ARROW_WORDS_HI[s.arrow]}, ${near(s.p)}${s.audience === 'drive' ? ', गाड़ियों के लिए' : ''}`,
+    })),
+  )
+  const barricades = mergeSame(
+    plan.barricades.map((b) => ({ id: b.id, text: `${barricadeInHindi(b.reason)}${b.points.length ? `, ${near(centre(b.points))}` : ''}` })),
+  )
+  const volunteers = plan.posts.map((v) => `${v.id} (${v.people} ${v.people === 1 ? 'व्यक्ति' : 'लोग'}) ${near(v.p)}: ${dutyInHindi(v.duty)}`)
+  const timeline = plan.timeline.map(
+    (t) => `${at(t.atMin)}${t.untilMin !== undefined ? ` से ${at(t.untilMin)} तक` : ''} – ${timelineInHindi(t.text)}`,
+  )
+  return {
+    parking: none(parking, 'कोई पार्किंग नहीं बनाई गई।'),
+    banners: none(banners),
+    barricades: none(barricades),
+    volunteers: none(volunteers),
+    timeline: none(timeline, 'कोई समय तय नहीं।'),
   }
 }
 

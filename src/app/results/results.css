@@ -19,6 +19,12 @@
 .rs-event span { flex: none; }
 .rs-edit { display: flex; gap: 6px; }
 .rs-edit .btn { min-height: 36px; padding: 5px 12px; }
+/* B47: one English / हिंदी switch for every paper and message. */
+.rs-lang { display: inline-flex; border: 1px solid var(--control, #c9c9c2); border-radius: 4px; overflow: hidden; flex: none; }
+.rs-lang button { min-height: 36px; padding: 4px 10px; border: 0; background: var(--card); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.rs-lang button + button { border-left: 1px solid var(--control, #c9c9c2); }
+.rs-lang button:hover { background: var(--raised, #f2f2ee); }
+.rs-lang .rs-lang-on, .rs-lang .rs-lang-on:hover { background: var(--ink); color: var(--card); }
 
 /* The strip: every page by name, with its finding. */
 .rs-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-block: 1px solid var(--line); background: var(--card); }
