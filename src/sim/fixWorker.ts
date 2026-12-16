@@ -15,8 +15,7 @@ const reply = (message: PoolReply<FixJobResult>) => self.postMessage(message)
 self.onmessage = (event: MessageEvent<FixWorkerRequest>) => {
   const { layout, scenario, job } = event.data
   try {
-    const result = runFixJob(layout, scenario, job, (fraction) => reply({ type: 'progress', fraction }))
-    reply({ type: 'done', result })
+    reply({ type: 'done', result: runFixJob(layout, scenario, job) })
   } catch (error) {
     reply({ type: 'error', message: error instanceof Error ? error.message : String(error) })
   }

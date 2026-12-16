@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FixResult, Layout, Scenario, SimResult } from '../shared/types'
-import { runInWorker, startFixSearch } from '../sim'
+import { startFixSearch, startRun } from '../sim'
 import { APP_SIM_OPTIONS, inputKey } from './useSimulation'
 
 export type FixSearch =
@@ -26,19 +26,30 @@ export function useFixIt() {
   const [search, setSearch] = useState<FixSearch>({ status: 'idle' })
   const [check, setCheck] = useState<FixCheck>(null)
   const running = useRef<ReturnType<typeof startFixSearch> | null>(null)
-  const checkId = useRef(0)
+  const checking = useRef<ReturnType<typeof startRun> | null>(null)
 
   const stop = useCallback(() => {
     running.current?.cancel()
     running.current = null
   }, [])
 
-  useEffect(() => stop, [stop])
+  const stopCheck = useCallback(() => {
+    checking.current?.cancel()
+    checking.current = null
+  }, [])
+
+  useEffect(
+    () => () => {
+      stop()
+      stopCheck()
+    },
+    [stop, stopCheck],
+  )
 
   const find = useCallback(
     (layout: Layout, scenario: Scenario) => {
       stop()
-      checkId.current++
+      stopCheck()
       setCheck(null)
       setSearch({ status: 'searching', progress: 0 })
       const key = inputKey(layout, scenario)
@@ -60,7 +71,7 @@ export function useFixIt() {
         },
       )
     },
-    [stop],
+    [stop, stopCheck],
   )
 
   /** A demo's saved search (B46), shown until someone searches. */
@@ -74,42 +85,35 @@ export function useFixIt() {
   }, [stop])
 
   /** Run one fix in full (with frames) to verify it and play it next to the original. */
-  const verify = useCallback(async (index: number, fix: FixResult, scenario: Scenario) => {
-    const id = ++checkId.current
-    setCheck({ index, fix, status: 'running', progress: 0 })
-    try {
-      const result = await runInWorker(fix.layout, fix.scenario ?? scenario, APP_SIM_OPTIONS, (p) => {
-        if (checkId.current === id)
-          setCheck({
-            index,
-            fix,
-            status: 'running',
-            progress: Math.max(0, Math.min(1, p)),
-          })
+  const verify = useCallback(
+    async (index: number, fix: FixResult, scenario: Scenario) => {
+      stopCheck()
+      setCheck({ index, fix, status: 'running', progress: 0 })
+      const now = startRun(fix.layout, fix.scenario ?? scenario, APP_SIM_OPTIONS, (p) => {
+        if (checking.current === now) setCheck({ index, fix, status: 'running', progress: Math.max(0, Math.min(1, p)) })
       })
-      if (checkId.current === id) setCheck({ index, fix, status: 'done', result })
-    } catch (e) {
-      if (checkId.current === id)
-        setCheck({
-          index,
-          fix,
-          status: 'error',
-          message: e instanceof Error ? e.message : String(e),
-        })
-    }
-  }, [])
+      checking.current = now
+      try {
+        const result = await now.done
+        if (checking.current === now) setCheck({ index, fix, status: 'done', result })
+      } catch (e) {
+        if (checking.current === now) setCheck({ index, fix, status: 'error', message: e instanceof Error ? e.message : String(e) })
+      }
+    },
+    [stopCheck],
+  )
 
   const closeCheck = useCallback(() => {
-    checkId.current++
+    stopCheck()
     setCheck(null)
-  }, [])
+  }, [stopCheck])
 
   const reset = useCallback(() => {
     stop()
-    checkId.current++
+    stopCheck()
     setCheck(null)
     setSearch({ status: 'idle' })
-  }, [stop])
+  }, [stop, stopCheck])
 
   return { search, check, find, show, cancel, verify, closeCheck, reset }
 }

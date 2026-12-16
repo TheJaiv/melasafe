@@ -1,22 +1,21 @@
 import type { Layout, Scenario } from '../shared/types'
-import { safeLimit, type SafeLimit } from './safeLimit'
+import type { PoolReply } from './pool'
+import { isSafe, type LimitRun } from './safeLimit'
+
+// One of the safe-limit workers: answers one question at a time (`safeLimit.ts`).
 
 export interface SafeLimitWorkerRequest {
   layout: Layout
   scenario: Scenario
+  job: LimitRun
 }
 
-export type SafeLimitWorkerReply =
-  | { type: 'progress'; fraction: number }
-  | { type: 'done'; limit: SafeLimit }
-  | { type: 'error'; message: string }
-
-const reply = (message: SafeLimitWorkerReply) => self.postMessage(message)
+const reply = (message: PoolReply<boolean>) => self.postMessage(message)
 
 self.onmessage = (event: MessageEvent<SafeLimitWorkerRequest>) => {
-  const { layout, scenario } = event.data
+  const { layout, scenario, job } = event.data
   try {
-    reply({ type: 'done', limit: safeLimit(layout, scenario, (fraction) => reply({ type: 'progress', fraction })) })
+    reply({ type: 'done', result: isSafe(layout, scenario, job) })
   } catch (error) {
     reply({ type: 'error', message: error instanceof Error ? error.message : String(error) })
   }

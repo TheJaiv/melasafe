@@ -1,7 +1,8 @@
-import type { FixResult, Layout, Scenario } from '../shared/types'
+import type { Layout, Scenario } from '../shared/types'
 import { searchFixes, type FixJob, type FixJobResult, type FixSearchResult } from './fixJobs'
 import type { FixWorkerRequest } from './fixWorker'
 import { poolSize, workerPool } from './pool'
+import { startSafeLimit } from './safeLimitInWorker'
 
 export interface FixSearchHandle {
   done: Promise<FixSearchResult>
@@ -9,23 +10,18 @@ export interface FixSearchHandle {
   cancel: () => void
 }
 
-/** `findBestFixes` off the main thread, spread over up to four workers (one core is left for the page).
- * It takes several seconds. `onProgress` gets 0 to 1. */
+/** `findBestFixes` off the main thread, spread over up to four workers (one core is left for the page). It takes several seconds. The
+ * safe limit comes from the plan's own search when that was for the same layout and scenario (A40). `onProgress` gets 0 to 1. */
 export function startFixSearch(layout: Layout, scenario: Scenario, k = 3, onProgress?: (fraction: number) => void): FixSearchHandle {
+  const limit = startSafeLimit(layout, scenario)
   const pool = workerPool<FixJob, FixJobResult>(
     () => new Worker(new URL('./fixWorker.ts', import.meta.url), { type: 'module' }),
     (job) => ({ layout, scenario, job }) satisfies FixWorkerRequest,
   )
-  const done = searchFixes(layout, k, poolSize(), pool.run, onProgress).finally(pool.cancel)
-  return { done, cancel: pool.cancel }
-}
-
-/** `startFixSearch` when only the fixes are wanted and nothing needs to stop it. */
-export function findFixesInWorker(
-  layout: Layout,
-  scenario: Scenario,
-  k = 3,
-  onProgress?: (fraction: number) => void,
-): Promise<FixResult[]> {
-  return startFixSearch(layout, scenario, k, onProgress).done.then((r) => r.fixes)
+  const cancel = () => {
+    limit.cancel()
+    pool.cancel()
+  }
+  const done = limit.done.then(({ people }) => searchFixes(layout, scenario, people, k, poolSize(), pool.run, onProgress)).finally(cancel)
+  return { done, cancel }
 }

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Layout, Scenario } from '../shared/types'
 import { workerPool } from './pool'
 import { simulateRangeInWorker } from './rangeInWorker'
-import { runInWorker } from './runInWorker'
-import { safeLimitInWorker } from './safeLimitInWorker'
+import { startRun } from './runInWorker'
+import { startSafeLimit } from './safeLimitInWorker'
 import { UPDATED_MESSAGE, isUpdatedMessage } from './workerError'
 
 // C16: a tab older than the last deploy asks for a worker file that is gone. The Worker then fires a plain `error` event
@@ -33,8 +33,8 @@ describe('a worker whose file did not load (C16)', () => {
   })
 
   it('the run, the safe limit and the range all reject with the reload message', async () => {
-    await expect(runInWorker(layout, scenario)).rejects.toThrow(UPDATED_MESSAGE)
-    await expect(safeLimitInWorker(layout, scenario)).rejects.toThrow(UPDATED_MESSAGE)
+    await expect(startRun(layout, scenario).done).rejects.toThrow(UPDATED_MESSAGE)
+    await expect(startSafeLimit(layout, scenario).done).rejects.toThrow(UPDATED_MESSAGE)
     await expect(simulateRangeInWorker(layout, scenario)).rejects.toThrow(UPDATED_MESSAGE)
   })
 

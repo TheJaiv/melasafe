@@ -38,6 +38,11 @@ export class MetricsTracker {
   /** When and where someone was first at crush-risk density (A29). Not part of `result()`. */
   firstDanger: { tSec: number; at: Vec2 } | undefined
 
+  /** Has anyone spent time at crush-risk density yet? A crowd packed only as the run starts has spent none. */
+  get hadDanger(): boolean {
+    return this.dangerSec > 0
+  }
+
   /** Call at regular times through the run, in order. Pass `density` if it is already worked out. */
   observe(tSec: number, crowd: Crowd, grid: Grid, cars?: CarsState, density = densityPerPerson(crowd, grid)): void {
     let worst = -1

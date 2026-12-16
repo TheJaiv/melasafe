@@ -19,12 +19,18 @@ const BLOCKED_PER_M2 = 0.5
 /** How long a stretch of road is checked as one, so a crowd on a long road still counts. */
 const STRETCH_M = 20
 
+export interface RunOptions extends SimOptions {
+  /** End the run at the first time spent at crush-risk density (A40). `minutesAboveDanger` is then above 0, but no number of such a
+   * run is its whole value: only for "is this crowd safe, yes or no". */
+  stopAtDanger?: boolean
+}
+
 /** Runs a whole event. `onProgress` gets 0 to 1. `onFirstDanger` hears when and where crush-risk density
  * was first reached, if it ever was. */
 export function runSimulation(
   layout: Layout,
   scenario: Scenario,
-  options: SimOptions,
+  options: RunOptions,
   onProgress?: (fraction: number) => void,
   onFirstDanger?: (first: { tSec: number; at: Vec2 }) => void,
 ): SimResult {
@@ -82,6 +88,7 @@ export function runSimulation(
       if (observing) {
         tracker.observe(t, crowd, grid, carsState(traffic), density)
         nextObserve += OBSERVE_SEC
+        if (options.stopAtDanger && tracker.hadDanger) break
       }
       if (recording) {
         frames.push(frameOf(t, crowd, density, traffic))

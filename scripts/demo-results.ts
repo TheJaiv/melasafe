@@ -35,10 +35,11 @@ export function baseOf(demo: Demo, layout: Layout): { full: SimResult; saved: Si
 export function checksOf(demo: Demo, layout: Layout): { limit: SafeLimit | null; ladder: LadderStep[]; fixes?: SavedResult['fixes'] } {
   if (expectedPeople(demo.scenario) > MAX_PEOPLE) return { limit: null, ladder: [] }
   const before = runSimulation(layout, demo.scenario, { ...PICTURE_SIM_OPTIONS, frameEverySec: 2, fast: true })
+  const limit = safeLimit(layout, demo.scenario)
   return {
-    limit: safeLimit(layout, demo.scenario),
+    limit,
     ladder: crowdLadder(layout, demo.scenario),
-    fixes: { baseScore: score(before.metrics), found: findBestFixes(layout, demo.scenario, 3, undefined, before).map(({ layout: _made, ...f }) => f) },
+    fixes: { baseScore: score(before.metrics), found: findBestFixes(layout, demo.scenario, 3, undefined, before, limit.people).map(({ layout: _made, ...f }) => f) },
   }
 }
 

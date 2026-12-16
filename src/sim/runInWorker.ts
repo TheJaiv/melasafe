@@ -3,15 +3,15 @@ import { DEFAULT_SIM_OPTIONS } from '../shared/types'
 import type { WorkerReply, WorkerRequest } from './worker'
 import { UPDATED_MESSAGE } from './workerError'
 
-/** Runs the simulation off the main thread. `onProgress` gets 0 to 1. */
-export function runInWorker(
+/** Runs the simulation off the main thread. `onProgress` gets 0 to 1. After `cancel` the worker is gone and `done` never settles. */
+export function startRun(
   layout: Layout,
   scenario: Scenario,
   options: SimOptions = DEFAULT_SIM_OPTIONS,
   onProgress?: (fraction: number) => void,
-): Promise<SimResult> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+): { done: Promise<SimResult>; cancel: () => void } {
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  const done = new Promise<SimResult>((resolve, reject) => {
     const fail = (message: string) => {
       worker.terminate()
       reject(new Error(message))
@@ -26,6 +26,7 @@ export function runInWorker(
       }
     }
     worker.onerror = () => fail(UPDATED_MESSAGE)
-    worker.postMessage({ layout, scenario, options } satisfies WorkerRequest)
   })
+  worker.postMessage({ layout, scenario, options } satisfies WorkerRequest)
+  return { done, cancel: () => worker.terminate() }
 }

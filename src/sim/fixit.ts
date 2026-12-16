@@ -526,21 +526,27 @@ export function tryCandidate(layout: Layout, scenario: Scenario, fix: Fix): Trie
   return tryChange(fix, applyFix(layout, fix), scenario, scenario)
 }
 
-/** The fixes that need the safe limit and change the event or how a gate is run: one search for the limit,
- * shared. Only worth calling when the layout as it is has time at crush risk. `onProgress` gets 0 to 1. */
-export function tryEventFixes(layout: Layout, scenario: Scenario, onProgress?: (fraction: number) => void): TriedFix[] {
-  const limit = safeLimit(layout, scenario, onProgress && ((f) => onProgress(0.8 * f))).people
-  const eventFixes: { fix: Fix; layout: Layout; scenario: Scenario }[] = []
+/** A fix that changes the event or how a gate is run, with the layout and the scenario it makes. */
+interface EventFix {
+  fix: Fix
+  layout: Layout
+  scenario: Scenario
+}
+
+/** The fixes sized from the safe limit. Only worth trying when the layout as it is has time at crush risk. */
+export function eventFixes(layout: Layout, scenario: Scenario, limit: number): EventFix[] {
   const stagger = staggerFix(layout, scenario, limit)
-  if (stagger) eventFixes.push({ fix: stagger, layout, scenario: applyStagger(scenario, stagger) })
   const holding = holdingFix(layout, scenario, limit)
-  if (holding) eventFixes.push({ fix: holding, layout, scenario: applyHolding(scenario, holding) })
-  for (const fix of meterFixes(layout, limit)) eventFixes.push({ fix, layout: applyFix(layout, fix), scenario })
-  return eventFixes.map((e, i) => {
-    const tried = tryChange(e.fix, e.layout, e.scenario, scenario)
-    onProgress?.(0.8 + (0.2 * (i + 1)) / eventFixes.length)
-    return tried
-  })
+  return [
+    ...(stagger ? [{ fix: stagger, layout, scenario: applyStagger(scenario, stagger) }] : []),
+    ...(holding ? [{ fix: holding, layout, scenario: applyHolding(scenario, holding) }] : []),
+    ...meterFixes(layout, limit).map((fix) => ({ fix, layout: applyFix(layout, fix), scenario })),
+  ]
+}
+
+/** One of `eventFixes`, run. */
+export function tryEventFix(scenario: Scenario, e: EventFix): TriedFix {
+  return tryChange(e.fix, e.layout, e.scenario, scenario)
 }
 
 /** The `k` safest of the changes tried, best first. Only changes that beat `baseline` (the score of the
@@ -558,7 +564,7 @@ export function pickBest(tried: TriedFix[], baseline: number, problems: number, 
  * changes that beat the layout as it is are returned, so the list may be short
  * or empty, and no two are of the same kind. A change that leaves more people or cars with no way through is
  * skipped, since that would only hide them. `before` is a fast run of the layout
- * as it is, if there already is one. In the app use `startFixSearch`, which does the
+ * as it is, and `limit` the safe limit's `people`, if there already is one. In the app use `startFixSearch`, which does the
  * same work on several cores (`fixJobs.ts`). */
 export function findBestFixes(
   layout: Layout,
@@ -566,13 +572,16 @@ export function findBestFixes(
   k = 3,
   onProgress?: (fraction: number) => void,
   before: SimResult = runSimulation(layout, scenario, FAST),
+  limit?: number,
 ): FixResult[] {
   const candidates = candidateFixes(layout)
   const tried = candidates.map((fix, i) => {
     onProgress?.(i / candidates.length)
     return tryCandidate(layout, scenario, fix)
   })
-  if (before.metrics.minutesAboveDanger > 0) tried.push(...tryEventFixes(layout, scenario))
+  if (before.metrics.minutesAboveDanger > 0) {
+    tried.push(...eventFixes(layout, scenario, limit ?? safeLimit(layout, scenario).people).map((e) => tryEventFix(scenario, e)))
+  }
   onProgress?.(1)
   return pickBest(tried, score(before.metrics), before.warnings?.length ?? 0, k)
 }

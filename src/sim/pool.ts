@@ -11,7 +11,8 @@ export type PoolReply<R> =
 /** One job on worker number `worker`. */
 export type RunJob<J, R> = (worker: number, job: J, onProgress: (fraction: number) => void) => Promise<R>
 
-/** More workers than this gain little here: the longest single job is then what everyone waits for. */
+/** More workers than this gain little: a laptop has about four fast cores. Pushkar on an M5 with 10 cores (A40): the safe limit took 8.7 s
+ * on 4, 9.7 s on 6 and 10 s on 8; Make it safer 47 s on 4 and 41 s on 8. */
 const MAX_WORKERS = 4
 
 /** How many workers to use: up to four, leaving one core for the page. */

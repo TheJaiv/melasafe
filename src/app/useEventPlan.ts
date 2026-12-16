@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { agrees, compareWithSaved, type Recheck, type SavedResult } from '../demos/savedResult'
 import type { Fix, LadderStep, Layout, PlanBarricade, Scenario, SimResult } from '../shared/types'
-import { buildEventPlan, expectedPeople, safeLimitInWorker, startLadder } from '../sim'
+import { buildEventPlan, expectedPeople, startLadder, startSafeLimit } from '../sim'
 import { checkBarricadesInWorker } from './barricadeCheck'
 import { planFrom } from './planFrom'
 import { reachOf } from './results/reach'
@@ -34,12 +34,14 @@ export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult 
       return
     }
     let live = true
-    safeLimitInWorker(layout, scenario)
+    const run = startSafeLimit(layout, scenario)
+    run.done
       .then((r) => live && setLimit({ result, people: r.people, range: r.range }))
       .catch((e: unknown) => live && setLimitStopped({ result, message: e instanceof Error ? e.message : String(e) }))
       .finally(() => live && setChecked(result))
     return () => {
       live = false
+      run.cancel()
     }
     // Only a new run starts a new check; layout and scenario belong to that run.
   }, [result])
