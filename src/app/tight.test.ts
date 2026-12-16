@@ -82,5 +82,5 @@ describe('why a plan is Tight (B48)', () => {
     const [spread] = ownIdeas(layout, evening, limit.range.low, true, result.metrics.peakDensity)
     const after = runSimulation(layout, spread.scenario!, fast)
     expect(verdict(result.metrics, after.metrics, undefined, 0, after.overflowCars).text).toMatch(/^Fine with this change/)
-  })
+  }, 60_000) // a full run; slower machines need more than the default 5 s when the whole suite runs
 })

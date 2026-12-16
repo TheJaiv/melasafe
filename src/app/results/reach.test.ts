@@ -92,7 +92,7 @@ describe('the results of a run people could not get into (B45)', () => {
     expect([onlyIn(entryOnly), onlyIn(pushkarTemple), onlyIn({ elements: [] })]).toEqual([true, false, false])
     expect(noVerdictText(reachOf(noWay(900), scenario), 'rush', false, onlyIn(entryOnly)).head).toBe('Could not check: most people cannot get out')
     expect(reachOf(runSimulation(demoLayout(pushkarTemple), leaving, fast), leaving).level).toBe('all')
-  })
+  }, 60_000) // a full run; slower machines need more than the default 5 s when the whole suite runs
 
   it('changes nothing under 1%, and says it under the verdict from 1% to 5%', () => {
     vi.stubGlobal('location', { hash: '', pathname: '/check', search: '' })
