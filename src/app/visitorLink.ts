@@ -15,7 +15,7 @@ export interface VisitorPayload extends VisitorSummary {
   place: string
   /** "2026-12-31" */
   date?: string
-  /** "19:00", 24-hour. `clockAt(start, minutes)` gives "7:40 PM". */
+  /** "19:00", 24-hour. `clockAt(start, minutes)` of scenario.ts (not plan.ts) gives "7:40 PM". */
   start: string
   origin: LatLng
   /** The outline of where people go; more than one when the place has parts. */
