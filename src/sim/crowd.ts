@@ -266,6 +266,9 @@ export function createCrowd(grid: Grid, scenario: Scenario, rng: () => number): 
         crowd.leaveAt[crowd.count - 1] = releaseSec
       }
     }
+    // No way out from anywhere they stand (every gate is entry only, or a wall is in the way): nobody is in the run, so say so, or an
+    // empty venue reads as a safe one.
+    if (crowd.count === 0) crowd.stuck = n
   }
   crowd.waiting = exitAll ? crowd.count : n
   return crowd

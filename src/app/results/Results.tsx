@@ -15,7 +15,7 @@ import { BROWSER_CHECKS_MAX_PEOPLE, type useEventPlan } from '../useEventPlan'
 import { DayPage } from './DayPage'
 import { dayFinding, moreFinding, PAGES, type ResultsPage, saferFinding, shortCause } from './findings'
 import { MorePage } from './MorePage'
-import { leftOutText, noVerdictText, reachOf } from './reach'
+import { entryOnly, leftOutText, noVerdictText, reachOf } from './reach'
 import { ResultsMap } from './ResultsMap'
 import './results.css'
 
@@ -142,7 +142,7 @@ export function Results({
   }, [shown])
   const reach = result ? reachOf(result, scenario) : null
   const places = layout.elements.filter((e) => e.kind === 'target')
-  const noVerdict = reach?.level === 'none' ? noVerdictText(reach, scenario.mode, places.length > 0 && places.every((e) => e.open)) : null
+  const noVerdict = reach?.level === 'none' ? noVerdictText(reach, scenario.mode, places.length > 0 && places.every((e) => e.open), entryOnly(layout)) : null
   const near = result ? nearestLabel(layout, result.metrics.peakDensityAt) : ''
   const card = plan ? verdictCard(plan, scenario, near, event.checking) : null
   const limit = plan ? limitText(plan) : null

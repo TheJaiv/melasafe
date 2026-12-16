@@ -1,6 +1,6 @@
 // B45: a run that most people never got into tested nothing, so it gives no verdict (pure, tested).
 import { expectedPeople } from '../../sim/safeLimit'
-import type { Scenario, SimResult } from '../../shared/types'
+import type { Layout, Scenario, SimResult } from '../../shared/types'
 
 /** More than this share of the people with no way through: no verdict. */
 export const NO_VERDICT_SHARE = 0.05
@@ -29,12 +29,18 @@ export function reachOf(result: Pick<SimResult, 'warnings'>, scenario: Scenario)
 
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 
-/** What stands in the verdict's place. `open`: the place is already open ground, so the way in is not its edge. */
-export function noVerdictText({ stuck, people }: Reach, mode: Scenario['mode'], open = false): { head: string; why: string; todo: string; cell: string } {
+/** Every gate lets people in and none lets them out, so people who came are the ones with no way through. */
+export function entryOnly(layout: Pick<Layout, 'elements'>): boolean {
+  const gates = layout.elements.filter((e) => e.kind === 'gate')
+  return gates.length > 0 && gates.every((g) => g.role === 'entry')
+}
+
+/** What stands in the verdict's place. `open`: the place is already open ground, so the way in is not its edge. `noExit`: see `entryOnly`. */
+export function noVerdictText({ stuck, people }: Reach, mode: Scenario['mode'], open = false, noExit = false): { head: string; why: string; todo: string; cell: string } {
   const who = stuck > people / 2 ? 'most people' : 'too many people'
   const why = `${n(stuck)} of ${n(people)} people had no way through, so this run says nothing about the crowd.`
-  if (mode === 'exit-all')
-    return { head: `Could not check: ${who} cannot get out`, why, todo: 'Check that walls and gates leave a way out.', cell: 'Needs a way out' }
+  if (mode === 'exit-all' || noExit)
+    return { head: `Could not check: ${who} cannot get out`, why, todo: 'Set a gate to “Exit only” or “In and out”, or open a wall between the crowd and the way out.', cell: 'Needs a way out' }
   return {
     head: `Could not check: ${who} cannot reach the place`,
     why,

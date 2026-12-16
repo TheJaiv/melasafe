@@ -2,12 +2,14 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SIM_OPTIONS, type Layout, type Scenario, type SimResult } from '../../shared/types'
+import { demoLayout } from '../../demos/demoBuildings'
 import pushkar from '../../demos/pushkar.buildings.json'
+import { kartikPurnimaMorning, pushkarTemple } from '../../shared/examples'
 import { runSimulation } from '../../sim/engine'
 import { runLayout } from '../entrances'
 import { simpleScenario, withDestination, withEntrance, withWayIn } from '../simple/simple'
 import { useEventPlan } from '../useEventPlan'
-import { leftOutText, noVerdictText, reachOf } from './reach'
+import { entryOnly as onlyIn, leftOutText, noVerdictText, reachOf } from './reach'
 import { Results } from './Results'
 
 const fast = { ...DEFAULT_SIM_OPTIONS, fast: true }
@@ -75,6 +77,21 @@ describe('the results of a run people could not get into (B45)', () => {
     expect(html).toContain('Change answers')
     expect(html.match(/Needs a way in/g)).toHaveLength(6)
     for (const gone of ['THE VERDICT', 'THE PAPERS', 'WAITING', 'Holds safely', 'Crush risk</p>', 'None found', 'Get banners']) expect(html).not.toContain(gone)
+  })
+
+  it('everyone leaves Pushkar with every gate set to Entry only: no verdict and no safe number, and the way back says which button', () => {
+    const entryOnly = demoLayout({ ...pushkarTemple, elements: pushkarTemple.elements.map((e) => (e.kind === 'gate' ? { ...e, role: 'entry' as const } : e)) })
+    const leaving: Scenario = { ...kartikPurnimaMorning, mode: 'exit-all' }
+    const result = runSimulation(entryOnly, leaving, fast)
+    expect(reachOf(result, leaving)).toEqual({ stuck: 5000, people: 5000, level: 'none' })
+    const html = page(entryOnly, leaving, result)
+    expect(html).toContain('Could not check: most people cannot get out')
+    expect(html).toContain('Set a gate to “Exit only” or “In and out”')
+    for (const gone of ['THE VERDICT', 'THE PAPERS', 'Holds safely', 'None found']) expect(html).not.toContain(gone)
+    // The same gates with people arriving: they get in and cannot leave, so the advice is the gate, not the entrance.
+    expect([onlyIn(entryOnly), onlyIn(pushkarTemple), onlyIn({ elements: [] })]).toEqual([true, false, false])
+    expect(noVerdictText(reachOf(noWay(900), scenario), 'rush', false, onlyIn(entryOnly)).head).toBe('Could not check: most people cannot get out')
+    expect(reachOf(runSimulation(demoLayout(pushkarTemple), leaving, fast), leaving).level).toBe('all')
   })
 
   it('changes nothing under 1%, and says it under the verdict from 1% to 5%', () => {

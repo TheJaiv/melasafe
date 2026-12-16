@@ -205,6 +205,14 @@ describe('crowd', { timeout: 60_000 }, () => {
     expect(crowd.count).toBe(0)
   })
 
+  it('counts everyone as stuck when they all leave and no gate lets them out', () => {
+    const entryOnly = { ...exampleTemple, elements: exampleTemple.elements.map((e) => (e.kind === 'gate' ? { ...e, role: 'entry' as const } : e)) }
+    const crowd = createCrowd(buildGrid(entryOnly, 1), scenario({ mode: 'exit-all', walkers: 500 }), mulberry32(1))
+    expect(crowd.count).toBe(0)
+    expect(crowd.stuck).toBe(500)
+    expect(createCrowd(buildGrid(exampleTemple, 1), scenario({ mode: 'exit-all', walkers: 500 }), mulberry32(1)).stuck).toBe(0)
+  })
+
   it('runs with no walkers and with an empty layout', () => {
     expect(run(buildGrid(exampleTemple, 1), scenario({ walkers: 0 }), 10).count).toBe(0)
     const empty = buildGrid({ ...exampleTemple, elements: [] }, 1)
