@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { DrawingWarnings } from './app/DrawingWarnings'
 import { EditorPanel } from './app/editor/EditorPanel'
@@ -12,8 +12,6 @@ import { Assumptions } from './app/Assumptions'
 import { Compare } from './app/Compare'
 import { ExampleButton } from './app/ExampleButton'
 import { FixPanel } from './app/FixPanel'
-import { route } from './app/flow'
-import { Home } from './app/Home'
 import { MapLegend, SpawnTags } from './app/MapLegend'
 import { isExample, placeAt } from './app/newPlace'
 import { adviseRequest } from './app/plan'
@@ -46,12 +44,7 @@ import { DemoMap, DemoMapKey } from './demos/DemoMap'
 import { findDemo } from './demos/demos'
 import { BacktestBox } from './app/BacktestBox'
 import { expectedPeople } from './sim'
-import { DemosPage } from './demos/DemosPage'
 import type { ArrivalSlot, Language, Layout, RoadNetwork, Scenario, Vec2 } from './shared/types'
-import { StatusPage } from './status/StatusPage'
-import { ValidationPage } from './validation/ValidationPage'
-
-const SimpleFlow = lazy(() => import('./app/simple/SimpleFlow'))
 
 /** Arrival slots are for events with a guest list (a society, a wedding), not open temples (DECISIONS 09:45). */
 const GUEST_LIST_MAX = 2000
@@ -86,17 +79,8 @@ function loadScenario(): Scenario {
   return PRESETS[1].scenario
 }
 
+/** The Full planner at /plan. The other pages are in src/Pages.tsx. */
 export default function App() {
-  const page = route(location.pathname, location.search)
-  if (page === 'status') return <StatusPage />
-  if (page === 'demos') return <DemosPage />
-  if (page === 'validation') return <ValidationPage />
-  if (page === 'home') return <Home />
-  if (page === 'check') return <Suspense fallback={null}><SimpleFlow /></Suspense>
-  return <Main />
-}
-
-function Main() {
   const editor = useEditor()
   const { layout } = editor
   const planImage = usePlanOverlay(editor)
