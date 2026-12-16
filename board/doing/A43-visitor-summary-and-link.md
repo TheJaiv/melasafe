@@ -5,8 +5,8 @@
 - Files: src/sim/visitor.ts (new), src/app/visitorLink.ts (new, beside planLink.ts), tests
 - Wanted on live by: Thu 17 Dec, 12 noon IST (D09 and B52 build on it)
 - Design: docs/superpowers/specs/2026-12-16-visitor-page-design.md (read it first; it decides the scope)
-- Owner:
-- Started:
+- Owner: Aditya (lane B agent, taking a lane A task)
+- Started: Wed 16 Dec 18:02
 
 ## What to build
 
