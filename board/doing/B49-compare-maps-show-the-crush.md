@@ -5,8 +5,8 @@
 - Files: src/app/Compare.tsx, src/app/results/
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya (lane B session, MacBook)
+- Started: Wed 16 Dec 15:15 IST
 
 Make it safer's two maps show the whole 300 m box, so the crowd is invisible, and play starts at 5:13 AM on a different base map from the result's. Zoom both to the crush spot (as the result map does), start 2 minutes before the crush, same base map as the result. Screenshot: review-ux/fix-pushkar/b-compare.png.
 
