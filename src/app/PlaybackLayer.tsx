@@ -9,9 +9,10 @@ import { Timeline } from './Timeline'
 const PERSON_M = 0.45 // drawn size of a person in metres (kept between 1.2 and 4 px)
 
 /** Playback clock: time in sim seconds, play/pause and speed. Starts again whenever `restartOn` changes. With `loopFrom` it
- * plays from there to `endSec` again and again (B40), and stands still at first for people who ask for less motion. */
-export function usePlaybackClock(endSec: number, restartOn: unknown, { loopFrom, startSpeed = 4, startClock }: { loopFrom?: number; startSpeed?: number; startClock?: string } = {}) {
-  const start = loopFrom ?? 0
+ * plays from there to `endSec` again and again (B40), and stands still at first for people who ask for less motion. With `startAt` it
+ * starts there, and Play at the end goes back there; what came before is still on the timeline (B49). */
+export function usePlaybackClock(endSec: number, restartOn: unknown, { loopFrom, startAt = 0, startSpeed = 4, startClock }: { loopFrom?: number; startAt?: number; startSpeed?: number; startClock?: string } = {}) {
+  const start = loopFrom ?? startAt
   const [t, setT] = useState(start)
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState<number>(startSpeed)
@@ -46,7 +47,7 @@ export function usePlaybackClock(endSec: number, restartOn: unknown, { loopFrom,
       playing={playing}
       speed={speed}
       onPlay={() => {
-        if (t >= endSec) setT(0)
+        if (t >= endSec) setT(start)
         setPlaying(true)
       }}
       onPause={() => setPlaying(false)}

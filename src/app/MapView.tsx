@@ -18,7 +18,8 @@ export function useMap(): MapLibreMap | null {
   return useContext(MapContext)
 }
 
-function boundsOf(origin: LatLng, walkArea: Box): LngLatBoundsLike {
+/** A box in local metres as the corners the map's camera takes. */
+export function lngLatBox(walkArea: Box, origin: LatLng): LngLatBoundsLike {
   const ring = walkAreaFeature(origin, walkArea).geometry.coordinates[0]
   const lngs = ring.map((c) => c[0])
   const lats = ring.map((c) => c[1])
@@ -59,7 +60,7 @@ export function MapView({
       m = new MapLibreMap({
         container: container.current,
         style: STYLE_URL,
-        bounds: boundsOf(first.current.origin, first.current.walkArea),
+        bounds: lngLatBox(first.current.walkArea, first.current.origin),
         fitBoundsOptions: { padding: 40 },
         // Compact credit (an (i) button) so it never covers the playback controls on a phone (B28).
         attributionControl: { compact: true },
@@ -101,7 +102,7 @@ export function MapView({
     if (!map) return
     const source = map.getSource(WALK_SOURCE) as unknown as { setData(d: unknown): void } | undefined
     source?.setData(walkAreaFeature(origin, walkArea))
-    map.fitBounds(boundsOf(origin, walkArea), { padding: 40, maxZoom: 18, animate: false })
+    map.fitBounds(lngLatBox(walkArea, origin), { padding: 40, maxZoom: 18, animate: false })
   }, [map, origin, walkArea])
 
   // Plan view: hide the real map's layers, keep ours.

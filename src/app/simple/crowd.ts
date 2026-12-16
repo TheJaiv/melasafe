@@ -99,6 +99,14 @@ export function focusBox(layout: Layout, cells: CrowdCell[], cell = CELL_M): Box
   return { min: { x, y }, max: { x: x + span, y: y + span } }
 }
 
+/** The part of the place the live maps show first: the crowd, or the worst spot in a long thin place (the Elphinstone platforms), which
+ * would be a thread on a wide map. */
+export function mapBox(layout: Layout, cells: CrowdCell[], worst: Vec2): Box {
+  const { min, max } = layout.walkArea
+  if ((max.y - min.y) / Math.max(1, max.x - min.x) <= 2.5) return focusBox(layout, cells)
+  return { min: { x: worst.x - 45, y: worst.y - 22 }, max: { x: worst.x + 45, y: worst.y + 22 } }
+}
+
 export interface Label {
   p: Vec2
   text: string

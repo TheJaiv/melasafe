@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { toLatLng } from '../../shared/geo'
-import type { Box, EventPlan, Layout, Scenario, SimResult, Vec2 } from '../../shared/types'
+import type { EventPlan, Layout, Scenario, SimResult, Vec2 } from '../../shared/types'
 import { LayoutLayer } from '../Compare'
 import { EventPlanLayer, MapFocus } from '../EventPlanLayer'
 import { MapLegend, SpawnTags } from '../MapLegend'
-import { MapView, useMap } from '../MapView'
+import { lngLatBox, MapView, useMap } from '../MapView'
 import { SPEEDS, worstWindow } from '../playback'
 import { endOf, PlaybackCanvas, usePlaybackClock } from '../PlaybackLayer'
 import { MapGrab } from '../PrintPack'
 import { clockAt } from '../scenario'
-import { crowdCells, focusBox } from '../simple/crowd'
+import { crowdCells, mapBox } from '../simple/crowd'
 import { type ResultsPage, wholeRunSpeed } from './findings'
 
 /** Fits the crowd, or the whole venue on the plan pages, whenever the page (and so the map's size) changes. */
@@ -21,17 +20,8 @@ function Fit({ layout, result, page }: { layout: Layout; result: SimResult | nul
     if (!map) return
     const later = setTimeout(() => {
       map.resize()
-      let box: Box = crowd && result ? focusBox(layout, crowdCells(result.frames, layout.walkArea)) : layout.walkArea
-      // A long thin place (the Elphinstone platforms) would be a thread on a wide map: go to the worst spot instead.
-      const area = layout.walkArea
-      const tall = (area.max.y - area.min.y) / Math.max(1, area.max.x - area.min.x)
-      if (crowd && result && tall > 2.5) {
-        const { x, y } = result.metrics.peakDensityAt
-        box = { min: { x: x - 45, y: y - 22 }, max: { x: x + 45, y: y + 22 } }
-      }
-      const sw = toLatLng(box.min, layout.origin)
-      const ne = toLatLng(box.max, layout.origin)
-      map.fitBounds([[sw.lng, sw.lat], [ne.lng, ne.lat]], { padding: crowd ? 8 : 24, maxZoom: 20, animate: false })
+      const box = crowd && result ? mapBox(layout, crowdCells(result.frames, layout.walkArea), result.metrics.peakDensityAt) : layout.walkArea
+      map.fitBounds(lngLatBox(box, layout.origin), { padding: crowd ? 8 : 24, maxZoom: 20, animate: false })
     }, 60)
     return () => clearTimeout(later)
   }, [map, result, crowd, layout])
