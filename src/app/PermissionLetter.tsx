@@ -70,10 +70,9 @@ export function LetterForm({
 }
 
 /** The letter, A4 portrait, printed from the print pack (C17). */
-export function PermissionLetterPage({ text, language, mockLine }: { text: LetterText; language: Language; mockLine: string }) {
+export function PermissionLetterPage({ text, language }: { text: LetterText; language: Language }) {
   return (
     <section className="pp-page pl-page" lang={language}>
-      {mockLine && <p className="pp-mock">{mockLine}</p>}
       <div className="pl-head">
         <div>
           <p className="pl-label">{text.fromTitle}</p>

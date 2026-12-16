@@ -401,7 +401,6 @@ export default function App() {
                         : {}),
                     }}
                     plan={event.plan}
-                    mock={false}
                     checking={event.checking}
                     layout={layout}
                     scenario={scenario}

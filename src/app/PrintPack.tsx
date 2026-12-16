@@ -2,7 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { isExitRun } from './firstScreens'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, TrafficPlan, Vec2 } from '../shared/types'
+import type { EventPlan, Language, Layout, Metrics, SafetyPlan, Scenario, SignArrow, Vec2 } from '../shared/types'
 import { AnnexurePage } from './Annexure'
 import { dayLink, planPayload, type PlanPayload, type RoadsFrom } from './planLink'
 import { cardQr } from './planQr'
@@ -26,9 +26,8 @@ import {
   type BannerPage,
 } from './printText'
 import './printPack.css'
-import { TrafficAdvisoryPage } from './TrafficPanel'
 
-type View = 'plan' | 'banners' | 'cards' | 'traffic' | 'annexure' | 'letter'
+type View = 'plan' | 'banners' | 'cards' | 'annexure' | 'letter'
 
 // The main map, for the picture on the printed plan. MapGrab sits inside <MapView> and registers it.
 let mainMap: MapLibreMap | null = null
@@ -80,14 +79,12 @@ function Doc({ name, about, children }: { name: string; about: string; children:
 /** Print and share: the one-page plan, banners, volunteer cards, and the message for guests. Nothing is sent automatically. */
 export function PrintPack({
   plan,
-  mock,
   checking,
   layout,
   scenario,
   peakAt,
   safety,
   realMap,
-  traffic,
   metrics,
   language = 'en',
   roadsFrom = 'tiles',
@@ -101,7 +98,6 @@ export function PrintPack({
   guests = true,
 }: {
   plan: EventPlan
-  mock: boolean
   /** The safe limit is still being worked out. */
   checking: boolean
   layout: Layout
@@ -111,8 +107,6 @@ export function PrintPack({
   safety: SafetyPlan | null
   /** The real map is showing (not the plain plan view), so the picture carries the map credit. */
   realMap: boolean
-  /** The traffic plan for this run and its advisory text (B21), for the "Traffic advisory" page. */
-  traffic?: { plan: TrafficPlan; mock: boolean; text: string }
   /** The base run's numbers, for the permission annexure (B22). */
   metrics?: Metrics
   /** B47: the papers' language, from the results header's English / हिंदी switch. Only Hindi has its own papers. */
@@ -218,14 +212,9 @@ export function PrintPack({
   }
 
   const venue = `${scenario.name}, ${layout.name}`
-  const mockLine =
-    paper === 'hi'
-      ? 'नमूना योजना: इस रन से ऐप में बनी, सिमुलेटर से नहीं। जगहें और संख्याएँ मोटे तौर पर हैं।'
-      : 'Mock plan: made in the app from this run, not by the simulator. Positions and numbers are rough.'
 
   return (
     <div className="print-pack-ui">
-      {mock && <p className="muted small">This is a mock plan, so every printed page says so.</p>}
       {part === 'papers' && (
         <>
           <label className="rs-date">
@@ -271,13 +260,6 @@ export function PrintPack({
                 Print
               </button>
             </Doc>
-            {traffic && (
-              <Doc name="Traffic advisory" about="Roads to avoid and where to park, as police publish it.">
-                <button type="button" className="btn" onClick={() => print('traffic')}>
-                  Print
-                </button>
-              </Doc>
-            )}
           </div>
         </>
       )}
@@ -331,7 +313,6 @@ export function PrintPack({
                 when={whenText}
                 mapImage={mapImage}
                 realMap={realMap}
-                mockLine={mock ? mockLine : ''}
                 quick={quick}
                 language={paper}
               />
@@ -341,7 +322,6 @@ export function PrintPack({
                 text={annexureText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), paper, dateText, extra)}
                 venue={venue}
                 when={whenText}
-                mockLine={mock ? mockLine : ''}
                 language={language}
                 link={link}
                 mapImage={mapImage}
@@ -353,15 +333,11 @@ export function PrintPack({
               <PermissionLetterPage
                 text={permissionLetterText(plan, layout, scenario, metrics, nearestLabel(layout, peakAt), paper, dateText, extra, applicant)}
                 language={language}
-                mockLine={mock ? mockLine : ''}
               />
-            )}
-            {view === 'traffic' && traffic && (
-              <TrafficAdvisoryPage text={traffic.text} plan={traffic.plan} layout={layout} scenario={scenario} mock={traffic.mock} />
             )}
             {view === 'banners' &&
               bannerPages(plan, layout, safety, paper).map((b) => (
-                <BannerSheet key={b.id} banner={b} lang={paper} mock={mock} />
+                <BannerSheet key={b.id} banner={b} lang={paper} />
               ))}
             {view === 'cards' && (
               <section className="pp-page pp-cards-page">
@@ -369,7 +345,6 @@ export function PrintPack({
                 <p className="pp-when">
                   {venue}. {whenText}.
                 </p>
-                {mock && <p className="pp-mock">{mockLine}</p>}
                 <div className="pp-cards">
                   {volunteerCards(plan, layout, scenario, safety, paper).map((c) => (
                     <div className="pp-card" key={c.id}>
@@ -434,7 +409,6 @@ function PlanPage({
   when,
   mapImage,
   realMap,
-  mockLine,
   quick,
   language = 'en',
 }: {
@@ -446,7 +420,6 @@ function PlanPage({
   when: string
   mapImage: string | null
   realMap: boolean
-  mockLine: string
   quick?: string
 }) {
   const hi = language === 'hi'
@@ -457,7 +430,7 @@ function PlanPage({
   const crowd = plan.crowdNote && (hi ? `भीड़: ${causeInHindi(plan.crowdNote)}` : `The crowd: ${plan.crowdNote}`)
   // /check prints what it did not count above the verdict, through CSS (simple.css, `data-check-note`): it takes room too.
   const checkNote = document.body.dataset.checkNote
-  const mapMm = mapHeightMm(lists, verdict, [mockLine, checkNote, limit, crowd].filter((t): t is string => !!t))
+  const mapMm = mapHeightMm(lists, verdict, [checkNote, limit, crowd].filter((t): t is string => !!t))
   const sections: [string, string[]][] = [
     [hi ? 'पार्किंग' : 'Parking', lists.parking],
     [hi ? 'बैनर' : 'Banners', lists.banners],
@@ -472,7 +445,6 @@ function PlanPage({
       <p className="pp-when">
         <strong>{hi ? 'तिथि और शुरू होने का समय:' : 'Date and start time:'}</strong> {when}
       </p>
-      {mockLine && <p className="pp-mock">{mockLine}</p>}
       <p className="pp-verdict">{verdict}</p>
       {limit && <p className="pp-because">{limit}</p>}
       {crowd && <p className="pp-because">{crowd}</p>}
@@ -503,7 +475,7 @@ function PlanPage({
   )
 }
 
-function BannerSheet({ banner, lang, mock }: { banner: BannerPage; lang: string; mock: boolean }) {
+function BannerSheet({ banner, lang }: { banner: BannerPage; lang: string }) {
   return (
     <section className="pp-page pp-banner" data-arrow={banner.arrow} data-sign={banner.id}>
       <ArrowSvg arrow={banner.arrow} />
@@ -514,12 +486,10 @@ function BannerSheet({ banner, lang, mock }: { banner: BannerPage; lang: string;
       {lang === 'hi' ? (
         <p className="pp-banner-foot" lang="hi">
           {banner.id}, {banner.audience === 'drive' ? 'गाड़ियों' : 'पैदल लोगों'} के लिए, इसे {banner.place} के पास लगाएँ
-          {mock ? '। नमूना योजना: जगहें मोटे तौर पर हैं।' : ''}
         </p>
       ) : (
         <p className="pp-banner-foot">
           {banner.id}, for {banner.audience === 'drive' ? 'cars' : 'people on foot'}, put it near {banner.place}
-          {mock ? '. Mock plan: positions are rough.' : ''}
         </p>
       )}
     </section>

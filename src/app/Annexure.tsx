@@ -9,7 +9,6 @@ export function AnnexurePage({
   text,
   venue,
   when,
-  mockLine,
   language,
   link = null,
   mapImage = null,
@@ -19,7 +18,6 @@ export function AnnexurePage({
   text: AnnexureText
   venue: string
   when: string
-  mockLine: string
   language: Language
   /** The plan link (B24): printed with a QR code when it is short enough. */
   link?: string | null
@@ -37,7 +35,6 @@ export function AnnexurePage({
       <p className="pp-when">
         {venue}. {when}.
       </p>
-      {mockLine && <p className="pp-mock">{mockLine}</p>}
       {text.recommendation?.lines && (
         <div className="ax-rec">
           <h2>{text.recommendation.title}</h2>
