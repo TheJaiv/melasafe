@@ -63,6 +63,9 @@ button { font: inherit; color: inherit; }
 }
 .place-search button:hover, .place-results button:hover { background: #f2f2ee; }
 .place-search button:disabled { cursor: default; color: #666; }
+/* Phones and tablets only: a laptop's idea of where it is can be a whole town off. */
+.place-search .place-here { display: none; width: 100%; margin: 0 0 8px; }
+@media (pointer: coarse) { .place-search .place-here { display: block; } }
 .place-results { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
 .place-results button { display: block; width: 100%; text-align: left; font-size: 14px; }
 
