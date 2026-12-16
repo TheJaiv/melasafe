@@ -29,7 +29,7 @@ Open [/demos](https://melasafe-woad.vercel.app/demos): each card shows where its
 
 For your own event, [/check](https://melasafe-woad.vercel.app/check) asks four questions and answers in plain words. If it is not safe, "Make it safer" offers changes (a faster way in, a cap on numbers, and a search for more), checks the one you pick with a full run, and puts it into the printed plan and the WhatsApp message.
 
-You can also search any place, draw the venue, or upload a photo of a paper plan (read by an Adaption hosted model; the photo stays in your browser until you press "Read this plan").
+You can also search any place (a misspelt name still finds it), start from where you stand with "Use my location" on a phone, draw the venue, or upload a photo of a paper plan (read by an Adaption hosted model; the photo stays in your browser until you press "Read this plan").
 
 ## How it works
 
