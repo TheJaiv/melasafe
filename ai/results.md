@@ -1,39 +1,46 @@
 # Proof number: does the advisor's fix make the venue safer?
 
-Held-out venues: 126 (10% of the invented events, never used in training).
+Held-out venues: 126 (10% of the invented events, never used in training). Each venue is run on 5 random crowds (seeds): its own seed, which the full search optimised for, and 4 more, so 630 runs per advisor.
 
 ## Method, in plain words
 
 For each held-out venue, each advisor proposes one change. We apply it to the layout, run the crowd and traffic simulator again on the current engine, and compare the risk score with the score before (lower is safer). A change **works** if the score drops, and **clearly works** if it drops by 5% or more, the bar a training row had to pass. A model's change is matched to the simulator's own candidate of the same kind and on the same gate, road or wall, so a model is judged on what it chose, not on guessing coordinates; a change with no such candidate is **not valid** and counts as not working.
 
-| Advisor | Valid | Works | Clearly works (5%+) | Average score change |
-| --- | --- | --- | --- | --- |
-| Full search (the simulator tries every change; the ceiling) | 100% | 100% | 100% | -35% |
-| Rule: "widen the narrowest gate" | 100% | 62% | 37% | -12% |
-| Baseline: "always widen a gate" (the one nearest the busiest spot) | 100% | 75% | 59% | -21% |
-| gemma-4-31b-it (hosted on Adaption, not trained by us) | 98% | 58% | 35% | -10% |
-| Qwen3.5-4B, untrained (run on a laptop) | 66% | 27% | 9% | -0% |
-| **Our model:** Qwen3.5-4B trained on the simulator's rows (C07, run on a laptop) | 100% | 81% | 66% | -24% |
+
+**Works** is the share of all 630 runs where the score drops. The 95% interval comes from resampling the venues (2000 times), so it shows how much the number could move with other venues like these. **On one seed** is the lowest and highest share over the 5 seeds taken one at a time.
+
+| Advisor | Valid | Works (95% interval) | On one seed | Clearly works (5%+) | Average score change |
+| --- | --- | --- | --- | --- | --- |
+| Full search (the simulator tries every change; the ceiling) | 100% | 95% (93 to 97%) | 92 to 100% | 90% | -33% |
+| Rule: "widen the narrowest gate" | 100% | 58% (51 to 65%) | 54 to 62% | 35% | -11% |
+| Baseline: "always widen a gate" (the one nearest the busiest spot) | 100% | 77% (71 to 83%) | 75 to 79% | 58% | -21% |
+| gemma-4-31b-it (hosted on Adaption, not trained by us) | 98% | 56% (49 to 63%) | 55 to 58% | 31% | -9% |
+| Qwen3.5-4B, untrained (run on a laptop) | 66% | 27% (20 to 33%) | 23 to 29% | 8% | -0% |
+| **Our model:** Qwen3.5-4B trained on the simulator's rows (C07, run on a laptop) | 100% | 84% (78 to 89%) | 81 to 87% | 67% | -25% |
 
 ## Works, by the kind of change the full search found best
 
+Over all 5 seeds.
+
 | Best kind (venues) | full-search | widen-narrowest | widen-busiest | gemma-4-31b-it | qwen3.5-4b-base | qwen3.5-4b-melasafe |
 | --- | --- | --- | --- | --- | --- | --- |
-| widen-gate (67) | 100% | 63% | 88% | 54% | 25% | 96% |
-| one-way-road (22) | 100% | 45% | 32% | 55% | 27% | 64% |
-| add-exit (15) | 100% | 80% | 73% | 67% | 27% | 67% |
-| split-entry-exit (12) | 100% | 75% | 92% | 83% | 50% | 75% |
-| move-parking (6) | 100% | 50% | 50% | 67% | 17% | 50% |
-| move-dropoff (3) | 100% | 67% | 67% | 33% | 0% | 67% |
-| close-lane (1) | 100% | 0% | 100% | 0% | 0% | 0% |
+| widen-gate (67) | 100% | 60% | 91% | 54% | 25% | 95% |
+| one-way-road (22) | 96% | 43% | 43% | 54% | 27% | 71% |
+| add-exit (15) | 91% | 67% | 72% | 60% | 27% | 73% |
+| split-entry-exit (12) | 98% | 70% | 90% | 82% | 47% | 87% |
+| move-parking (6) | 63% | 37% | 40% | 53% | 17% | 33% |
+| move-dropoff (3) | 67% | 53% | 73% | 27% | 7% | 60% |
+| close-lane (1) | 80% | 80% | 80% | 0% | 0% | 80% |
 
 ## Against "always widen a gate", venue by venue
 
+A venue counts for one side when that advisor works on more of its 5 seeds than the other.
+
 | Advisor | Works where the baseline does not | Baseline works where it does not | Sign test p (two-sided) | First choice is the full search's best change |
 | --- | --- | --- | --- | --- |
-| gemma-4-31b-it (hosted on Adaption, not trained by us) | 12 | 33 | 0.00 | 22% |
-| Qwen3.5-4B, untrained (run on a laptop) | 8 | 68 | 0.00 | 3% |
-| Our model: Qwen3.5-4B trained on the simulator's rows (C07, run on a laptop) | 19 | 11 | 0.20 | 52% |
+| gemma-4-31b-it (hosted on Adaption, not trained by us) | 17 | 44 | 0.00 | 22% |
+| Qwen3.5-4B, untrained (run on a laptop) | 10 | 88 | 0.00 | 3% |
+| Our model: Qwen3.5-4B trained on the simulator's rows (C07, run on a laptop) | 26 | 14 | 0.08 | 52% |
 
 A p above 0.05 means the difference from the baseline could be chance on 126 venues.
 
@@ -44,6 +51,8 @@ AutoScientist run `588c2dca-4a9b-46bb-a63e-f1bdd88bad0b` (Qwen/Qwen3.5-4B, 3 ite
 Demo picks: made on 2026-12-16 with the same adapter, shown on /demos (scripts/trained-picks/run.sh, task C20).
 
 ## Three example venues
+
+On each venue's own seed.
 
 **evt-0012-v1** (ours works, gemma does not; the full search's best change is move-dropoff):
 - Full search (the simulator tries every change; the ceiling): Move the Drop-off 50 m west along Main Road, score -6%

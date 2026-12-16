@@ -12,12 +12,18 @@ Sources:
 
 Each fix is applied and run by ai/eval_fixes.ts on the current engine. A fix "works" when the score drops;
 "clearly works" when it drops by 5% or more (the bar a training row had to pass). Results: ai/results.md.
+
+Seeds (task C22): every venue is run on SEEDS random crowds, the venue's own seed (the one the full search
+optimised for) and the next ones, so the numbers do not rest on one lucky crowd. "Works" is the share of
+venue-and-seed runs where the score drops, with a 95% interval from resampling venues (bootstrap).
+    ai/eval_fixes.py --seeds 5          (default 5; --seeds 1 is the old one-seed test)
 """
 
 import argparse
 import json
 import math
 import os
+import random
 import re
 import subprocess
 import sys
@@ -35,6 +41,13 @@ RESULTS = ROOT / "ai" / "results.md"
 CLEAR = 0.05
 
 RULES = ("full-search", "widen-narrowest", "widen-busiest")
+SEEDS = 5
+BOOTSTRAP = 2000
+
+
+def eval_path(base: Path, k: int) -> Path:
+    """eval_in.jsonl / eval_out.jsonl for the venue's own seed, eval_in_seed<k>.jsonl for the k-th next one."""
+    return base if k == 0 else base.with_name(f"{base.stem}_seed{k}{base.suffix}")
 
 
 def jsonl(path):
@@ -137,7 +150,7 @@ def ask(model, rows):
                 print(f"asked {i + 1} of {len(rows)}", flush=True)
 
 
-def build_inputs(rows):
+def build_inputs(rows, seeds=1):
     batch_in = {r["id"]: r for r in jsonl(BATCH_IN)}
     batch_out = {r["id"]: r for r in jsonl(BATCH_OUT)}
     answers = {}
@@ -157,7 +170,9 @@ def build_inputs(rows):
             data = first_json(by_id.get(r["id"]))
             proposals.append({"source": source, "fix": data.get("fix") if isinstance(data, dict) else None})
         lines.append({"id": r["id"], "layout": src["layout"], "scenario": src["scenario"], "proposals": proposals})
-    EVAL_IN.write_text("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in lines))
+    for k in range(seeds):
+        shifted = [dict(l, scenario=dict(l["scenario"], seed=l["scenario"].get("seed", 0) + k)) for l in lines]
+        eval_path(EVAL_IN, k).write_text("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in shifted))
     return list(answers)
 
 
@@ -165,28 +180,52 @@ def pct(n, d):
     return f"{100 * n / d:.0f}%" if d else "-"
 
 
-def report(rows, models):
+def interval(per_venue, rng):
+    """95% interval of the mean of per-venue values, resampling venues (bootstrap)."""
+    n = len(per_venue)
+    if not n:
+        return 0.0, 0.0
+    means = sorted(sum(per_venue[rng.randrange(n)] for _ in range(n)) / n for _ in range(BOOTSTRAP))
+    return means[int(0.025 * BOOTSTRAP)], means[int(0.975 * BOOTSTRAP) - 1]
+
+
+def load_outs(seeds):
+    """One list of eval outputs per seed, keeping only the venues every seed could run."""
+    by_seed = [{o["id"]: o for o in jsonl(eval_path(EVAL_OUT, k)) if "error" not in o} for k in range(seeds) if eval_path(EVAL_OUT, k).exists()]
+    common = set.intersection(*(set(b) for b in by_seed)) if by_seed else set()
+    errors = sum(1 for o in jsonl(EVAL_OUT) if "error" in o) if EVAL_OUT.exists() else 0
+    return [[b[i] for i in sorted(common)] for b in by_seed], errors
+
+
+def report(rows, models, seeds=1):
     kind_of = {r["id"]: json.loads(r["completion"])["fix"]["kind"] for r in rows}
-    outs = [o for o in jsonl(EVAL_OUT) if "error" not in o]
-    errors = sum(1 for o in jsonl(EVAL_OUT) if "error" in o)
+    outs_by_seed, errors = load_outs(seeds)
+    outs = outs_by_seed[0]  # the venue's own seed: the example venues and "first choice" use it
+    seeds = len(outs_by_seed)
     sources = list(RULES) + models
     stats = {s: defaultdict(int) for s in sources}
     by_kind = defaultdict(lambda: defaultdict(lambda: [0, 0]))  # kind -> source -> [works, n]
     improvements = defaultdict(list)
-    for o in outs:
-        k = kind_of.get(o["id"], "?")
-        for res in o["results"]:
-            s = res["source"]
-            st = stats[s]
-            st["n"] += 1
-            st["valid"] += res["valid"]
-            works = res["valid"] and res["score"] < o["beforeScore"]
-            st["works"] += works
-            st["clear"] += res["valid"] and res["improvement"] >= CLEAR
-            improvements[s].append(res["improvement"])
-            by_kind[k][s][0] += works
-            by_kind[k][s][1] += 1
+    works_of = {s: defaultdict(float) for s in sources}  # source -> venue -> share of seeds where it works
+    per_seed = {s: [0] * seeds for s in sources}  # source -> works on each seed
+    for k, seed_outs in enumerate(outs_by_seed):
+        for o in seed_outs:
+            kind = kind_of.get(o["id"], "?")
+            for res in o["results"]:
+                s = res["source"]
+                st = stats[s]
+                st["n"] += 1
+                st["valid"] += res["valid"]
+                works = res["valid"] and res["score"] < o["beforeScore"]
+                st["works"] += works
+                st["clear"] += res["valid"] and res["improvement"] >= CLEAR
+                improvements[s].append(res["improvement"])
+                by_kind[kind][s][0] += works
+                by_kind[kind][s][1] += 1
+                works_of[s][o["id"]] += works / seeds
+                per_seed[s][k] += works
     n = len(outs)
+    rng = random.Random(0)
     names = {
         "full-search": "Full search (the simulator tries every change; the ceiling)",
         "widen-narrowest": 'Rule: "widen the narrowest gate"',
@@ -198,7 +237,8 @@ def report(rows, models):
     lines = [
         "# Proof number: does the advisor's fix make the venue safer?",
         "",
-        f"Held-out venues: {n} (10% of the invented events, never used in training){f'; {errors} could not be run' if errors else ''}.",
+        f"Held-out venues: {n} (10% of the invented events, never used in training){f'; {errors} could not be run' if errors else ''}. "
+        f"Each venue is run on {seeds} random crowd{'s' if seeds > 1 else ''} (seeds){': its own seed, which the full search optimised for, and ' + str(seeds - 1) + ' more' if seeds > 1 else ''}, so {n * seeds} runs per advisor.",
         "",
         "## Method, in plain words",
         "",
@@ -206,23 +246,34 @@ def report(rows, models):
         "A change **works** if the score drops, and **clearly works** if it drops by 5% or more, the bar a training row had to pass. "
         "A model's change is matched to the simulator's own candidate of the same kind and on the same gate, road or wall, so a model is judged on what it chose, not on guessing coordinates; a change with no such candidate is **not valid** and counts as not working.",
         "",
-        "| Advisor | Valid | Works | Clearly works (5%+) | Average score change |",
-        "| --- | --- | --- | --- | --- |",
+        "",
+        f"**Works** is the share of all {n * seeds} runs where the score drops. The 95% interval comes from resampling the venues ({BOOTSTRAP} times), "
+        f"so it shows how much the number could move with other venues like these. **On one seed** is the lowest and highest share over the {seeds} seeds taken one at a time.",
+        "",
+        "| Advisor | Valid | Works (95% interval) | On one seed | Clearly works (5%+) | Average score change |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for s in sources:
         st = stats[s]
         avg = sum(improvements[s]) / len(improvements[s]) if improvements[s] else 0
-        lines.append(f"| {names.get(s, s)} | {pct(st['valid'], st['n'])} | {pct(st['works'], st['n'])} | {pct(st['clear'], st['n'])} | {-100 * avg:+.0f}% |")
+        lo, hi = interval([works_of[s][o["id"]] for o in outs], rng)
+        one = [100 * w / n for w in per_seed[s]] if n else [0]
+        lines.append(
+            f"| {names.get(s, s)} | {pct(st['valid'], st['n'])} | {pct(st['works'], st['n'])} ({100 * lo:.0f} to {100 * hi:.0f}%) "
+            f"| {min(one):.0f} to {max(one):.0f}% | {pct(st['clear'], st['n'])} | {-100 * avg:+.0f}% |"
+        )
     lines += [
         "",
         "## Works, by the kind of change the full search found best",
+        "",
+        f"Over all {seeds} seeds.",
         "",
         "| Best kind (venues) | " + " | ".join(s for s in sources) + " |",
         "| --- | " + " | ".join("---" for _ in sources) + " |",
     ]
     for k in sorted(by_kind, key=lambda k: -by_kind[k]["full-search"][1]):
         cells = [pct(*by_kind[k][s]) for s in sources]
-        lines.append(f"| {k} ({by_kind[k]['full-search'][1]}) | " + " | ".join(cells) + " |")
+        lines.append(f"| {k} ({by_kind[k]['full-search'][1] // seeds}) | " + " | ".join(cells) + " |")
     # Venue by venue against the baseline: is the difference more than chance? (exact two-sided sign test)
     models_here = [m for m in sources if m not in RULES]
     if models_here:
@@ -231,6 +282,8 @@ def report(rows, models):
             "",
             '## Against "always widen a gate", venue by venue',
             "",
+            f"A venue counts for one side when that advisor works on more of its {seeds} seeds than the other.",
+            "",
             "| Advisor | Works where the baseline does not | Baseline works where it does not | Sign test p (two-sided) | First choice is the full search's best change |",
             "| --- | --- | --- | --- | --- |",
         ]
@@ -238,10 +291,9 @@ def report(rows, models):
             better = worse = same_best = 0
             for o in outs:
                 res = {r["source"]: r for r in o["results"]}
-                a = res[m]["valid"] and res[m]["score"] < o["beforeScore"]
-                b = res["widen-busiest"]["valid"] and res["widen-busiest"]["score"] < o["beforeScore"]
-                better += a and not b
-                worse += b and not a
+                a, b = works_of[m][o["id"]], works_of["widen-busiest"][o["id"]]
+                better += a > b
+                worse += b > a
                 f, bf = res[m].get("fix"), best_fix.get(o["id"], {})
                 same_best += bool(f) and f["kind"] == bf.get("kind") and f["targetId"] == bf.get("targetId")
             d = better + worse
@@ -283,7 +335,7 @@ def report(rows, models):
             if res.get(ours) and not (res[ours]["valid"] and res[ours]["score"] < o["beforeScore"]) and o["id"] not in [p[1] for p in picks]:
                 picks.append(("ours does not help", o["id"]))
                 break
-        lines += ["", "## Three example venues", ""]
+        lines += ["", "## Three example venues", "", "On each venue's own seed.", ""]
         for why, vid in picks:
             o = by_id[vid]
             res = {r["source"]: r for r in o["results"]}
@@ -312,18 +364,21 @@ def main():
     ap.add_argument("--ask", help="hosted model to ask first, e.g. gemma-4-31b-it (costs credits)")
     ap.add_argument("--limit", type=int, default=0, help="only the first N held-out venues (for a quick check)")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 4)
-    ap.add_argument("--report-only", action="store_true", help="rewrite results.md from the last eval_out.jsonl, no runs")
+    ap.add_argument("--report-only", action="store_true", help="rewrite results.md from the last eval_out*.jsonl, no runs")
+    ap.add_argument("--seeds", type=int, default=SEEDS, help=f"random crowds per venue (default {SEEDS})")
     args = ap.parse_args()
     rows = jsonl(HELDOUT)
     if args.limit:
         rows = rows[: args.limit]
     if args.ask:
         ask(args.ask, rows)
-    models = build_inputs(rows)
+    models = build_inputs(rows, args.seeds)
     if args.report_only:
-        return report(rows, models)
-    subprocess.run(["npx", "tsx", "ai/eval_fixes.ts", str(EVAL_IN), str(EVAL_OUT), str(args.workers)], cwd=ROOT, check=True)
-    report(rows, models)
+        return report(rows, models, args.seeds)
+    for k in range(args.seeds):
+        print(f"seed {k + 1} of {args.seeds}", flush=True)
+        subprocess.run(["npx", "tsx", "ai/eval_fixes.ts", str(eval_path(EVAL_IN, k)), str(eval_path(EVAL_OUT, k)), str(args.workers)], cwd=ROOT, check=True)
+    report(rows, models, args.seeds)
 
 
 if __name__ == "__main__":

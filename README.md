@@ -42,25 +42,68 @@ You can also search any place, draw the venue, or upload a photo of a paper plan
 
 ## Tech
 
-Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vitest (about 640 tests), Vercel hosting. The simulator is our own (`src/sim/`). Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it` for the written plan and for reading sketches; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
+Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vercel hosting. About 650 Vitest tests and 100 Python tests. The simulator is our own (`src/sim/`). Two Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it`, one for the written plan and one for reading a photo of a paper plan; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
+
+```mermaid
+flowchart LR
+  subgraph B["Browser"]
+    MAP["Map and editor<br/>MapLibre, roads from OpenStreetMap tiles"] --> SIM["Simulator in Web Workers<br/>crowd, cars, safe limit, Fix it"]
+    SIM --> RES["Results, plan, papers, share"]
+  end
+  subgraph V["Vercel: two Python functions"]
+    ADV["api/advise.py<br/>written plan; numbers checked"]
+    SKE["api/sketch.py<br/>reads a photo of a paper plan"]
+  end
+  subgraph A["Adaption"]
+    GEM["Hosted gemma-4-31b-it"]
+    INV["Invent: 999 events"]
+    ADD["Adaptive Data: restyle and translate"]
+    AUT["AutoScientist: train Qwen3.5-4B"]
+  end
+  RES -- "the run's numbers" --> ADV --> GEM
+  MAP -- "photo" --> SKE --> GEM
+  INV --> GEN["Our generator and simulator<br/>2,497 venues, best fix for each"] --> ADD --> AUT
+  AUT -- "adapter, run on a laptop" --> PICK["Picks for the demos<br/>src/demos/trainedPicks.json"] --> RES
+```
+
+**Where to look in the code**
+
+| What | Where |
+| --- | --- |
+| One run: people and cars, step by step, and its numbers | `src/sim/engine.ts`, `src/sim/metrics.ts` |
+| Walkers on a 1 m grid, speed by density, gates and queues | `src/sim/crowd.ts` |
+| Cars on the OpenStreetMap roads | `src/sim/traffic.ts` |
+| The risk score (lower is safer) | `src/sim/score.ts` |
+| Safe limit: the largest crowd with no spot at crush risk, on three random crowds | `src/sim/safeLimit.ts` |
+| Fix it: the changes it can make, applying one, the search | `src/sim/fixit.ts` |
+| Parking, banners, volunteer posts and timeline | `src/sim/eventPlan.ts`, `src/sim/signs.ts`, `src/sim/barricades.ts` |
+| Running all of it in Web Workers | `src/sim/*InWorker.ts`, `src/sim/pool.ts` |
+| The written plan: prompt, number checks, template | `ai/advisor/plan_prompt.py`, `ai/advisor/plan.py`, `ai/advisor/fallback.py` |
+| Messages, banners and cards, and their number checks | `ai/advisor/event_texts.py` |
+| The proof number (below) | `ai/eval_fixes.py`, `ai/eval_fixes.ts`, results in `ai/results.md` |
+| Training rows from the simulator | `ai/build_rows.py` |
+| The trained model's pick for each demo | `scripts/trained-picks/`, `src/demos/trainedPicks.ts` |
+| Back-tests | `src/shared/backtest.ts`, `docs/backtest.md`, `docs/backtest-chinnaswamy.md` |
+
+**Measured run times** (16 Dec, live site in Chrome on a 10-core Apple M5 laptop, Pushkar demo with 6,700 people): the verdict after about 10 s, the safe limit after about 33 s, and Make it safer's search for changes about 1.5 minutes. In Node, one fast run of Pushkar takes about 19 s and of the example temple about 2 s. The trained model answers one demo in about 35 s on the same laptop.
 
 ## How we used Adaption
 
-- **Invent:** 999 invented events from short briefs (arrival habits, cars versus autos, queues and checks), turned into 2,497 simulator venues. We ran the simulator on them to find the best fix for each (1,417 usable: 1,291 to train on, 126 held out for testing).
-- **Adaptive Data:** restyled and translated the rows (2,582, English and Hindi), quality score 7.0 to 8.5. The restyle also changed the fix in 1,989 of 2,582 rows, so we check every row against the simulator and keep restyled text only where the fix is intact. A language model cannot be trusted with the numbers or the choice.
-- **AutoScientist:** a supervised training run of Qwen3.5-4B on those checked rows (DPO was refused: it needs 12,000 preference pairs and we have 2,154). AutoScientist's own win rate was 0.497 against the untrained model, under its 0.7 target; our test is stricter and simpler: does the change make the venue safer in the simulator?
-- **The result, on 126 venues the model never saw** ([method and caveats](ai/results.md)):
+- **Invent** (datasets `11cd0dd3` and `96b6ee8f`, 500 rows each): 999 invented events from short briefs (arrival habits, cars versus autos, queues and checks), turned into 2,497 simulator venues. We ran the simulator on them to find the best fix for each (1,417 usable: 1,291 to train on, 126 held out for testing).
+- **Adaptive Data** (dataset `eb1349e9`): restyled and translated the rows (2,582, English and Hindi), quality score 7.0 to 8.5. The restyle also changed the fix in 1,989 of 2,582 rows, so we check every row against the simulator and keep restyled text only where the fix is intact. A language model cannot be trusted with the numbers or the choice.
+- **AutoScientist** (run `588c2dca`, training set `1699e913`): a supervised LoRA training run of Qwen3.5-4B on those checked rows (DPO was refused: it needs 12,000 preference pairs and we have 2,154). AutoScientist's own win rate was 0.497 against the untrained model, under its 0.7 target; our test is stricter and simpler: does the change make the venue safer in the simulator?
+- **The result, on 126 venues the model never saw, each run on 5 random crowds** ([method and caveats](ai/results.md)):
 
-  | Advisor | Its fix lowers the risk |
+  | Advisor | Its fix lowers the risk (95% interval) |
   | --- | --- |
-  | Full search, about 16 simulator runs (the ceiling) | 100% |
-  | **Our model, Qwen3.5-4B trained on the checked rows** | **81%** |
-  | Rule: always widen a gate | 75% |
-  | Rule: widen the narrowest gate | 62% |
-  | `gemma-4-31b-it`, a general model | 58% |
-  | The same Qwen3.5-4B before training | 27% |
+  | Full search: the simulator tries every change (the ceiling) | 95% (93 to 97%) |
+  | **Our model, Qwen3.5-4B trained on the checked rows** | **84% (78 to 89%)** |
+  | Rule: always widen a gate | 77% (71 to 83%) |
+  | Rule: widen the narrowest gate | 58% (51 to 65%) |
+  | `gemma-4-31b-it`, a general model | 56% (49 to 63%) |
+  | The same Qwen3.5-4B before training | 27% (20 to 33%) |
 
-  81% against 75% on 126 venues could still be chance (paired sign test p = 0.2), so we do not say the model beats the rule. Widening a gate wins in 65% of rows because our gates are slower than lab data. **The trained model runs offline; it is not in the app.**
+  Each fix is run on the venue's own random crowd (the one the full search optimised for) and 4 more, so the full search no longer gets 100%. Against "always widen a gate" the difference could still be chance (paired sign test p = 0.08), so we do not say the model beats the rule. Widening a gate wins in 65% of rows because our gates are slower than lab data. **What the trained model is for:** a fast first guess that the simulator then checks with one run, where the full search tries every change (about 1.5 minutes on Pushkar). Adaption does not host fine-tuned models and a 4B model does not run in a browser, so its pick for each demo is made ahead of time on a laptop and shipped as data (`src/demos/trainedPicks.json`); it helps most on the example temple (score 93% lower) and does not fit Pushkar.
 - **Hosted model:** `gemma-4-31b-it` writes the plan text in Hindi and English; a template takes over if it is down.
 
 ## Limits, said plainly
@@ -69,7 +112,7 @@ Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap da
 - Compared with lab data ([/validation](https://melasafe-woad.vercel.app/validation)), our walkers move too fast in dense crowds and our gates pass 26 to 46% fewer people than experiments show. So queues at gates are overstated and packed areas clear too soon.
 - Some inputs are assumptions and are labelled as such, for example the sanctum letting in 40 people a minute at Pushkar, and the gate widths at Kashi Vishwanath. The Elphinstone back-test is an approximate reconstruction.
 - Pushkar is not a crush site; no crush is recorded there. It is a large venue with a known approach, used to show the tool at mela scale.
-- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 20 seconds on a 10-core laptop, longer on a smaller one.
+- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 1.5 minutes on a 10-core laptop, longer on a smaller one.
 
 ## Run locally
 

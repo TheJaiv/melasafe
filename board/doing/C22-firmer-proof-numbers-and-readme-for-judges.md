@@ -14,6 +14,14 @@
 
 ## Done when
 
-- [ ] results.md and the README show the 5-seed numbers with intervals
+- [x] results.md and the README show the 5-seed numbers with intervals
 - [ ] every number in the README matches the code or results.md
 - [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+
+## Handoff
+
+- Wed 16 Dec 14:00 (Jaiv's lane C agent, MacBook).
+- **5 seeds:** `ai/eval_fixes.py --seeds 5` (now the default) runs every saved answer and rule on each venue's own seed and the 4 next ones (630 runs per advisor; about 12 minutes on the M5), then writes ai/results.md: "works" over all runs, a 95% bootstrap interval over venues (2,000 resamples, fixed seed), and the lowest and highest one-seed share. The sign test against "always widen a gate" now compares, venue by venue, on how many of the 5 seeds each works. No credits: only saved answers. Old one-seed test: `--seeds 1`. Work files `ai/data/eval_in_seed*.jsonl` and `eval_out_seed*.jsonl` are gitignored.
+- **New numbers (current engine):** our model 84% (78 to 89%), one seed 81 to 87%; always widen a gate 77% (71 to 83%); full search 95% (93 to 97%), so it is not 100% on other crowds; widen the narrowest 58%; gemma 56%; untrained Qwen 27%. Sign test p = 0.08 (was 0.2): still could be chance.
+- **README:** architecture picture (mermaid), "where to look in the code", measured run times (live, Chrome, M5 10 cores: verdict 10 s, safe limit 33 s, Make it safer about 1.5 min; Node fast run Pushkar 19 s, example temple 2 s; model 35 s a demo), job ids for Invent, Adaptive Data and AutoScientist, the 5-seed table, the trained model as a fast first guess checked with one run, test counts (650 Vitest, 100 Python), "about 20 seconds" fixed.
+- Next: check the README's demo numbers against `npx tsx scripts/demo-numbers.ts`, push, and check the live site at 390 and 1366 px.
