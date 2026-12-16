@@ -15,6 +15,7 @@ import { BROWSER_CHECKS_MAX_PEOPLE, type useEventPlan } from '../useEventPlan'
 import { DayPage } from './DayPage'
 import { dayFinding, moreFinding, PAGES, type ResultsPage, saferFinding, shortCause } from './findings'
 import { MorePage } from './MorePage'
+import { leftOutText, noVerdictText, reachOf } from './reach'
 import { ResultsMap } from './ResultsMap'
 import './results.css'
 
@@ -61,6 +62,7 @@ export function Results({
   notCountedShort = '',
   warnings,
   waiting,
+  onFixWay,
   safer,
   compare,
   checked,
@@ -97,6 +99,8 @@ export function Results({
   warnings?: ReactNode
   /** Shown in place of the verdict until there is a run. */
   waiting: ReactNode
+  /** The way back when people could not get in (B45): the button's words, and where it goes. */
+  onFixWay: { label: string; go: () => void }
   safer: ReactNode
   /** Before and after side by side, once a change was checked. */
   compare?: ReactNode
@@ -131,6 +135,9 @@ export function Results({
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0
   }, [shown])
+  const reach = result ? reachOf(result, scenario) : null
+  const places = layout.elements.filter((e) => e.kind === 'target')
+  const noVerdict = reach?.level === 'none' ? noVerdictText(reach, scenario.mode, places.length > 0 && places.every((e) => e.open)) : null
   const near = result ? nearestLabel(layout, result.metrics.peakDensityAt) : ''
   const card = plan ? verdictCard(plan, scenario, near, event.checking) : null
   const limit = plan ? limitText(plan) : null
@@ -184,23 +191,46 @@ export function Results({
             <span className="rs-name">{p.name}</span>
             <span className="rs-finding">
               {p.id === 'result' && ready && <span className={`rs-dot rs-${tone}`} aria-hidden="true" />}
-              {findings ? findings[p.id] : p.does}
+              {findings ? findings[p.id] : noVerdict ? (p.id === 'result' ? 'Could not check' : noVerdict.cell) : p.does}
             </span>
           </button>
         ))}
       </nav>
 
       <main className="rs-main">
-        {shown === 'result' && !ready && <section className="rs-waiting">{waiting}</section>}
+        {noVerdict && (
+          <section className="rs-verdict" aria-label="The result" role="alert">
+            <div className="rs-said rs-said-wide">
+              <h1 ref={title} tabIndex={-1}>
+                <span className="rs-word">{noVerdict.head}</span>
+              </h1>
+              <p className="rs-lead">{noVerdict.todo}</p>
+              <p className="rs-sub">{noVerdict.why}</p>
+            </div>
+            <div className="rs-do">
+              <button type="button" className="btn btn-main" onClick={onFixWay.go}>
+                {onFixWay.label}
+              </button>
+            </div>
+          </section>
+        )}
+        {shown === 'result' && !ready && !noVerdict && <section className="rs-waiting">{waiting}</section>}
 
         {shown === 'result' && ready && card && (
           <section className="rs-verdict" aria-label="The result">
-            <h1 ref={title} tabIndex={-1}>
-              <span className={`rs-word rs-${tone}`}>{head}</span>
-              <span className="rs-sub">
-                for {n(plan.expectedPeople)} people
-              </span>
-            </h1>
+            <div className="rs-said">
+              <h1 ref={title} tabIndex={-1}>
+                <span className={`rs-word rs-${tone}`}>{head}</span>
+                <span className="rs-sub">
+                  for {n(plan.expectedPeople)} people
+                </span>
+              </h1>
+              {reach?.level === 'some' && (
+                <p className="rs-left-out" role="alert">
+                  {leftOutText(reach)}
+                </p>
+              )}
+            </div>
             <div className="rs-fact">
               <p className="rs-label">Holds safely</p>
               <p className="rs-big" aria-live="polite">

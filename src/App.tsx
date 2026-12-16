@@ -323,6 +323,7 @@ function Main() {
         nothingToDo="Nothing needs doing before the event in this plan. Keep to the numbers you entered."
         map={{ plain: planView, note: planNote, onShowRealMap: () => setPlanView(false) }}
         onEditAssumptions={() => setStep('event')}
+        onFixWay={{ label: 'Edit the place', go: () => setStep('place') }}
         warnings={<DrawingWarnings layout={layout} />}
         reported={backtestDemo && <BacktestBox demoId={backtestDemo} />}
         waiting={

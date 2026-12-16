@@ -5,6 +5,7 @@ import { expectedPeople, planPosts, startLadder } from '../sim'
 import { checkBarricadesInWorker } from './barricadeCheck'
 import { mockEventPlan } from './eventPlanFixture'
 import { forExitRun, isExitRun } from './firstScreens'
+import { reachOf } from './results/reach'
 
 type Build = (
   layout: Layout,
@@ -25,7 +26,10 @@ const safeLimitInWorker = exported['safeLimitInWorker'] as SafeLimit | undefined
  * its own ranges are on /validation. */
 export const BROWSER_CHECKS_MAX_PEOPLE = 20000
 
-export function useEventPlan(layout: Layout, scenario: Scenario, result: SimResult | null, fix?: Fix) {
+export function useEventPlan(layout: Layout, scenario: Scenario, run: SimResult | null, fix?: Fix) {
+  // B45: a run most people never got into makes no plan, so there is no verdict, safe number or paper to show from it, and none of
+  // the follow-up runs below start.
+  const result = run && reachOf(run, scenario).level === 'none' ? null : run
   const tooBig = expectedPeople(scenario) > BROWSER_CHECKS_MAX_PEOPLE
   const [limit, setLimit] = useState<{ result: SimResult; people: number; range?: { low: number; high: number } } | null>(null)
   // C16: why the safe-limit check stopped, if it did. Without this the card said "Working it out…" for ever (a tab older than

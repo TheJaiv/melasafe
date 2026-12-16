@@ -7,6 +7,7 @@ import { loadLayout } from '../editor/editorModel'
 import { nearestLabel, nextActions, verdictCard } from '../eventPlanView'
 import { planLink, planPayload } from '../planLink'
 import { PrintPack } from '../PrintPack'
+import { isNoWayLine, reachOf } from '../results/reach'
 import { Results } from '../results/Results'
 import { type Paths, runLayout } from '../entrances'
 import { isMapBuilding } from '../tileBuildings'
@@ -30,6 +31,7 @@ export function Answer({
   onUse,
   onUndo,
   onAgain,
+  onFixWay,
 }: {
   layout: Layout
   scenario: Scenario
@@ -42,6 +44,8 @@ export function Answer({
   onUndo: () => void
   /** Back to the questions, with everything typed still there. */
   onAgain: () => void
+  /** Back to the question that let nobody in (B45): the entrance, or where people come from when the place is open ground. */
+  onFixWay: () => void
 }) {
   const sim = useSimulation()
   const [note, setNote] = useState('')
@@ -58,6 +62,7 @@ export function Answer({
   const result = !waiting && sim.state.status === 'done' && sim.state.inputKey === inputKey(walked, scenario) ? sim.state.result : null
   const event = useEventPlan(walked, scenario, result)
   const plan = result ? event.plan : null
+  const reach = result ? reachOf(result, scenario).level : 'all'
 
   const skipped = notCounted(layout, scenario, blocked)
   const onPaper = printNote(skipped, changes)
@@ -120,6 +125,7 @@ export function Answer({
       noBuildings={!example && buildings === null}
       estimate={example}
       nothingToDo={NOTHING_FOUND}
+      onFixWay={{ label: 'Change answers', go: onFixWay }}
       waiting={
         sim.state.status === 'error' ? (
           <>
@@ -141,7 +147,7 @@ export function Answer({
       warnings={
         result && (
           <>
-            {result.warnings?.map((w) => (
+            {result.warnings?.filter((w) => reach === 'all' || !isNoWayLine(w)).map((w) => (
               <p key={w} role="alert">
                 {w}
               </p>
@@ -213,7 +219,7 @@ export function Answer({
       }
       edit={
         <>
-          <button type="button" className="btn" onClick={onAgain}>
+          <button type="button" className="btn" onClick={reach === 'none' && !example ? onFixWay : onAgain}>
             {example ? 'Check my own event' : 'Change answers'}
           </button>
           <button type="button" className="btn" onClick={() => void openExpert()}>

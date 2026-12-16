@@ -213,6 +213,7 @@ export default function SimpleFlow() {
         }}
         onUndo={() => run.before && setRun(run.before)}
         onAgain={() => go(run.example ? 'place' : 'people')}
+        onFixWay={() => go(run.example ? 'place' : destination(run.layout)?.open ? 'come' : 'enter')}
       />
     )
   const step = STEP[shown === 'answer' ? 'place' : shown]
