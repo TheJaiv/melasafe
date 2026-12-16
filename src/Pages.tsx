@@ -9,6 +9,8 @@ const PAGES: Record<Exclude<Page, 'home'>, ReturnType<typeof lazy>> = {
   demos: lazy(() => import('./demos/DemosPage').then((m) => ({ default: m.DemosPage }))),
   validation: lazy(() => import('./validation/ValidationPage').then((m) => ({ default: m.ValidationPage }))),
   status: lazy(() => import('./status/StatusPage').then((m) => ({ default: m.StatusPage }))),
+  // D09: what visitors open from a poster; it never loads the map editor or the simulator.
+  go: lazy(() => import('./visitor/VisitorPage').then((m) => ({ default: m.VisitorPage }))),
 }
 
 /** Shows the page the URL asks for. */

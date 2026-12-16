@@ -1,0 +1,35 @@
+/* D09: the visitor page (/go). Phone first: one column, big tap targets, readable in sunlight. The team's look: neutral,
+   left-aligned, no colour blocks; the only strong colours are the crowd bands. */
+.vp { max-width: 640px; margin: 0 auto; padding: 16px 16px 40px; font-size: 17px; line-height: 1.45; text-align: left; }
+.vp h1 { font-size: 28px; line-height: 1.15; margin: 8px 0 4px; }
+.vp h2 { font-size: 20px; margin: 28px 0 8px; }
+.vp p { margin: 0 0 8px; }
+.vp-top { margin-bottom: 4px; }
+.vp-tools { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
+.vp-place { font-size: 18px; }
+.vp-when { font-weight: 700; font-size: 18px; }
+.vp .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 8px 14px; }
+.vp-read { margin-top: 4px; }
+.vp-now { font-weight: 700; border-left: 4px solid var(--text, #1a1a1a); padding-left: 10px; }
+.vp-lines { list-style: none; margin: 0 0 10px; padding: 0; }
+.vp-lines li { margin: 0 0 10px; }
+.vp-go { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; }
+.vp-go span { flex: 1 1 220px; }
+.vp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* The expected crowd, one block per 10 minutes, in the density bands' colours. */
+.vp-bar { margin: 0 0 12px; }
+.vp-bars { display: flex; gap: 2px; height: 36px; }
+.vp-bars span { flex: 1; border-radius: 2px; }
+.vp-bar figcaption { display: flex; justify-content: space-between; font-size: 14px; margin-top: 2px; }
+.vp-l0 { background: #3a9d4a; }
+.vp-l1 { background: #e0a020; }
+.vp-l2 { background: #c62828; }
+.vp-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+.vp-key span { display: inline-block; width: 14px; height: 14px; border-radius: 2px; margin-left: 6px; }
+.vp-key span:first-child { margin-left: 0; }
+
+.vp-map { margin: 0 0 8px; }
+.vp-map-box { height: 320px; border: 1px solid var(--line, #d6d6d0); border-radius: 6px; overflow: hidden; }
+.vp-where { font-size: 15px; margin-top: 6px; }
+.vp-foot { margin-top: 32px; border-top: 1px solid var(--line, #d6d6d0); padding-top: 10px; }

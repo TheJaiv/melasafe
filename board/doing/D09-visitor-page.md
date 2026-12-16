@@ -19,8 +19,18 @@ Rules from the design:
 
 ## Done when
 
-- [ ] /go#v=... for the Pushkar demo opens in under 2 s on a phone-sized window with slow 4G throttling (Chrome devtools) and shows all four sections
+- [x] /go#v=... for the Pushkar demo opens in under 2 s on a phone-sized window with slow 4G throttling (Chrome devtools) and shows all four sections
 - [ ] Hindi and English both complete (after B47); Read aloud works on desktop Chrome
-- [ ] "Show where I am" works with a faked location (devtools Sensors) and the page works when it is refused
-- [ ] a test for each section's text from a sample payload
+- [x] "Show where I am" works with a faked location (devtools Sensors) and the page works when it is refused
+- [x] a test for each section's text from a sample payload
 - [ ] checked on the live site at 390 and 1366 px, light and dark; no console errors
+
+## Handoff
+
+- Done: src/visitor/VisitorPage.tsx (the page), visitorLines.ts (Right now, the share-an-auto invite, nearest way out, the date), VisitorMap.tsx (MapLibre, loaded after the text), visitor.css (imported in main.tsx above phone.css). Route /go in src/app/flow.ts and src/Pages.tsx. The words come from B52's src/app/visitorText.ts, so the poster, the WhatsApp text and this page say the same thing.
+- Sections: heading with English / हिंदी, dark switch and Read aloud (B44's reader, whole page); When to come (10-minute bar in the density colours, busy window, calmer times, "Right now (expected)" only on the event day inside the plan's hours); Getting there (Directions to the phone's maps app for each way in, parking and drop-off; "Invite friends to share an auto on WhatsApp" when cars will not fit); Map (spot outline, ways in, parking, drop-off, posts, the meeting point; Show where I am gives the nearest way in or out, location never sent); If you are lost (meeting point with Directions, helpline as a Call button, what volunteers wear). Broken link: "This link does not open. Ask the organiser for a new one." in both languages.
+- Checked on the production build (vite build + preview) in headless Edge: four sections in 1.8 s at 390 px with slow 4G and 4x slower CPU; only the page's 4 kB, speak and geo load before the map (no simulator); faked location gives "Nearest way out: Main steps (north), 5 m"; refused location keeps the page working; Hindi, light and dark; broken link; no console errors.
+- Gotcha: the map needs setWorkerUrl (as MapView does) or it stays grey. In the dev server the map is sometimes grey from StrictMode's double mount; the production build is fine.
+- Tests: src/visitor/visitorLines.test.ts (one per section).
+- Not done: Read aloud is there but not yet heard by a person; Hindi read aloud needs a Hindi voice on the phone (the button says so otherwise).
+- Next: on live, 390 and 1366, light and dark; scan the Pushkar poster (B52) on a phone; hear Read aloud.

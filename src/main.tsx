@@ -18,6 +18,7 @@ import './app/entrances.css'
 import './demos/demos.css'
 import './status/status.css'
 import './validation/validation.css'
+import './visitor/visitor.css'
 import './app/phone.css' // after index.css, so it wins at equal weight
 import './theme.css' // the opt-in new look; on only when <html> has .look-new (picked on /status, see app/look.ts)
 import './dark.css' // dark mode (the default); on when <html> has .look-dark (app/dark.ts)
