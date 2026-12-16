@@ -33,6 +33,8 @@ const CARS_PER_LOT_VOLUNTEER = 8 // cars a minute at the peak
 const PEOPLE_PER_HOTSPOT_VOLUNTEER = 60
 const PEOPLE_PER_CROSSING = 60 // one crossing per this many people a minute, so a small party gets one
 const MAX_CROSSINGS = 4
+/** The duty of a post in the road, where nobody should wait. */
+export const CROSSING_DUTY = 'Stop cars while people cross'
 const CHECK_TOLERANCE = 0.01 // a barricade run scoring within 1% of no barricades is not worse
 
 export interface Hotspot {
@@ -312,7 +314,7 @@ export function planPosts(layout: Layout, result: SimResult, _signs: PlanSign[],
   const crossingBarricades = barricades.filter((b) => b.kind === 'crossing')
   for (const c of findCrossings(layout, result)) {
     if (crossingBarricades.some((b) => b.points.some((p) => dist(p, c.p) <= CROSSING_GAP_M / 2 + CROSSING_LEN_M + c.halfWidth + 1))) {
-      raw.push({ p: c.p, people: 2, duty: 'Stop cars while people cross' })
+      raw.push({ p: c.p, people: 2, duty: CROSSING_DUTY })
     }
   }
 

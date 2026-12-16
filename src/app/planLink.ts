@@ -51,19 +51,26 @@ export function planPayload(layout: Layout, scenario: Scenario, roads: RoadsFrom
   }
 }
 
-/** "deflate-raw" then base64url. */
-export async function encodePlan(payload: PlanPayload): Promise<string> {
-  return b64url(await pipe(new TextEncoder().encode(JSON.stringify(payload)), new CompressionStream('deflate-raw')))
+/** Any JSON as text for a link: "deflate-raw" then base64url. */
+export async function packJson(data: unknown): Promise<string> {
+  return b64url(await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw')))
 }
 
-/** The payload back from encodePlan's text, or null when it is not a plan link. */
-export async function decodePlan(code: string): Promise<PlanPayload | null> {
+/** What packJson was given, or null when the text is cut short or is something else. */
+export async function unpackJson(code: string): Promise<unknown> {
   try {
-    const json = JSON.parse(new TextDecoder().decode(await pipe(fromB64url(code), new DecompressionStream('deflate-raw'))))
-    return isPayload(json) ? json : null
+    return JSON.parse(new TextDecoder().decode(await pipe(fromB64url(code), new DecompressionStream('deflate-raw'))))
   } catch {
     return null
   }
+}
+
+export const encodePlan = (payload: PlanPayload): Promise<string> => packJson(payload)
+
+/** The payload back from encodePlan's text, or null when it is not a plan link. */
+export async function decodePlan(code: string): Promise<PlanPayload | null> {
+  const json = await unpackJson(code)
+  return isPayload(json) ? json : null
 }
 
 function isPayload(p: unknown): p is PlanPayload {
