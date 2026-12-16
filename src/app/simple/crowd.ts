@@ -104,8 +104,10 @@ export function focusBox(layout: Layout, cells: CrowdCell[], cell = CELL_M): Box
 export function mapBox(layout: Layout, cells: CrowdCell[], worst: Vec2): Box {
   const { min, max } = layout.walkArea
   if ((max.y - min.y) / Math.max(1, max.x - min.x) <= 2.5) return focusBox(layout, cells)
-  return { min: { x: worst.x - 45, y: worst.y - 22 }, max: { x: worst.x + 45, y: worst.y + 22 } }
+  return boxRound(worst)
 }
+
+export const boxRound = (p: Vec2): Box => ({ min: { x: p.x - 45, y: p.y - 22 }, max: { x: p.x + 45, y: p.y + 22 } })
 
 export interface Label {
   p: Vec2

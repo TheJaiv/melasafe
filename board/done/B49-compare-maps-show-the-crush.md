@@ -20,7 +20,7 @@ Make it safer's two maps show the whole 300 m box, so the crowd is invisible, an
 Both maps open zoomed to the crush, play from 2 minutes before its worst moment at 1x, and draw the same base map as the result (`src/app/compareView.ts`). Works for the Full planner and the quick check.
 
 - The "different base map" was the change's layout: it carried the map's buildings as drawn stalls. They are taken out before drawing.
-- A crush the change only moved somewhere else is kept in view, so it never looks gone when it is not.
+- A crush the change only moved somewhere else is kept in view, so it never looks gone when it is not. In a long thin place (Elphinstone's new south gate) the view takes in the new worst spot too.
 - The timeline still covers the whole event. Play at the end goes back to the crush, not to the first minute.
 - Pushkar's holding pen on the dev server, at 390 and 1366 px: red on the left, green on the right at 5:56 AM, no console errors. The pen still leaves 36 minutes at crush risk later in the run, which the panel says. Other fixes and the quick check were not opened in a browser.
 - Not on live yet: 13b3bf8. The last box stays open until someone looks at the live site.

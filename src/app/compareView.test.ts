@@ -36,5 +36,9 @@ describe('what the two maps open on (B49)', () => {
   it('goes to the worst spot of a long thin place', () => {
     const thin = { ...layout, walkArea: { min: { x: -20, y: -150 }, max: { x: 20, y: 150 } } }
     expect(compareView(side(run(5, 50, 7), thin), side(run(5, 50, 2), thin)).box).toEqual({ min: { x: -40, y: 28 }, max: { x: 50, y: 72 } })
+    // The change moved the crush to the far end (Elphinstone's new south gate): both ends are in view.
+    const moved = run(-5, -100, 7)
+    moved.metrics.minutesAboveDanger = 9
+    expect(compareView(side(run(5, 50, 7), thin), side(moved, thin)).box).toEqual({ min: { x: -50, y: -122 }, max: { x: 50, y: 72 } })
   })
 })
