@@ -5,8 +5,8 @@
 - Files: docs/MelaSafe-deck.pptx, docs/deck.md, docs/video-script.md, docs/demo-day.md (new)
 - Wanted on live by: Deck and video ready by Thu 17 Dec, 9 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya's Mac
+- Started: Thu 17 Dec 13:45 IST (drafting text early; recapture and record after the freeze)
 
 From the pitch review of 16 Dec. **Check every fact against its source before it goes on a slide**; the reviewer's sources are listed below, not yet checked by us.
 
