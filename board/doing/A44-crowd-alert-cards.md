@@ -5,8 +5,8 @@
 - Files: src/sim/alerts.ts (new), src/sim/alerts.test.ts (new), src/sim/visitor.ts or src/app/visitorPayload.ts (add the cards to the visitor payload)
 - Wanted on main by: Thu 17 Dec, 11 AM IST (B53 and D10 build on it)
 - Design: docs/superpowers/specs/2026-12-16-crowd-alerts-design.md, section "Alert cards" (read it first; it decides the scope and was updated after a builder check)
-- Owner:
-- Started:
+- Owner: Aditya's Mac (lane A agent)
+- Started: Thu 17 Dec 09:00 IST
 
 ## Why
 
