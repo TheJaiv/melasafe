@@ -31,3 +31,14 @@ The 5-minute live demo (tabs pre-loaded, fixes pre-run, a phone hotspot, a recor
 - [ ] video under 3 min, uploaded, link in the deck and README
 - [ ] docs/demo-day.md exists and the team has run it once
 - [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+
+## Handoff (Thu 17 Dec 13:50)
+
+Done: deck (slides 3, 4, 6, 8, 9; live screens of the build on live at 13:30), docs/deck.md, README, docs/video-script.md (2:45), docs/demo-day.md. A copy of the deck is in `../submission/MelaSafe-deck-semifinal.pptx` on Aditya's Mac.
+
+Left, all for people: record the video with docs/video-script.md and upload it; put its link on slide 4 ("[ Add video link ]") and in the README (still the 13 Dec video); flip through the deck once in PowerPoint or Keynote (the agent could not render it); the team runs docs/demo-day.md once.
+
+Source check, so nobody adds these as written above:
+- "3 to 17 times the permission" holds only for Hathras (about 3) and Varanasi (about 17). CUSAT and Chinnaswamy compare with venue capacity, not a permission.
+- "The rule exists, the tool doesn't": Karnataka's is a Bill, not law, and it and Tamil Nadu's order of 5 Jan 2026 exempt traditional religious gatherings. Left off the slides.
+- Pathfinder US$2,640 per licence per year is confirmed (in need-research.md and demo-day.md).
