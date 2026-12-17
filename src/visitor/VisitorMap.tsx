@@ -108,7 +108,7 @@ export default function VisitorMap({ p, me, lang }: { p: VisitorPayload; me: Lat
         id: 'vp-places-label',
         type: 'symbol',
         source: 'vp-places',
-        layout: { 'text-field': ['get', 'label'], 'text-size': 13, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 10 },
+        layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 10 },
         paint: { 'text-color': '#1a1a1a', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       })
     }
