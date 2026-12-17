@@ -137,7 +137,8 @@ export function checkAlerts(layout: Layout, scenario: Scenario, cards: AlertCard
         const closed = { ...layout, elements: layout.elements.map((e) => (e.id === gate.id ? { ...e, role: 'exit' as const } : e)) }
         after = run(closed, scenario)
       } else {
-        const fix = holdingFix(layout, scenario, safeLimit)
+        // A large safe number gives a rate faster than the crowd arrives, which holds nobody: try the slowest batches then.
+        const fix = holdingFix(layout, scenario, safeLimit) ?? holdingFix(layout, scenario, 0)
         if (held === undefined && fix) held = run(layout, applyHolding(scenario, fix))
         after = held ?? null
       }

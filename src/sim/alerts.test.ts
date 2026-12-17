@@ -97,6 +97,10 @@ describe('checkAlerts (A44)', () => {
     expect(out.newAt).toBe('North door')
   }, 60_000)
 
+  it('still tries holding people when the safe number is faster than they arrive', () => {
+    const [out] = checkAlerts(hall(10), rush, [{ ...card, use: undefined, hold: 'the lawn' }], 100_000)
+    expect(out.check).not.toBe('notChecked')
+  })
   it('leaves the "full" card and a card for another layout unchecked', () => {
     const cards = [{ id: 'full', name: '', at: { x: 0, y: 0 }, hold: '', check: 'notChecked' as const }, { ...card, id: 'gone' }]
     expect(checkAlerts(hall(10), rush, cards)).toEqual(cards)

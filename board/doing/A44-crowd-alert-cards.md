@@ -6,7 +6,7 @@
 - Wanted on main by: Thu 17 Dec, 11 AM IST (B53 and D10 build on it)
 - Design: docs/superpowers/specs/2026-12-16-crowd-alerts-design.md, section "Alert cards" (read it first; it decides the scope and was updated after a builder check)
 - Owner: Aditya's Mac (lane A agent)
-- Started: Thu 17 Dec 09:00 IST
+- Started: Thu 17 Dec 08:40 IST
 
 ## Why
 
@@ -30,11 +30,11 @@ Jaiv chose crowd alerts by WhatsApp and a live page (16 Dec). The organiser pres
 
 ## Handoff
 
-Thu 17 Dec 09:20 (lane A, Aditya's Mac). Built.
+Thu 17 Dec 08:50 (lane A, Aditya's Mac). Built.
 
 - `src/sim/alerts.ts`: `crowdAlerts` (from the organiser's run, instant) and `checkAlerts` (slow: use `checkAlertsInWorker`). Card shape is in the file: flat, `use` or `hold` for "on the way", `leave` absent for "stay", `check` is ok / noGain / newCrush / notChecked, `crush` is [before, after] minutes.
 - `visitorPayload` puts unchecked cards in the link by itself; pass `alerts` (checked) and `live` (event id) in its extras. `decodeVisitor` checks both fields.
 - Two calls of ours beyond the design: `noGain` (no new crush, but cuts crush time by under 10%), and crowds over 20,000 are not checked (Chinnaswamy took 208 s).
 - `comeAfterMin` is set only when the run shows a calm time after the crowd. On Pushkar the crush lasts to the end, so the words must not promise a time.
 - Checked with a one-off script over the shown demos, not by a slow test in the pre-push hook: Pushkar `gate-steps`, hold at Parking ground, stay, busy 51 to 150, crush 98.8 to 35.1 min, **16 s** (the 15 s box stays open); Kashi 2 cards, both noGain or ok, 10 s; Chinnaswamy no "leave" lines; visitor links 920 to 1,490 characters.
-
+- Thu 09:00: the holding check gave up ("not checked") when the safe number was faster than the crowd arrives. It now tries the slowest batches then. The example temple card checks ok (22.8 to 0.3 min).
