@@ -156,7 +156,7 @@ Rules:
 - Never suggest a change that is not on the list, such as a new gate, a one-way system or more barriers: the simulator has not checked it.
 - Calm, plain words that a volunteer can follow. No alarm, no blame.
 - Name places by their label ("Main gate"), not their id ("gate-main").
-- Write summary, changes, notes and announcements in {language}. Keep numbers as digits."""
+- Write summary, changes, notes and announcements in {language}. Keep numbers as digits. Write every other word, units included, in {language} too; keep only place names as given."""
 
 
 def build_prompt(req: AdviseRequest) -> Tuple[str, str]:
