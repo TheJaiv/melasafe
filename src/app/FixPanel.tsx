@@ -2,6 +2,7 @@ import type { TrainedPick } from '../demos/trainedPicks'
 import type { FixResult, Layout, Metrics, Scenario } from '../shared/types'
 import { applyFix } from '../sim/fixit'
 import { metricChanges, quickEstimate, verdict, worthListing } from './fixCompare'
+import { reachOf } from './results/reach'
 import { normalizeScenario } from './scenario'
 import { TrainedPickRow } from './TrainedPickRow'
 import { spreadIdea } from './simple/ideas'
@@ -97,6 +98,8 @@ export function FixPanel({
   // A crowd that fits but packs (B48): the search has no change for that, so arriving evenly is offered before it.
   const spread = baseline && baseline.metrics.minutesAboveDanger < 1 ? spreadIdea(layout, scenario, baseline.metrics.peakDensity) : null
   const listed = search.status === 'done' ? search.fixes.flatMap((f, i) => (worthListing(now, search.baseScore, f) ? [{ f, i }] : [])) : []
+  // No crush to take away and everyone got in: an empty list is then not a failure, and must not read like one.
+  const nothingToCut = !!now && now.minutesAboveDanger === 0 && (!baseline || reachOf(baseline, scenario).level === 'all')
 
   return (
     <div className="fix">
@@ -145,7 +148,9 @@ export function FixPanel({
       )}
       {stale && <p className="muted small">The layout or scenario changed since this search. Search again to update.</p>}
       {search.status === 'done' && listed.length === 0 && (
-        <p className="small">None of the changes the simulator can try cuts the risk by 10% or more.</p>
+        <p className="small">
+          {nothingToCut ? 'The crowd fits, so there is no crush risk to reduce.' : 'None of the changes the simulator can try cuts the risk by 10% or more.'}
+        </p>
       )}
       {listed.length > 0 && (
         <ol className="fix-list">

@@ -23,18 +23,13 @@ export function TrainedPickRow({
   /** The check's progress or verdict, when open. */
   children?: ReactNode
 }) {
-  if (!pick) return null
+  // A demo whose pick cannot be applied to its drawing shows no box: there is no suggestion to read or check.
+  if (!pick?.valid || !pick.fix) return null
   return (
     <div className={open ? 'fix-item fix-open trained-pick' : 'fix-item trained-pick'}>
-      {pick.valid && pick.fix ? (
-        <p className="fix-desc">
-          <strong>Our trained model suggests:</strong> {pick.fix.description}.
-        </p>
-      ) : (
-        <p className="fix-desc">
-          <strong>Our trained model’s suggestion does not fit this layout.</strong>
-        </p>
-      )}
+      <p className="fix-desc">
+        <strong>Our trained model suggests:</strong> {pick.fix.description}.
+      </p>
       <p className="muted small">
         Qwen3.5-4B, trained with Adaption on 2,582 examples the simulator checked. Picked ahead of time on a laptop; the simulator checks it now.{' '}
         {TESTED}{' '}
@@ -42,7 +37,7 @@ export function TrainedPickRow({
           How we tested
         </a>
       </p>
-      {pick.valid && pick.fix && !open && (
+      {!open && (
         <button type="button" className="btn" disabled={!canCheck} onClick={onCheck}>
           Check this
         </button>

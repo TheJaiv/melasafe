@@ -18,11 +18,9 @@ describe('TrainedPickRow (B43)', () => {
     expect(html).toContain('Picked ahead of time on a laptop')
   })
 
-  it('says an invalid pick does not fit, with no button', () => {
+  it('shows nothing for a pick that cannot be applied to the drawing', () => {
     const invalid = Object.values(trainedPicks.picks).find((p) => !p.valid)!
-    const html = row(invalid)
-    expect(html).toContain('does not fit this layout')
-    expect(html).not.toContain('Check this')
+    expect(row(invalid)).toBe('')
   })
 
   it('shows nothing for a demo with no pick, or a place of your own', () => {
