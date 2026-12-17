@@ -8,6 +8,8 @@ import { placeAt } from '../newPlace'
 import { buildingUnder, entranceQuestion, entrancesOf, type Paths, setOpenGround } from '../entrances'
 import { EntranceList } from '../EntranceQuestion'
 import { PlaceSearch } from '../PlaceSearch'
+import { area } from '../tileBuildings'
+import { GROUND_SIZES_M, groundUnder, inside, middleOf, squareAt } from './openGround'
 import { PAGES } from '../results/findings'
 import { sameShape } from '../tileBuildings'
 import { fetchTileMap, ROAD_RADIUS_M, withRoads } from '../tileRoads'
@@ -144,6 +146,27 @@ export default function SimpleFlow() {
     setLayout(withEdge(layout, outline))
   }, [map, place, screen])
 
+  // A42: open ground takes its real size. The map's lawn or pitch under the place, when it has one.
+  const grounds = layout && map?.paths && map.origin.lat === layout.origin.lat && map.origin.lng === layout.origin.lng ? map.paths.openGround : undefined
+  const ground = layout && place && grounds ? groundUnder(middleOf(place.points), grounds, layout.walkArea) : null
+
+  function shapeGround(points: Vec2[], placeId: string) {
+    if (!layout) return
+    ownShape.current = true // B37 must not swap the ground for a building that stands on it
+    setSquare(null)
+    setMessage('')
+    setLayout(setOpenGround(withEdge(layout, points), placeId, true))
+  }
+
+  function toggleOpen() {
+    if (!layout || !place) return
+    setAdding(false)
+    setMessage('')
+    if (place.open) return setLayout(setOpenGround(layout, place.id, false))
+    if (ground) return shapeGround(ground.points, place.id)
+    setLayout(setOpenGround(layout, place.id, true))
+  }
+
   function tapDestination(p: Vec2) {
     if (!layout) return
     setMessage('')
@@ -168,6 +191,7 @@ export default function SimpleFlow() {
   function tapWayIn(p: Vec2) {
     if (!layout) return
     if (!inArea(layout, p)) return setMessage('Tap inside the dashed box, where people walk into it.')
+    if (place?.open && inside(p, place.points)) return setMessage('That is on the ground itself. Tap outside its edge, where people walk from.')
     setMessage('')
     setLayout(withWayIn(layout, p, adding))
     setAdding(false)
@@ -317,12 +341,44 @@ export default function SimpleFlow() {
         <>
           <div className="simple-body">
             <p className="simple-hint">
-              {adding ? 'Now tap the edge where the next entrance is.' : 'Tap the edge of the marked place, where the gate or door is. People go in only there.'}
+              {place.open
+                ? 'No gate or door to mark: check the size, then press Next.'
+                : adding
+                  ? 'Now tap the edge where the next entrance is.'
+                  : 'Tap the edge of the marked place, where the gate or door is. People go in only there.'}
             </p>
             <div className="simple-status simple-status-entrance" role="status">
               {message && <p>{message}</p>}
               {place.open ? (
-                <p>Open ground: people can walk in from any side.</p>
+                <>
+                  <p>
+                    Open ground: people can walk in from any side. Marked: about {Math.round(area(place.points)).toLocaleString('en-IN')} m².
+                    {ground?.bigger && ' The ground is bigger than the box we check, so only this part counts.'}
+                  </p>
+                  <div className="simple-sizes" role="group" aria-label="How big is the ground?">
+                    <span className="small muted">How big is it?</span>
+                    {ground && (
+                      <button type="button" className="btn" onClick={() => shapeGround(ground.points, place.id)}>
+                        As on the map
+                      </button>
+                    )}
+                    {GROUND_SIZES_M.map((side) => {
+                      const square = squareAt(middleOf(place.points), side, layout.walkArea)
+                      return (
+                        <button
+                          type="button"
+                          className="btn"
+                          key={side}
+                          // A ground that swallows a way in would let those people arrive without walking.
+                          disabled={waysIn(layout).some((w) => inside(w.points[0], square))}
+                          onClick={() => shapeGround(square, place.id)}
+                        >
+                          {side} m
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
               ) : entrancesOf(layout, place).length > 0 ? (
                 <EntranceList layout={layout} place={place} onLayout={setLayout} />
               ) : null}
@@ -341,11 +397,7 @@ export default function SimpleFlow() {
               type="button"
               className={place.open ? 'btn simple-big simple-on' : 'btn simple-big'}
               aria-pressed={!!place.open}
-              onClick={() => {
-                setAdding(false)
-                setMessage('')
-                setLayout(setOpenGround(layout, place.id, !place.open))
-              }}
+              onClick={toggleOpen}
             >
               It is open ground: people can walk in from any side
             </button>

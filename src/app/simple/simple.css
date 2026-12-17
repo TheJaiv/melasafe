@@ -95,3 +95,7 @@ body[data-check-note] .print-root .ax-page h1::after {
   font-weight: 600;
   margin: 4px 0;
 }
+
+/* A42: the size of open ground. */
+.simple-sizes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.simple-sizes .btn { min-height: 40px; }

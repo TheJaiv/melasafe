@@ -37,6 +37,7 @@ You can also search any place (a misspelt name still finds it), start from where
 2. **Simulation:** runs in your browser in a Web Worker. People walk on a 1 m grid with speed falling with density, cars drive the real road network (roads from OpenStreetMap, read from the map's own vector tiles, so any place works). The same layout, event and seed always give the same result. Crush risk means 5 people per m² or more, the Fruin and Still bands.
 3. **The plan:** the safe limit as a range with its reason, what happens at 1.5, 2 and 3 times the claimed crowd, parking and cars that will not fit, banners and arrows, barricades, volunteer posts (gate cards say by what time how many may have gone in), a timeline, an annexure laid out under NDMA's plan headings.
 4. **Make it safer:** the simulator tries stagger arrivals, holding areas, metered entry, wider or extra gates, one-way roads and moving parking, re-runs each in full, and marks a fix Safer only if the full run says so.
+5. **For visitors, and if it gets crowded:** a visitor link, QR poster and WhatsApp text, and ready-made alerts for each packed gate with one instruction each for people who have not left, are on the way, or are there. For crowds up to 20,000, the simulator tries each gate's advice before it can be sent. The organiser says there is a crowd; the app does not see one.
 
 **The simulation finds the risks and the AI only explains them.** No density number ever comes from a language model.
 
