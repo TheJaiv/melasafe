@@ -26,3 +26,5 @@
 
 ## Handoff
 
+Deferred to Demo Day (Thu 17 Dec 13:20, Aditya's Mac): `/api/alert` still 503 at 13:14, so the design's WhatsApp-only fallback applies (DECISIONS 13:20). Not started.
+

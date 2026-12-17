@@ -16,6 +16,7 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- [A, Thu 17 Dec 13:20] **Alerts go out on WhatsApp only for the resubmission (the design's fallback).** `/api/alert` still answered 503 at 13:14 (H11 not done). `SENDING_PAGE` stays `false` and **D10 waits for Demo Day**, even if H11 lands later today. **For D08 (deck, video, README): show "Send on WhatsApp" on the On the day page; never say open visitor pages update by themselves.** The day page's status line and the message's link label no longer promise live updates.
 - [A, Thu 17 Dec 09:00] **A44, B53 and A41 are built (Aditya's Mac).**
   - **For D10:** the words are in `src/app/alertText.ts`, the cards are `payload.alerts` and the event is `payload.live`. `check` is `ok`, `noGain`, `newCrush` or `notChecked`. `comeAfterMin` is absent when the run shows no calm time. When `/go` is live, set `SENDING_PAGE = true` in `src/app/liveEvent.ts`; until then the On the day page sends each alert on WhatsApp itself.
   - **A41 changes what D08 may quote:** volunteers are now in place 30 minutes before the start (Pushkar: 4:30 AM, not 5:49), and every demo's saved result was made again. Only the timelines changed; all other numbers are byte for byte the same, so the pictures were not redrawn.

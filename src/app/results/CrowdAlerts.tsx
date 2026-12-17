@@ -70,7 +70,9 @@ export function CrowdAlerts({
     <div className="rs-alerts">
       <p className="muted small">If a gate gets crowded on the day, send its alert. Each group of visitors gets its own instruction.</p>
       <p className="small">
-        {live === null
+        {!SENDING_PAGE
+          ? 'Send on WhatsApp, then pick your visitor groups.'
+          : live === null
           ? 'Connecting live alerts…'
           : live.state === 'on'
             ? 'Live alerts: on. Visitors with the page open can be told at once.'

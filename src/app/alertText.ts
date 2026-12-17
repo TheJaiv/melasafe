@@ -103,7 +103,7 @@ export function sentTime(sentAt: number): string {
 /** The WhatsApp text the organiser sends: the whole alert, and the link to the visitor page. The link carries no alert. */
 export function alertMessage(p: Pick<VisitorPayload, 'place' | 'start'>, alert: AlertCard | 'clear', sentAt: number, link: string, lang: VisitorLang): string {
   const hi = lang === 'hi'
-  const map = `${hi ? 'नक्शा और ताज़ा जानकारी' : 'Map and updates'}: ${link}`
+  const map = `${hi ? 'नक्शा और रास्ता' : 'Map and directions'}: ${link}`
   if (alert === 'clear') return `${p.place} (${sentTime(sentAt)})\n${allClearText(lang)}\n${map}`
   const words = alertWords(alert, p.start, lang)
   return [`${p.place}: ${words.head} (${sentTime(sentAt)})`, ...ALERT_GROUPS.map((g) => `${GROUP_LABELS[lang][g]}: ${words[g]}`), map].join('\n')
