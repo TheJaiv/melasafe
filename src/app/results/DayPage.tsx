@@ -1,22 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { EventPlan, Layout, Scenario, Vec2 } from '../../shared/types'
+import type { EventPlan, Layout, Scenario, SimResult, Vec2 } from '../../shared/types'
 import { groupSigns, nextActions } from '../eventPlanView'
 import { clockAt } from '../scenario'
 import { volunteerCards } from '../printText'
 import { cardSpeech, createReader, type SpeakLang } from '../speak'
+import { CrowdAlerts } from './CrowdAlerts'
 
 const centre = (pts: Vec2[]): Vec2 => ({ x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length })
 const n = (v: number) => Math.round(v).toLocaleString('en-IN')
 const ARROW = { straight: 'straight on', left: 'turn left', right: 'turn right' }
 const ARROW_MARK = { straight: '↑', left: '←', right: '→' }
 
-type Part = 'first' | 'hours' | 'volunteers' | 'banners' | 'barricades' | 'parking'
+type Part = 'first' | 'hours' | 'volunteers' | 'banners' | 'barricades' | 'parking' | 'crowded'
 
 /** On the day: one list at a time, each item one tap from its place on the map. */
 export function DayPage({
   plan,
   layout,
   scenario,
+  result,
+  language = 'en',
   nothingToDo,
   startOnVolunteers = false,
   onFocus,
@@ -24,6 +27,10 @@ export function DayPage({
   plan: EventPlan
   layout: Layout
   scenario: Scenario
+  /** The run the plan came from, for the crowd alerts (B53). */
+  result: SimResult
+  /** The papers' language, which the alerts are written in. */
+  language?: 'en' | 'hi'
   /** What to say when the plan has no action of its own. */
   nothingToDo: string
   /** Opened from a volunteer card's QR: start on the volunteers list. */
@@ -96,6 +103,8 @@ export function DayPage({
     { id: 'banners', name: 'Banners', count: String(plan.signs.length) },
     { id: 'barricades', name: 'Barricades', count: String(plan.barricades.length) },
     { id: 'parking', name: 'Parking', count: noCars ? 'not checked' : plan.overflowCars > 0 ? `${n(plan.overflowCars)} short` : String(plan.parking.length) },
+    // Alerts tell people when to come and which way in, so an event where everyone leaves has none.
+    ...(scenario.mode === 'exit-all' ? [] : [{ id: 'crowded' as const, name: 'If it gets crowded', count: '' }]),
   ]
   const item = (key: string, p: Vec2 | undefined, label: string, body: ReactNode) => (
     <li key={key}>
@@ -123,6 +132,7 @@ export function DayPage({
           </button>
         ))}
       </div>
+      {part === 'crowded' && <CrowdAlerts layout={layout} scenario={scenario} result={result} plan={plan} language={language} onFocus={onFocus} />}
       {part === 'first' && (
         <ol className="rs-first">
           {(actions.length ? actions : [nothingToDo]).map((a) => (

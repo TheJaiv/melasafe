@@ -370,6 +370,8 @@ export function Results({
                 plan={plan}
                 layout={layout}
                 scenario={scenario}
+                result={result}
+                language={language}
                 nothingToDo={nothingToDo}
                 startOnVolunteers={toVolunteers}
                 onFocus={(p) => {

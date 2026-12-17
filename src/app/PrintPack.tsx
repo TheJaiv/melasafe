@@ -7,7 +7,9 @@ import { NO_VISITOR_FIELDS, VisitorShare, type VisitorFields } from './VisitorSh
 import { AnnexurePage } from './Annexure'
 import { dayLink, planPayload, type PlanPayload, type RoadsFrom } from './planLink'
 import { cardQr } from './planQr'
+import { saveTold, toldFor } from './liveEvent'
 import { PlanLinkBox, usePlanLink } from './PlanLinkBox'
+import { useEventId } from './useAlerts'
 import { annexureText, causeInHindi, verdictLineHindi, type AnnexureExtra } from './annexureText'
 import { LetterForm, PermissionLetterPage } from './PermissionLetter'
 import { EMPTY_APPLICANT, permissionLetterText, type Applicant } from './permissionLetterText'
@@ -135,8 +137,14 @@ export function PrintPack({
   result?: SimResult
 }) {
   const [date, setDate] = useState(initialDate)
-  const [visitorFields, setVisitorFields] = useState<VisitorFields>(NO_VISITOR_FIELDS)
-  const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap })
+  const [visitorFields, setVisitorFields] = useState<VisitorFields>(() => {
+    const told = toldFor(layout)
+    return told ? { helpline: told.helpline, wear: told.wear, meetAt: told.meetAt } : NO_VISITOR_FIELDS
+  })
+  // B53: the alert messages link to the same visitor page, and the plan link carries the same event.
+  useEffect(() => saveTold(layout, { ...visitorFields, date }), [layout, visitorFields, date])
+  const event = useEventId(layout)
+  const payload = planPayload(layout, scenario, roadsFrom, { date, planView: !realMap, live: event })
   const link = usePlanLink(payload)
   const dayQr = useMemo(() => (link ? cardQr(dayLink(link)) : null), [link])
   const [view, setView] = useState<View | null>(null)

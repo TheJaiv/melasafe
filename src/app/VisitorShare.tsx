@@ -5,6 +5,7 @@ import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Layout, Scenario, SimResult } from '../shared/types'
 import { copyText } from './copyText'
 import { qrPath } from './planQr'
+import { useAlertCards, useLive } from './useAlerts'
 import { whatsappUrl } from './printText'
 import { visitorLink, type VisitorPayload } from './visitorLink'
 import { visitorPayload } from './visitorPayload'
@@ -22,11 +23,22 @@ export const NO_VISITOR_FIELDS: VisitorFields = { helpline: '', wear: '', meetAt
 
 /** The payload and its link for the run on screen; typing waits a moment so every key does not remake the link. */
 function useVisitor(layout: Layout, scenario: Scenario, result: SimResult, plan: EventPlan, date: string, fields: VisitorFields) {
+  // B53: the link carries the alert cards, and the event visitors listen to when live alerts are set up.
+  const { cards } = useAlertCards(layout, scenario, result, plan)
+  const live = useLive(layout, cards !== null)
+  const event = live?.state === 'on' ? live.event : undefined
   const [made, setMade] = useState<{ payload: VisitorPayload; link: string } | null | 'waiting'>('waiting')
   useEffect(() => {
     let live = true
     const timer = setTimeout(() => {
-      visitorPayload(layout, scenario, result, plan, { date, helpline: fields.helpline, wear: fields.wear, meetAt: fields.meetAt || undefined })
+      visitorPayload(layout, scenario, result, plan, {
+        date,
+        helpline: fields.helpline,
+        wear: fields.wear,
+        meetAt: fields.meetAt || undefined,
+        alerts: cards ?? undefined,
+        live: event,
+      })
         .then(async (payload) => {
           const link = payload ? await visitorLink(location.origin, payload) : null
           if (live) setMade(payload && link ? { payload, link } : null)
@@ -37,7 +49,7 @@ function useVisitor(layout: Layout, scenario: Scenario, result: SimResult, plan:
       live = false
       clearTimeout(timer)
     }
-  }, [layout, scenario, result, plan, date, fields.helpline, fields.wear, fields.meetAt])
+  }, [layout, scenario, result, plan, date, fields.helpline, fields.wear, fields.meetAt, cards, event])
   return made
 }
 

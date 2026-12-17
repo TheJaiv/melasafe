@@ -223,3 +223,12 @@
   .rs-player .btn { flex: 1; }
   .rs-player .timeline { min-width: 100%; }
 }
+
+/* B53: crowd alerts on the On the day page. */
+.rs-alerts { display: grid; gap: 10px; justify-items: start; }
+.rs-alerts p { margin: 0; }
+.rs-alert-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.rs-alert-list li { display: grid; gap: 6px; justify-items: start; border-top: 1px solid var(--control, #c9c9c2); padding-top: 12px; }
+.rs-alert-list dl { margin: 0; display: grid; gap: 4px; }
+.rs-alert-list dt { color: var(--soft); font-size: 13px; }
+.rs-alert-list dd { margin: 0; }

@@ -43,6 +43,7 @@ import { inputKey, useSimulation } from './app/useSimulation'
 import { DemoMap, DemoMapKey } from './demos/DemoMap'
 import { findDemo } from './demos/demos'
 import { BacktestBox } from './app/BacktestBox'
+import { rememberEvent } from './app/liveEvent'
 import { expectedPeople } from './sim'
 import type { ArrivalSlot, Language, Layout, RoadNetwork, Scenario, Vec2 } from './shared/types'
 
@@ -264,6 +265,7 @@ export default function App() {
       .catch(() => ({ roads: { nodes: [], segments: [] } as RoadNetwork, found: undefined }))
       .then(({ roads: r, found }) => {
         setLinkDate(p.date ?? '')
+        rememberEvent(p.layout, p.live)
         const demo = p.roads !== 'tiles' ? findDemo(p.roads.demo) : undefined
         openDemo(withRoads({ ...p.layout, roads: r }, r), normalizeScenario(p.scenario), !!p.planView, demo?.planNote, p.roads, found)
       })

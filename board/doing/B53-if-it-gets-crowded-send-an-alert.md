@@ -5,8 +5,8 @@
 - Files: src/app/alertText.ts (new), src/app/planLink.ts (`live` in the payload), the On the day page, the Share page's For visitors block
 - Wanted on main by: `alertText.ts` Thu 17 Dec, 11 AM IST (D10 uses it); the rest live by Thu 3 PM IST
 - Design: docs/superpowers/specs/2026-12-16-crowd-alerts-design.md, sections "What people see" and "Organiser side" (updated after a builder check: sending happens on the sending page, D10; no alerts inside links)
-- Owner:
-- Started:
+- Owner: Aditya's Mac (lane A agent; lane B was not running it)
+- Started: Thu 17 Dec 08:40 IST
 
 ## Steps
 
@@ -24,3 +24,7 @@
 
 ## Handoff
 
+Thu 17 Dec 09:00. Built: `alertText.ts`, `liveEvent.ts` (event, key, sending link), `useAlerts.ts`, "If it gets crowded" on the On the day page, `live` in the plan link and visitor link. Tests: `alertText.test.ts`, `liveEvent.test.ts`. Checked once on the dev server (example temple): cards and For visitors show, no render loop.
+
+- **For whoever builds D10:** when `/go` is on the site, set `SENDING_PAGE = true` in `src/app/liveEvent.ts`. Until then the day page hides "Open the sending page" and gives "Send on WhatsApp" per card instead, so alerts work without D10 and without H11.
+- Open: the "Open the sending page" box (needs D10), the live-site check at 390 and 1366 px, and card words in Hindi by a Hindi reader.

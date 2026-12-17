@@ -15,6 +15,8 @@ export interface PlanPayload {
   date?: string
   /** Shown as a plan, without the real map. */
   planView?: boolean
+  /** The event crowd alerts are sent to (C25), so another device uses the same one. Never its key. */
+  live?: string
 }
 
 /** A QR code on paper stays easy to scan up to about this many characters. Longer links print as text only. */
@@ -37,7 +39,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
 }
 
 /** Only what the link needs: the layout without roads, rounded to 10 cm, and the scenario. */
-export function planPayload(layout: Layout, scenario: Scenario, roads: RoadsFrom, extra: { date?: string; planView?: boolean } = {}): PlanPayload {
+export function planPayload(layout: Layout, scenario: Scenario, roads: RoadsFrom, extra: { date?: string; planView?: boolean; live?: string | null } = {}): PlanPayload {
   const { roads: _roads, ...rest } = layout
   const round = (v: number) => Math.round(v * 10) / 10
   const elements = rest.elements.map((e) => ({ ...e, points: e.points.map((p) => ({ x: round(p.x), y: round(p.y) })) }))
@@ -48,6 +50,7 @@ export function planPayload(layout: Layout, scenario: Scenario, roads: RoadsFrom
     roads,
     ...(extra.date ? { date: extra.date } : {}),
     ...(extra.planView ? { planView: true } : {}),
+    ...(extra.live ? { live: extra.live } : {}),
   }
 }
 
