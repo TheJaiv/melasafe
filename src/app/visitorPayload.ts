@@ -1,6 +1,7 @@
 // A43: what goes in the visitor link, made in the organiser's browser from the run on screen. Apart from visitorLink.ts because this
 // side needs the simulator's code and the visitor's phone must not load it.
 import type { EventPlan, Layout, LayoutElement, Scenario, SimResult, Vec2 } from '../shared/types'
+import { crowdAlerts, type AlertCard } from '../sim/alerts'
 import { visitorSummary, type VisitorPlace } from '../sim/visitor'
 import { isExitRun } from './firstScreens'
 import { QR_MAX_CHARS } from './planLink'
@@ -16,6 +17,10 @@ export interface VisitorExtras {
   wear?: string
   /** Id of the post the organiser picked to meet at. */
   meetAt?: string
+  /** The cards after their check in the simulator (A44); unset, they go in unchecked. */
+  alerts?: AlertCard[]
+  /** The event alerts are sent to (C25). */
+  live?: string
 }
 
 /** Longer than any address the app runs at, so the link fits wherever it is made. */
@@ -38,6 +43,7 @@ export async function visitorPayload(layout: Layout, scenario: Scenario, result:
   const helpline = said(extras.helpline)
   const wear = said(extras.wear)
   const picked = summary.posts.find((v) => v.id === extras.meetAt)?.id ?? summary.meetAt
+  const alerts = (extras.alerts ?? crowdAlerts(layout, scenario, result, summary)).map((c) => ({ ...c, at: metre(c.at) }))
   const payload: VisitorPayload = {
     v: 1,
     kind: 'visitor',
@@ -57,17 +63,30 @@ export async function visitorPayload(layout: Layout, scenario: Scenario, result:
     parking: onMetre(summary.parking),
     posts: onMetre(summary.posts),
     ...(picked && { meetAt: picked }),
+    ...(alerts.length > 0 && { alerts }),
+    ...(extras.live && { live: extras.live }),
   }
   return fitted(payload, onePerName(of('target')))
 }
 
-/** The least cut that fits a QR code: first coarser outlines, then one outline round all parts of a place, then no volunteers' duties,
- * then not where people come from. If even that is too long the link still works, and `qrPath` gives no code for it. */
-async function fitted(full: VisitorPayload, round: Vec2[][]): Promise<VisitorPayload> {
+/** Keeps the first `n` gate alerts; "full" is never dropped. */
+function fewerAlerts(p: VisitorPayload, n: number): VisitorPayload {
+  const { alerts, ...rest } = p
+  const kept = [...(alerts ?? []).filter((c) => c.id !== 'full').slice(0, n), ...(alerts ?? []).filter((c) => c.id === 'full')]
+  return kept.length > 0 ? { ...rest, alerts: kept } : rest
+}
+
+/** The least cut that fits a QR code: first the third alert, then coarser outlines, then one outline round all parts of a place, then
+ * no volunteers' duties, then not where people come from, then fewer alerts. If even that is too long the link still works, and
+ * `qrPath` gives no code for it. */
+async function fitted(all: VisitorPayload, round: Vec2[][]): Promise<VisitorPayload> {
+  if ((await visitorLink(LONG_ORIGIN, all)).length <= QR_MAX_CHARS) return all
+  const full = fewerAlerts(all, 2)
   const spots = (outlines: Vec2[][], m: number) => ({ ...full, spot: outlines.map((o) => simplifyOutline(o, m)) })
   const smallest = spots(round, 8)
   const noDuties = { ...smallest, posts: smallest.posts.map((v) => ({ ...v, duty: '' })) }
-  const tries = [full, spots(full.spot, 1), spots(full.spot, 2), spots(full.spot, 4), spots(round, 2), smallest, noDuties, { ...noDuties, from: [] }]
+  const noFrom = { ...noDuties, from: [] }
+  const tries = [full, spots(full.spot, 1), spots(full.spot, 2), spots(full.spot, 4), spots(round, 2), smallest, noDuties, noFrom, fewerAlerts(noFrom, 1), fewerAlerts(noFrom, 0)]
   for (const t of tries) if ((await visitorLink(LONG_ORIGIN, t)).length <= QR_MAX_CHARS) return t
   return tries[tries.length - 1]
 }

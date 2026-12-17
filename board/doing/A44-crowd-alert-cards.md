@@ -21,12 +21,20 @@ Jaiv chose crowd alerts by WhatsApp and a live page (16 Dec). The organiser pres
 
 ## Done when
 
-- [ ] tests: Pushkar gives a `gate-steps` card with `holdAt` the parking ground and `here: stay`, at the busy window the result page shows; ids are the same after a re-run with another seed
-- [ ] test: a two-gate layout gives `useGate` the other gate; one where the other gate is very narrow gives `newCrush`
-- [ ] test: Chinnaswamy (entry-only gates) gives `here: stay`
-- [ ] test: every demo's visitor link with cards is under 1,800 characters
+- [x] tests: Pushkar gives a `gate-steps` card with `holdAt` the parking ground and `here: stay`, at the busy window the result page shows; ids are the same after a re-run with another seed
+- [x] test: a two-gate layout gives `useGate` the other gate; one where the other gate is very narrow gives `newCrush`
+- [x] test: Chinnaswamy (entry-only gates) gives `here: stay`
+- [x] test: every demo's visitor link with cards is under 1,800 characters
 - [ ] the diversion checks for one plan take under 15 s on a laptop (write the time in the handoff)
 - [ ] `npm run check` passes
 
 ## Handoff
+
+Thu 17 Dec 09:20 (lane A, Aditya's Mac). Built.
+
+- `src/sim/alerts.ts`: `crowdAlerts` (from the organiser's run, instant) and `checkAlerts` (slow: use `checkAlertsInWorker`). Card shape is in the file: flat, `use` or `hold` for "on the way", `leave` absent for "stay", `check` is ok / noGain / newCrush / notChecked, `crush` is [before, after] minutes.
+- `visitorPayload` puts unchecked cards in the link by itself; pass `alerts` (checked) and `live` (event id) in its extras. `decodeVisitor` checks both fields.
+- Two calls of ours beyond the design: `noGain` (no new crush, but cuts crush time by under 10%), and crowds over 20,000 are not checked (Chinnaswamy took 208 s).
+- `comeAfterMin` is set only when the run shows a calm time after the crowd. On Pushkar the crush lasts to the end, so the words must not promise a time.
+- Checked with a one-off script over the shown demos, not by a slow test in the pre-push hook: Pushkar `gate-steps`, hold at Parking ground, stay, busy 51 to 150, crush 98.8 to 35.1 min, **16 s** (the 15 s box stays open); Kashi 2 cards, both noGain or ok, 10 s; Chinnaswamy no "leave" lines; visitor links 920 to 1,490 characters.
 

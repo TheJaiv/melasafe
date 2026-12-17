@@ -3,6 +3,7 @@
 // cheap phone, so it must not import the simulator; making the payload is visitorPayload.ts.
 import { toLatLng } from '../shared/geo'
 import type { LatLng, Vec2 } from '../shared/types'
+import type { AlertCard } from '../sim/alerts'
 import type { VisitorPlace, VisitorSummary } from '../sim/visitor'
 import { packJson, unpackJson } from './planLink'
 
@@ -28,6 +29,9 @@ export interface VisitorPayload extends VisitorSummary {
   helpline?: string
   /** What the volunteers wear. */
   wear?: string
+  /** The alerts the organiser can send (A44), and the event they are sent to (C25). Absent in older links. */
+  alerts?: AlertCard[]
+  live?: string
 }
 
 export const VISITOR_PATH = '/go'
@@ -67,6 +71,20 @@ const shape = (fields: Record<string, Check>): Check => (v) =>
 const point = shape({ x: num, y: num })
 const spanFields = { fromMin: num, toMin: num }
 const placeFields = { name: text, at: point }
+const matches = (re: RegExp): Check => (v) => typeof v === 'string' && re.test(v)
+const isCard = shape({
+  id: matches(/^[a-z0-9-]{1,24}$/),
+  name: text,
+  at: point,
+  busy: optional(shape(spanFields)),
+  comeAfterMin: optional(num),
+  use: optional(text),
+  hold: optional(text),
+  leave: optional(text),
+  check: matches(/^(ok|noGain|newCrush|notChecked)$/),
+  crush: optional((v) => Array.isArray(v) && v.length === 2 && v.every(num)),
+  newAt: optional(text),
+})
 const isPayload = shape({
   v: (v) => v === 1,
   kind: (v) => v === 'visitor',
@@ -92,5 +110,7 @@ const isPayload = shape({
   posts: listOf(shape({ ...placeFields, id: text, duty: text })),
   postsTime: optional(shape(spanFields)),
   meetAt: optional(text),
+  alerts: optional(listOf(isCard)),
+  live: optional(matches(/^[A-Za-z0-9_-]{16}$/)),
 })
 const isVisitor = (v: unknown): v is VisitorPayload => isPayload(v)
