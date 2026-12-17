@@ -27,12 +27,12 @@ const PUSHKAR = {
   crush: 'near the sanctum, 5:51 to 7:30 AM',
   actions: [
     '5:51 to 7:30 AM: pause entry at the sanctum and let people in in batches.',
-    'Have 16 volunteers in place before 5:49 AM.',
+    'Have 16 volunteers in place by 4:30 AM.',
     '66 cars will not fit: ask guests to share cars or come by auto, or find more parking.',
   ],
   parking: '66 cars find no space.',
   banners: 'S1 to S4, to lead cars to it.',
-  volunteers: '16 people at 5 posts, 5:49 AM to 7:30 AM.',
+  volunteers: '16 people at 5 posts, 4:30 AM to 7:30 AM.',
   banner: 'S1, for cars. Put it near the main steps (north).',
   card: {
     post: 'V1 · 8 people',

@@ -155,6 +155,8 @@ function stopRule(checks: NonNullable<EventPlan['posts'][number]['stopEntry']>, 
   }
 }
 
+const ownDuty = (written: string | undefined) => (written && !/[\d०-९]{1,2}:[\d०-९]{2}/.test(written) ? written : '')
+
 /**
  * One card per post: id, place, duty (the written duty card by id, else the plan's) and the time window.
  * `language` (B47) is the papers' language; without it, the written plan's. In Hindi the planner's duty is translated.
@@ -163,14 +165,18 @@ export function volunteerCards(plan: EventPlan, layout: Layout, scenario: Scenar
   const lang = language ?? safety?.language ?? 'en'
   const hi = lang === 'hi'
   const cards = new Map((writtenIn(safety, language)?.postCards ?? []).map((c) => [c.id, clean(c.text)]))
-  const window = timelineWindow(plan.timeline, scenario.startClock)
+  // A full place has no "Everyone is in" line, but people are still turned back until the last have come, and the
+  // stop-entry counts run until then (A41).
+  const stillComing = scenario.mode === 'exit-all' || plan.timeline.length === 0 ? [] : [{ atMin: scenario.arrivalEndMin, text: '' }]
+  const window = timelineWindow([...plan.timeline, ...stillComing], scenario.startClock)
   return plan.posts.map((v) => {
     const place = nearestLabel(layout, v.p)
     return {
       id: v.id,
       people: v.people,
       place: hi ? placeInHindi(place) : place,
-      duty: cards.get(v.id) || (hi ? dutyInHindi(v.duty) : v.duty),
+      // A written card with its own clock times would give one post two shifts (A41): the planner's duty is used instead.
+      duty: ownDuty(cards.get(v.id)) || (hi ? dutyInHindi(v.duty) : v.duty),
       ...(v.stopEntry?.length && { stop: stopRule(v.stopEntry, lang) }),
       window: hi ? window.replace(' to ', ' से ') + (window.includes(' to ') ? ' तक' : '') : window,
     }

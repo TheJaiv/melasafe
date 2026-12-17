@@ -123,9 +123,8 @@ describe('the planner sentences in Hindi (B47)', () => {
   })
 
   it('translates the timeline and the checked barricades', () => {
-    expect(timelineInHindi('Busiest arrivals: about 839 people in 5 minutes. Have every volunteer in place before this')).toBe(
-      'सबसे ज़्यादा लोग आते हैं: 5 मिनट में लगभग 839 लोग। इससे पहले हर स्वयंसेवक अपनी जगह पर हो',
-    )
+    expect(timelineInHindi('Busiest arrivals: about 839 people in 5 minutes')).toBe('सबसे ज़्यादा लोग आते हैं: 5 मिनट में लगभग 839 लोग')
+    expect(timelineInHindi('Every volunteer in their place')).toBe('हर स्वयंसेवक अपनी जगह पर हो')
     expect(timelineInHindi('Crowded near Main gate: keep people moving and watch the gate')).toBe('Main gate के पास भीड़: लोगों को चलते रहने दें और द्वार पर नज़र रखें')
     expect(timelineInHindi('The place full at 1,200 people: shut the gates and turn people back on the approach roads')).toMatch(/^स्थान 1,200 लोगों पर भर गया/)
     expect(

@@ -154,14 +154,10 @@ export function barricadeInHindi(reason: string): string {
 
 // ------------------------------------------------------------------ the timeline (eventPlan.ts)
 
-const READY = /\. Have every volunteer in place before this$/
-const READY_HI = '। इससे पहले हर स्वयंसेवक अपनी जगह पर हो'
-
 /** A timeline line in Hindi ("Parking A full: send cars to Parking B"). */
 export function timelineInHindi(text: string): string {
-  const ready = READY.test(text.trim())
-  const t = text.trim().replace(READY, '')
-  const hi = byRules(t, [
+  const hi = byRules(text.trim(), [
+    [/^Every volunteer in their place$/, () => 'हर स्वयंसेवक अपनी जगह पर हो'],
     [/^Busiest arrivals: about ([\d,]+) people in 5 minutes$/, (n) => `सबसे ज़्यादा लोग आते हैं: 5 मिनट में लगभग ${n} लोग`],
     [/^(.+) full: send cars to (.+)$/, (a, b) => `${a} भर गई: गाड़ियाँ ${b} भेजें`],
     [/^(.+) full: no parking left, turn cars away$/, (a) => `${a} भर गई: अब पार्किंग नहीं बची, गाड़ियाँ लौटाएँ`],
@@ -174,7 +170,7 @@ export function timelineInHindi(text: string): string {
     [/^Everyone is in$/, () => 'सब अंदर आ गए'],
     [/^Everyone is out$/, () => 'सब बाहर निकल गए'],
   ])
-  return hi === null ? text : hi + (ready ? READY_HI : '')
+  return hi ?? text
 }
 
 // ------------------------------------------------------------------ dates

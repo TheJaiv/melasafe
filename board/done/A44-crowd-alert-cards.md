@@ -26,7 +26,7 @@ Jaiv chose crowd alerts by WhatsApp and a live page (16 Dec). The organiser pres
 - [x] test: Chinnaswamy (entry-only gates) gives `here: stay`
 - [x] test: every demo's visitor link with cards is under 1,800 characters
 - [ ] the diversion checks for one plan take under 15 s on a laptop (write the time in the handoff)
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 
 ## Handoff
 
@@ -38,3 +38,7 @@ Thu 17 Dec 08:50 (lane A, Aditya's Mac). Built.
 - `comeAfterMin` is set only when the run shows a calm time after the crowd. On Pushkar the crush lasts to the end, so the words must not promise a time.
 - Checked with a one-off script over the shown demos, not by a slow test in the pre-push hook: Pushkar `gate-steps`, hold at Parking ground, stay, busy 51 to 150, crush 98.8 to 35.1 min, **16 s** (the 15 s box stays open); Kashi 2 cards, both noGain or ok, 10 s; Chinnaswamy no "leave" lines; visitor links 920 to 1,490 characters.
 - Thu 09:00: the holding check gave up ("not checked") when the safe number was faster than the crowd arrives. It now tries the slowest batches then. The example temple card checks ok (22.8 to 0.3 min).
+
+## Result
+
+Alert cards from the run, each diversion tried in the simulator. `npm run check` passes (773 tests). The 15 s box is open: Pushkar takes 16 s, in a worker, and the cards show at once while it runs.

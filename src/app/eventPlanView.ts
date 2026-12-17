@@ -55,12 +55,11 @@ export function nextActions(plan: EventPlan, scenario: Scenario): string[] {
   const actions: string[] = []
   const w = crushWindow(plan.timeline)
   const risky = w && plan.timeline.find((t) => t.atMin === w.atMin && t.untilMin === w.untilMin)
-  if (w && risky) actions.push(`${timeRange(scenario, w.atMin, w.untilMin)}: ${risky.text.replace(/\. Have every volunteer in place before this$/, '')}`)
+  if (w && risky) actions.push(`${timeRange(scenario, w.atMin, w.untilMin)}: ${risky.text}`)
   const people = plan.posts.reduce((a, p) => a + p.people, 0)
   if (people > 0) {
-    const ready = plan.timeline.find((t) => /volunteer in place/i.test(t.text))
-    const then = ready === risky ? 'when it starts to pack' : 'when arrivals are busiest'
-    const by = ready ? ` before ${clockAt(scenario.startClock, ready.atMin)}, ${then}` : ''
+    const ready = plan.timeline.find((t) => /volunteer in their place/i.test(t.text))
+    const by = ready ? ` by ${clockAt(scenario.startClock, ready.atMin)}` : ''
     actions.push(`Have ${n(people)} volunteers in place${by}.`)
   }
   if (plan.overflowCars > 0) {

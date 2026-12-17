@@ -112,6 +112,8 @@ export function visitorSummary(layout: Layout, scenario: Scenario, result: SimRe
   const levels = Array.from(danger, (hit, slot): CrowdLevel => (hit ? 2 : amberSec[slot] >= CROWDED_SEC || inWindow(slot) ? 1 : 0))
   const full = result.full?.[0]?.atMin
   const times = plan.timeline.flatMap((t) => [t.atMin, t.untilMin ?? t.atMin])
+  // As on the volunteer cards (A41): volunteers stay at least while people are still arriving.
+  if (times.length > 0 && scenario.mode !== 'exit-all') times.push(scenario.arrivalEndMin)
   const meet = meetingPost(plan.posts, crowded, busiestWay(ways, near))
   return {
     endMin,

@@ -212,23 +212,23 @@ function crowdWindow(result: SimResult, limit: number): { from: number; to: numb
   return Number.isFinite(from) ? { from: minutes(from), to: minutes(to), at: worst.at } : null
 }
 
-/** The volunteers are told to be there before the first trouble: the busiest arrivals, or a crowd that packs before them. */
-const READY = '. Have every volunteer in place before this'
+/** Volunteers are in place this long before the first people arrive, or before the event starts if that is earlier (A41). */
+const IN_PLACE_EARLY_MIN = 30
+const IN_PLACE = 'Every volunteer in their place'
 
 export function planTimeline(layout: Layout, scenario: Scenario, result: SimResult, parking: PlanLot[]): PlanTimeItem[] {
-  const items: PlanTimeItem[] = []
+  // The volunteer cards, the visitor page and "Do first" all take the start of the shift from this line.
+  const items: PlanTimeItem[] = [{ atMin: Math.min(0, scenario.arrivalStartMin) - IN_PLACE_EARLY_MIN, text: IN_PLACE }]
   const danger = crowdWindow(result, DENSITY_DANGER)
   const window = danger ?? crowdWindow(result, DENSITY_AMBER)
-  let packsFirst = false
 
   if (scenario.mode !== 'exit-all') {
     const peak = busiestArrivals(scenario)
     if (peak) {
-      packsFirst = !!window && window.from < peak.from
       items.push({
         atMin: peak.from,
         untilMin: peak.from + PEAK_WINDOW_MIN,
-        text: `Busiest arrivals: about ${Math.round(peak.people).toLocaleString('en-IN')} people in 5 minutes${packsFirst ? '' : READY}`,
+        text: `Busiest arrivals: about ${Math.round(peak.people).toLocaleString('en-IN')} people in 5 minutes`,
       })
     }
   }
@@ -244,7 +244,7 @@ export function planTimeline(layout: Layout, scenario: Scenario, result: SimResu
     items.push({
       atMin: window.from,
       ...(window.to > window.from && { untilMin: window.to }),
-      text: `${danger ? `Crush risk near ${near}: pause entry and let people in in batches` : `Crowded near ${near}: keep people moving and watch the gate`}${packsFirst ? READY : ''}`,
+      text: `${danger ? `Crush risk near ${near}: pause entry and let people in in batches` : `Crowded near ${near}: keep people moving and watch the gate`}`,
     })
   }
 

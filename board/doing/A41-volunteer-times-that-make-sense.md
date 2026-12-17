@@ -5,8 +5,8 @@
 - Files: src/sim/eventPlan.ts (planTimeline, nextActions), src/app/printText.ts (cards, with lane B)
 - Wanted on live by: Thu 17 Dec, 4 PM IST
 - Priority: see the semi-final order in DECISIONS.md
-- Owner:
-- Started:
+- Owner: Aditya's Mac (lane A agent)
+- Started: Thu 17 Dec 08:50 IST
 
 ## The bugs (16 Dec review)
 
@@ -22,6 +22,14 @@
 
 ## Done when
 
-- [ ] tests for the three cases above, in English and Hindi
-- [ ] the Pushkar demo's papers show the new times
+- [x] tests for the three cases above, in English and Hindi
+- [x] the Pushkar demo's papers show the new times
 - [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+
+## Handoff
+
+Thu 17 Dec 09:05. Built. The first timeline line is "Every volunteer in their place", 30 minutes before the start (or the first arrivals if earlier); cards, "Do first" and the visitor page read their start from it. A card's end runs until the last people are due. A written card that carries its own clock times is replaced by the planner's duty.
+
+- Demo results made again; only the timelines changed (checked field by field), so `demo-pictures` was not run: pictures do not read the timeline.
+- Pushkar now: 16 volunteers, 4:30 to 7:30 AM, check counts 5:30 to 7:00.
+- Open: the live-site check at 390 and 1366 px.

@@ -162,6 +162,23 @@ describe('volunteerCards', () => {
     expect(cards[0].duty).toBe('द्वार पर लोगों को चलते रखें')
     expect(cards[1].duty).toBe('Close Parking A when full and send cars to Parking B')
   })
+  it('keeps one shift per post: a written card with its own times is not used (A41)', () => {
+    const timed = { ...hindi, postCards: [{ id: 'V1', text: '05:00 - 07:30 द्वार पर रहें' }] }
+    for (const language of ['en', 'hi'] as const) {
+      const [card] = volunteerCards(plan, shantiVihar, scenario, { ...timed, language }, language)
+      expect(card.duty).not.toMatch(/\d{1,2}:\d{2}/)
+      expect(card.window).toBeTruthy()
+    }
+  })
+})
+
+describe('the shift on a volunteer card (A41)', () => {
+  it('runs until the last people have come, so no check time falls after it', () => {
+    // A full place: the timeline ends before the arrivals do.
+    const full: EventPlan = { ...plan, timeline: [{ atMin: -30, text: 'Every volunteer in their place' }, { atMin: 20, text: 'Full' }] }
+    const late = { ...scenario, arrivalEndMin: 90 }
+    expect(volunteerCards(full, shantiVihar, late, null)[0].window).toBe('6:30 PM to 8:30 PM')
+  })
 })
 
 describe('planLists', () => {

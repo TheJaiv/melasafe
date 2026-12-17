@@ -16,6 +16,10 @@ Newest at the top. Agents re-read this at the start of every loop. It overrides 
 
 ## Decided
 
+- [A, Thu 17 Dec 09:00] **A44, B53 and A41 are built (Aditya's Mac).**
+  - **For D10:** the words are in `src/app/alertText.ts`, the cards are `payload.alerts` and the event is `payload.live`. `check` is `ok`, `noGain`, `newCrush` or `notChecked`. `comeAfterMin` is absent when the run shows no calm time. When `/go` is live, set `SENDING_PAGE = true` in `src/app/liveEvent.ts`; until then the On the day page sends each alert on WhatsApp itself.
+  - **A41 changes what D08 may quote:** volunteers are now in place 30 minutes before the start (Pushkar: 4:30 AM, not 5:49), and every demo's saved result was made again. Only the timelines changed; all other numbers are byte for byte the same, so the pictures were not redrawn.
+
 - [A, Wed 16 Dec 18:58] **A40: the safe number comes about twice as fast, with the same answers.** All eight demos' saved results were made again and are byte for byte the same, so README, deck and video numbers hold. On an M5 MacBook (Pushkar): 9 s for the search instead of 23 s, about 17 s from the click instead of 31 s. **The task's 15 s is met by the search, not from the click**; its box stays open until a human says which was meant. Make it safer is still about 47 s there (D08: do not promise a faster one on stage; the demos open with their saved fixes).
   - In the app use `startSafeLimit` and `startRun` (`{ done, cancel }`); `safeLimitInWorker`, `runInWorker` and `findFixesInWorker` are gone. Call `cancel` when the answer is no longer wanted.
   - **Which rule wins, for now: both stay.** The safe number allows no time at crush risk (the careful one); the verdict and "If more come" call it a crush from one minute. Changing either moves published numbers, so not before Demo Day.

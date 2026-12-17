@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { exampleEveningRush, exampleTemple } from '../shared/examples'
-import type { Frame, Metrics, SimResult } from '../shared/types'
+import type { Frame, Metrics, Scenario, SimResult } from '../shared/types'
 import { DENSITY_AMBER } from '../shared/types'
 import { buildEventPlan, planTimeline } from './eventPlan'
 import { expectedPeople } from './safeLimit'
@@ -54,17 +54,12 @@ describe('buildEventPlan on the example temple', () => {
   })
 })
 
-describe('when volunteers must be there', () => {
-  const ready = (frames: Frame[]) => planTimeline(exampleTemple, exampleEveningRush, run({}, { frames }), []).filter((t) => /every volunteer in place/.test(t.text))
-  it('is before the busiest arrivals, or before the crowd packs if that is earlier', () => {
-    const last = ready([frame(0, 1)])
-    expect(last).toHaveLength(1)
-    expect(last[0].text).toMatch(/^Busiest arrivals/)
-    const busiest = last[0].atMin
-    const early = ready([frame((busiest - 5) * 60, 6), frame((busiest + 5) * 60, 6)])
-    expect(early).toHaveLength(1)
-    expect(early[0].text).toMatch(/^Crush risk/)
-    expect(early[0].atMin).toBeLessThan(busiest)
+describe('when volunteers must be there (A41)', () => {
+  const ready = (scenario: Scenario, frames: Frame[]) => planTimeline(exampleTemple, scenario, run({}, { frames }), [])[0]
+  it('is 30 minutes before the start, even when people come later or the crowd packs early', () => {
+    expect(ready(exampleEveningRush, [frame(0, 1)])).toEqual({ atMin: -30, text: 'Every volunteer in their place' })
+    expect(ready({ ...exampleEveningRush, arrivalStartMin: 45 }, [frame(60, 6)]).atMin).toBe(-30)
+    expect(ready({ ...exampleEveningRush, arrivalStartMin: -60 }, [frame(0, 1)]).atMin).toBe(-90)
   })
 })
 

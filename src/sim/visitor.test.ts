@@ -86,7 +86,7 @@ describe('visitorSummary (A43)', () => {
     const s = visitorSummary(layout([gate('g', 0), lot]), scenario, run(() => []), plan)!
     expect(s.parking).toEqual([{ name: 'Parking A', at: { x: 15, y: 15 }, capacity: 40, fullAtMin: 20 }])
     expect(s.carsWithoutSpace).toBe(12)
-    expect(s.postsTime).toEqual({ fromMin: 20, toMin: 41 })
+    expect(s.postsTime).toEqual({ fromMin: 20, toMin: 60 }) // 60: the last people are due then (A41)
     expect(s.posts[0].duty).toBe('Direct cars; when full, close it and turn cars away politely')
   })
 
