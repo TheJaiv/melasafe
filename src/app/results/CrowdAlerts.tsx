@@ -112,8 +112,9 @@ export function CrowdAlerts({
                 ))}
               </dl>
               {!checking && <p className="muted small">{checkLine(card, language)}</p>}
+              {/* Not until the check is done: a way round that it finds unsafe must never go out. */}
               {!made?.go && (
-                <button type="button" className="btn" disabled={!made} onClick={() => send(card)}>
+                <button type="button" className="btn" disabled={!made || checking} onClick={() => send(card)}>
                   Send on WhatsApp
                 </button>
               )}

@@ -28,3 +28,5 @@ Thu 17 Dec 09:00. Built: `alertText.ts`, `liveEvent.ts` (event, key, sending lin
 
 - **For whoever builds D10:** when `/go` is on the site, set `SENDING_PAGE = true` in `src/app/liveEvent.ts`. Until then the day page hides "Open the sending page" and gives "Send on WhatsApp" per card instead, so alerts work without D10 and without H11.
 - Open: the "Open the sending page" box (needs D10), the live-site check at 390 and 1366 px, and card words in Hindi by a Hindi reader.
+- "Send on WhatsApp" waits for the check (about 16 s on Pushkar), so an unsafe way round never goes out. A poster or link made in those seconds carries unchecked cards.
+- Until H11 is done the create call answers 503 and Chrome logs it. That is expected, not a failure of the "no console errors" box.
