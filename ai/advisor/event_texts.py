@@ -241,10 +241,10 @@ def plan_section(req) -> str:
     plan, scenario = req["eventPlan"], req.get("scenario") or {}
     start = scenario.get("startClock")
     limit = limit_text(plan)
-    same = "leaving at once" if scenario.get("mode") == "exit-all" else "arriving in the same time"
+    same = "leaving at once" if scenario.get("mode") == "exit-all" else "if most of them arrive close together"
     lines = [
         f"Verdict: {plan.get('verdict')}. People expected: {plan.get('expectedPeople')}.",
-        f"Safe limit, as the app shows it: about {limit} people {same}. Write it exactly like this, never a more exact number."
+        f"Safe limit, as the app shows it: about {limit} people {same}. Give this number, never a more exact one, and say the words around it in the language you are writing in."
         if limit
         else "Safe limit: not checked yet. Do not give one.",
         f"Start time: {start or 'not set'}. Guests arrive from {clock(start, scenario.get('arrivalStartMin', 0))} to {clock(start, scenario.get('arrivalEndMin', 0))}.",

@@ -187,7 +187,7 @@ def test_prompt_gives_the_limit_as_the_app_shows_it_never_the_raw_figure():
     from advisor.plan_prompt import build_prompt
 
     _, text = build_prompt(with_limit())
-    assert "about 1,600 to 1,700 people arriving in the same time" in text
+    assert "about 1,600 to 1,700 people if most of them arrive close together" in text
     assert "1852" not in text and "1,852" not in text
     _, unchecked = build_prompt(with_limit(None, None))
     assert "Safe limit: not checked yet" in unchecked
