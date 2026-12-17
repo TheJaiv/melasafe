@@ -40,7 +40,7 @@ export function DayPage({
   const [part, setPart] = useState<Part>(startOnVolunteers ? 'volunteers' : 'first')
   // B44: read a volunteer's card aloud with the device's own voice. No buttons at all without speechSynthesis.
   const reader = useMemo(() => createReader(), [])
-  const [lang, setLang] = useState<SpeakLang>('en')
+  const [lang, setLang] = useState<SpeakLang>(language)
   const [reading, setReading] = useState<string | null>(null)
   const [, setVoices] = useState(0)
   useEffect(() => {
@@ -51,6 +51,12 @@ export function DayPage({
       reader.stop()
     }
   }, [reader])
+  useEffect(() => {
+    // Cards are read in the page's language: the header's switch moves this one too, and stops a card being read.
+    reader?.stop()
+    setReading(null)
+    setLang(language)
+  }, [language, reader])
   useEffect(() => {
     // Leaving the volunteers list stops the voice.
     if (part !== 'volunteers' && reader) {
@@ -172,7 +178,7 @@ export function DayPage({
                 <span className="plan-id">{v.id}</span> <span>{`${v.people} ${v.people === 1 ? 'person' : 'people'}: ${v.duty}`}</span>
               </button>
               {reader && (
-                <button type="button" className="btn rs-read" aria-pressed={reading === v.id} aria-label={`${reading === v.id ? 'Stop reading' : 'Read aloud'} ${v.id}`} onClick={() => readAloud(v.id)}>
+                <button type="button" className="btn rs-read" aria-pressed={reading === v.id} aria-label={`${reading === v.id ? 'Stop reading' : 'Read aloud'} ${v.id}`} onClick={() => readAloud(v.id)} disabled={!reader.has(useLang)}>
                   {reading === v.id ? 'Stop' : 'Read aloud'}
                 </button>
               )}
