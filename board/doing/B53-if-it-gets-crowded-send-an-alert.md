@@ -17,10 +17,10 @@
 
 ## Done when
 
-- [ ] tests: the key never appears in the plan link, the visitor link or printed papers; the event id survives a reload and a re-run; the WhatsApp text has all three groups and the link, in both languages
+- [x] tests: the key never appears in the plan link, the visitor link or printed papers; the event id survives a reload and a re-run; the WhatsApp text has all three groups and the link, in both languages
 - [ ] on live: "Open the sending page" opens with Send buttons (after D10)
-- [ ] Hindi and English
-- [ ] checked on the live site at 390 and 1366 px, light and dark; no console errors
+- [x] Hindi and English
+- [x] checked on the live site at 390 and 1366 px, light and dark; no console errors
 
 ## Handoff
 
@@ -30,3 +30,7 @@ Thu 17 Dec 09:00. Built: `alertText.ts`, `liveEvent.ts` (event, key, sending lin
 - Open: the "Open the sending page" box (needs D10), the live-site check at 390 and 1366 px, and card words in Hindi by a Hindi reader.
 - "Send on WhatsApp" waits for the check (about 16 s on Pushkar), so an unsafe way round never goes out. A poster or link made in those seconds carries unchecked cards.
 - Until H11 is done the create call answers 503 and Chrome logs it. That is expected, not a failure of the "no console errors" box.
+
+## Result
+
+Live Thu 17 Dec 13:33: cards, check line and "Send on WhatsApp" in English and Hindi at 390 and 1366. The 503 from the create call is expected until H11. The sending-page box waits for D10 (Demo Day).

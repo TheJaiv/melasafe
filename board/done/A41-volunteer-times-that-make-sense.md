@@ -24,7 +24,7 @@
 
 - [x] tests for the three cases above, in English and Hindi
 - [x] the Pushkar demo's papers show the new times
-- [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+- [x] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
 
 ## Handoff
 
@@ -33,3 +33,7 @@ Thu 17 Dec 09:05. Built. The first timeline line is "Every volunteer in their pl
 - Demo results made again; only the timelines changed (checked field by field), so `demo-pictures` was not run: pictures do not read the timeline.
 - Pushkar now: 16 volunteers, 4:30 to 7:30 AM, check counts 5:30 to 7:00.
 - Open: the live-site check at 390 and 1366 px.
+
+## Result
+
+Done. Checked on the live site Thu 17 Dec 13:25: Pushkar volunteers in place by 4:30 AM, cards 4:30 to 7:30 with counts 5:30 to 7:00, one time per post in English and Hindi.

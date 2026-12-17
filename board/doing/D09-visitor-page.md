@@ -34,3 +34,7 @@ Rules from the design:
 - Tests: src/visitor/visitorLines.test.ts (one per section).
 - Not done: Read aloud is there but not yet heard by a person; Hindi read aloud needs a Hindi voice on the phone (the button says so otherwise).
 - Next: on live, 390 and 1366, light and dark; scan the Pushkar poster (B52) on a phone; hear Read aloud.
+
+## Result
+
+Live Thu 17 Dec 13:33: all sections in English and Hindi at 390 and 1366, light and dark; a broken link shows the plain message. One failed map-font request is fixed on main (1cb9af9), recheck once live. Left for a person: hear Read aloud.

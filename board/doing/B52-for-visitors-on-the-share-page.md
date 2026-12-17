@@ -16,8 +16,8 @@
 ## Done when
 
 - [ ] the poster for the Pushkar demo prints on one A4 page and its QR opens the visitor page on a phone
-- [ ] the visitor link opens D09's page with the organiser's helpline and meeting point
-- [ ] checked on the live site at 390 and 1366 px, light and dark; no console errors
+- [x] the visitor link opens D09's page with the organiser's helpline and meeting point
+- [x] checked on the live site at 390 and 1366 px, light and dark; no console errors
 
 ## Handoff
 
@@ -28,3 +28,7 @@
 - Not done: the small visitor QR on banners (optional in the card; left out so the arrows stay as they are).
 - Waiting on D09 (lane D, unclaimed when this was written): the link opens /go, which is D09's page. Until it exists, the QR opens the app's front page. Done-when boxes 1 and 2 need D09.
 - Next: on live, check 390 and 1366, light and dark; when D09 is on live, scan the Pushkar poster with a phone.
+
+## Result
+
+Live Thu 17 Dec 13:33: block, QR, poster text and the visitor link (helpline and meeting point reach the page) at 390 and 1366. Left for a person: scan the printed Pushkar poster with a phone.

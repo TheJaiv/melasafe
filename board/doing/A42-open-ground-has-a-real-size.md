@@ -14,7 +14,7 @@
 
 - [ ] Ramlila Maidan and Gandhi Maidan get their own outline
 - [x] a tap with no OSM area offers the sizes
-- [ ] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
+- [x] checked on the live site (not only the dev server), at 390 and 1366 px; no console errors
 
 ## Handoff
 
@@ -25,3 +25,7 @@ Thu 17 Dec. Built in the quick check (`src/app/simple/openGround.ts`): "It is op
 - A ground that the map splits at a tile edge gives only the piece under the tap.
 - Open: the live-site check at 390 and 1366 px.
 - A 200 m ground: run 4 s, safe number 16,000 to 17,700 found in 33 s on one core (Node).
+
+## Result
+
+Live Thu 17 Dec 13:28: Gandhi Maidan gets the map's outline (about 50,700 m²) at 390 and 1366. Only the first box is open: Ramlila Maidan has no ground polygon in the map tiles, so it offers sizes. Waits on Aditya to accept that.
