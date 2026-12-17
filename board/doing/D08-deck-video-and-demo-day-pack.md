@@ -42,3 +42,5 @@ Source check, so nobody adds these as written above:
 - "3 to 17 times the permission" holds only for Hathras (about 3) and Varanasi (about 17). CUSAT and Chinnaswamy compare with venue capacity, not a permission.
 - "The rule exists, the tool doesn't": Karnataka's is a Bill, not law, and it and Tamil Nadu's order of 5 Jan 2026 exempt traditional religious gatherings. Left off the slides.
 - Pathfinder US$2,640 per licence per year is confirmed (in need-research.md and demo-day.md).
+
+Thu 19:30: slide 4 now links the 13 Dec video (youtu.be/kX4sFcTfvbU) and has a "New since round 1" line. If a new video is uploaded, swap the link on slide 4 and in the README.

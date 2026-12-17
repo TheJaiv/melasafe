@@ -42,6 +42,8 @@ Three steps: **your place, your event, your plan.**
 
 For the people who come: a visitor link and QR poster (when to come, the way in, parking, where to meet if lost), and ready-made WhatsApp alerts if a gate gets packed, each tried in the simulator first.
 
+**On the live demo slide (one line):** New since round 1: visitor page with QR, checked WhatsApp crowd alerts, Hindi papers and cards read aloud, our trained model's pick.
+
 ## 5. Demo 1: a real crush, rebuilt (back-test)
 
 **Elphinstone Road footbridge, Mumbai, 29 Sep 2017.** Approximate reconstruction from public reports (5 m by 32 m deck, two 2.1 m exit stairs, four trains; the crowd of 3,000 is an assumption).
