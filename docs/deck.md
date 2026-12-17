@@ -34,18 +34,20 @@ Speaker: "NDMA tells them what to work out. MelaSafe works it out."
 
 ## 4. What MelaSafe does
 
-Three steps on one screen: **your place, your event, your plan.**
+Three steps: **your place, your event, your plan.**
 
 1. Search the place; roads within 1.2 km come from the map itself. Draw gates, walls, parking and where people go, or upload a sketch and let the AI read it.
 2. Say who is coming: people on foot, cars, two-wheelers, the arrival window.
 3. Get the plan: how many it holds, where it crushes and when, where cars park and how many will not fit, banners, barricades, volunteer posts, a timeline. Print it, share it on WhatsApp, attach it to the permission.
+
+For the people who come: a visitor link and QR poster (when to come, the way in, parking, where to meet if lost), and ready-made WhatsApp alerts if a gate gets packed, each tried in the simulator first.
 
 ## 5. Demo 1: a real crush, rebuilt (back-test)
 
 **Elphinstone Road footbridge, Mumbai, 29 Sep 2017.** Approximate reconstruction from public reports (5 m by 32 m deck, two 2.1 m exit stairs, four trains; the crowd of 3,000 is an assumption).
 
 - Where the model puts the crush: **on the exit stairs, where it was reported**, in 8 of 8 runs, 10 to 15 minutes at crush risk.
-- The permission check: the bridge holds about **160** people leaving together, against about 3,000.
+- The permission check: the bridge holds about **150 to 200** people leaving together, against about 3,000.
 - The same morning with wider stairs **and** people held on the platforms: **0 of 8** runs with a minute or more at crush risk (brief moments only, under 40 seconds in all). Either one alone was not enough.
 
 Speaker, exact wording: "The model suggests the risk might have been lower with both precautions together." Never "would have saved lives".
@@ -62,10 +64,10 @@ Speaker: "We rebuilt a second crush, at Chinnaswamy. There the model flags almos
 
 **Brahma Temple, Pushkar Mela, Kartik Purnima morning** (real roads within 1.5 km; the sanctum's 40 people a minute is our assumption). No crush is recorded at Pushkar; this is a planning example.
 
-- Claimed: **6,700 people, most arriving within 24 minutes.** MelaSafe: the layout holds **about 1,600 to 1,700** in the same time.
+- Claimed: **6,700 people, most arriving within 24 minutes.** MelaSafe: the layout holds **about 1,700** (for a crowd arriving the same way).
 - What sets it: at the peak about 168 people a minute reach the sanctum, which lets in 40 a minute.
-- Best practical fix, checked with a full run: hold people in a pen before the entrance and let in 130 every 5 minutes: crush risk from **about 99 to 35 minutes** (the pen is sized, not simulated). Better, not safe. (Letting people in over 4 hours reaches 0, but nobody can stagger arrivals on a bath day.)
-- The **permission annexure**, under NDMA's Appendix 3.2 headings: "Approve up to 1,600 to 1,700. A tested change (the pen) cuts time at crush risk from 99 to 35 min in a full run, but does not remove it." Plus the ambulance time at the busiest moment, and a **QR code that opens this plan** so the officer can change the crowd and run it again.
+- Best practical fix, checked with a full run: hold people in a pen before the entrance and let in 130 every 5 minutes: crush risk from **about 99 to 36 minutes** (the pen is sized, not simulated). Better, not safe. (Letting people in over 4 hours reaches 0, but nobody can stagger arrivals on a bath day.)
+- The **permission annexure**, under NDMA's Appendix 3.2 headings: "Approve up to 1,700. A tested change (the pen) cuts time at crush risk from 99 to 36 min in a full run, but does not remove it." Plus the ambulance time at the busiest moment, and a **QR code that opens this plan** so the officer can change the crowd and run it again.
 
 ## 7. It works small too: a housing society
 
@@ -83,7 +85,7 @@ Speaker: "We rebuilt a second crush, at Chinnaswamy. There the model flags almos
 
 ## 9. Adaption: a data pipeline the simulator checks
 
-**The trained model runs offline; it is not in the product.** Never say otherwise: the app's safety plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator. Table and caveats: `ai/results.md`.
+**The trained model runs offline.** Its pick for each demo was made on a laptop and ships as data; the app's written plan comes from gemma-4-31b-it on Adaption, with every number checked against the simulator. Table and caveats: `ai/results.md`.
 
 **On the slide (top half): the pipeline**
 
@@ -95,20 +97,20 @@ Speaker: "We rebuilt a second crush, at Chinnaswamy. There the model flags almos
 
 **The result** (bottom half)
 
-| Advisor (126 held-out venues) | Its fix lowers the risk |
+| Advisor (126 held-out venues, 5 random crowds each) | Its fix lowers the risk |
 | --- | --- |
-| Full search, about 16 runs (ceiling) | 100% |
-| **Our model, Qwen3.5-4B trained on checked rows** | **81%** |
-| Always widen a gate (the rule to beat) | 75% |
-| gemma-4-31b-it, general model | 58% |
+| Full search, about 16 runs (ceiling) | 95% |
+| **Our model, Qwen3.5-4B trained on checked rows** | **84%** |
+| Always widen a gate (the rule to beat) | 77% |
+| Widen the narrowest gate | 58% |
+| gemma-4-31b-it, general model | 56% |
 | The same Qwen3.5-4B before training | 27% |
 
-- Its first choice is the simulator's own best change in **52%** of venues (gemma: 22%).
-- Small print on the slide: "81% against 75% on 126 venues could still be chance (paired sign test p = 0.2); training took the same model from 27% to 81%."
+- Small print on the slide: "84% against 77% could still be chance (paired sign test p = 0.08); training took the same model from 27% to 84%."
 
-Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, the same 4-billion-parameter model went from 27% to 81%: its change makes a venue it has never seen safer four times out of five, ahead of a 31-billion-parameter general model at 58%, and level with or a little ahead of the best simple rule. It is a research result, not yet in the app."
+Speaker: "A model can rewrite advice, but it cannot be trusted with the choice: Adaption's restyle changed the fix in three rows out of four, and our simulator caught every one. Trained only on checked rows, the same 4-billion-parameter model went from 27% to 84%, ahead of a 31-billion-parameter general model at 56%. Against the best simple rule the gap could still be chance, so we do not claim it beats it."
 
-Sources: `ai/results.md` (the table, per fix kind), `board/DECISIONS.md` (C04, C05c, C06, C07, C08 entries), `ai/README.md`.
+Sources: `ai/results.md`, `board/DECISIONS.md` (C04 to C08, C20, C22), `ai/README.md`.
 
 ## 10. Limits and roadmap
 

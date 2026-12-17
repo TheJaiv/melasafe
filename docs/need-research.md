@@ -35,6 +35,7 @@ From the second outside review (Sat 12 Dec 2026, about 09:45 IST). Every fact ha
 
 - Kumbh 2025: about 2,750 CCTV cameras, about 250 with AI density alerts (https://www.deccanherald.com/amp/story/india%2Futtar-pradesh%2Fai-based-surveillance-to-boost-safety-of-pilgrims-at-kumbh-mela-say-officials-3417176); at least 30 still died (https://www.tribuneindia.com/news/uttar-pradesh/maha-kumbh-stampede-30-dead-60-injured-say-up-police).
 - Nashik Kumbh 2027 plans an "AI Sandbox" to simulate crowd surges and traffic beforehand (https://theprint.in/india/with-ai-led-management-systems-in-the-works-maharashtra-plans-most-technologically-advanced-kumbh-yet/2916082/). Mega-events want simulation and buy it from big vendors.
+- Engineering simulators are sold per seat: Pathfinder lists US$2,640 per node-locked licence per year (https://www.thunderheadeng.com/pathfinder/licensing, checked 17 Dec 2026).
 - The gap: recurring events of 5,000 to 50,000 people, and the SDMs and police who approve them, with no budget for consultants and no way to test a claimed crowd.
 
 ## Who would use it (ranked by need)

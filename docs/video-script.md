@@ -1,81 +1,17 @@
-# MelaSafe: 3-minute video script (draft)
+# MelaSafe: 3-minute video script (semi-final)
 
-For the humans to record. Follows the demo story in `board/DECISIONS.md` (09:45, and the video notes at 11:50 and 12:22). Narration is about 450 words, which fits 3 minutes at a steady pace. Screen directions are in brackets. Updated Sat 13:40 for B23, B24, D06 and A29, and at 14:45 for C08.
+For the humans to record, after Thu 4 PM, on the live site, in a clean Chrome profile at 125% zoom, with captions. About 2:45. Cut the loading waits, do not open the Full planner to draw, and do not press "Write the safety plan". Numbers are the live site's on 17 Dec: if the screen says something else, say what the screen says.
 
-**Before recording:**
-- Open each demo once so its runs are cached; Fix it on Pushkar takes a minute or two on a laptop, and "If more come" a few more.
-- Check that the live site shows the latest build. It deploys from the `live` branch, which moves to `main` at most once every 30 minutes, so a new commit can take that long to show.
-- Re-check the numbers with `npx tsx scripts/demo-numbers.ts` if the engine changed after Sat 13:40.
-- Never call Pushkar a crush site: none is recorded there.
+**Before recording:** open each tab below once and let its check finish. Do not use the old 8,000-person run. Never call Pushkar a crush site. Never say the visitor page updates by itself.
 
----
-
-## 0:00 to 0:20: the problem
-
-[Black screen, white text, one line at a time.]
-
-> Hathras, 2024. Permission was sought for 80,000 people. Two and a half to three lakh came. 121 died.
->
-> Varanasi, 2016. Permission for 3,000. About 50,000 came. 24 died.
-
-**Narration:** "Inquiry after inquiry finds the same thing. The crowd in the permission was not the crowd that came, and the officer who signed it had no way to test the number against the place. MelaSafe is that test."
-
-## 0:20 to 0:55: a real crush, rebuilt
-
-[/demos, first card: Elphinstone Road footbridge. Press Open and run. Let the crowd animation play on the bridge; pause when the stairs turn red.]
-
-**Narration:** "This is the Elphinstone Road footbridge in Mumbai, 2017, rebuilt from public reports: a five-metre deck, two exit stairs, four trains arriving together. We never told the model where it went wrong. It puts the crush on the exit stairs, where it happened, in every one of eight runs."
-
-[Open the third back-test card: wider stairs and people held on the platforms. Show the plan with no red.]
-
-**Narration:** "With wider stairs and people held on the platforms, none of the eight runs reaches crush risk. The model suggests the risk might have been lower with both precautions together. Neither alone was enough."
-
-[/validation, "Back-test 2", the Chinnaswamy map, 8 seconds. Cut this block if the video runs over 3:00.]
-
-**Narration:** "We also rebuilt the 2025 Chinnaswamy Stadium crush. There the model flags almost every gate: it puts the whole frontage at risk, but it cannot say which gate, and we say so."
-
-## 0:55 to 1:55: Pushkar, as a permission check
-
-[Front page, "See an example plan". The Pushkar plan opens: the verdict in red at the top.]
-
-**Narration:** "Now a planning example: the Brahma Temple at the Pushkar Mela, on the real roads around it. The organiser expects 6,700 people, most arriving within 24 minutes. MelaSafe says this layout holds about 1,600 to 1,700 in the same time, and says why: at the peak about 168 people a minute reach the sanctum, which lets in about 40 a minute. That rate is our assumption, and you can change it."
-
-[Open "How we got this" for two seconds, then close it.]
-
-**Narration:** "Every number opens to its arithmetic and its sources."
-
-[Make it safer. Show the fix list, then Check and compare on "Hold people in a pen ... let in 130 every 5 minutes". Side-by-side maps play together. Do not lead with "Let people in over 4 hours": nobody can stagger arrivals on a bath day (DECISIONS 11:50).]
-
-**Narration:** "Make it safer tries changes and checks each one with a full run. Holding people in a pen and letting 130 in every five minutes cuts the time at crush risk from about 99 minutes to about 35. Better, not safe."
-
-[Back to Plan. Print and share, then Permission annexure. Scroll to section 9, the recommendation, then 5.7, the ambulance, then the QR code at the top.]
-
-**Narration:** "So the annexure says it plainly: approve up to 1,600 to 1,700; the change we tested lowers the risk, but does not remove it. It gives the ambulance time at the busiest moment, under the headings of NDMA's own plan template. And the QR code opens this exact plan, so the officer can change the crowd and run it again."
-
-## 1:55 to 2:30: it works small too
-
-[/demos, Shanti Vihar society. The plan opens: "Tight", with "82 cars find no parking".]
-
-**Narration:** "It works for a housing society too. 920 guests is fine for this lawn. The cars are the problem: 82 will not find a space, and Parking A is full by 7:20."
-
-[Show "If more come" under the verdict: no run reaches crush risk at 1, 1.5, 2 or 3 times the guests.]
-
-**Narration:** "And if three times as many turn up, the lawn still holds: no run reaches crush risk."
-
-[Print plan, then banners, then the WhatsApp message and the arrival slots with Copy message.]
-
-**Narration:** "The secretary gets a one-page plan with the map, banners with arrows, volunteer cards, a message for guests, and a time slot for each group."
-
-## 2:30 to 2:50: the AI, honestly measured
-
-[Deck slide 9, version A: the table from `ai/results.md`, full screen.]
-
-**Narration:** "We used Adaption to invent 999 Indian events, which our simulator turned into about 2,500 venues, and trained a small model only on fixes the simulator had checked. On 126 venues it never saw, training took it from 27% to 81%: its change makes the place safer four times out of five, ahead of a 31-billion-parameter general model at 58%. It is a research result, not yet in the app."
-
-[Keep the slide's small print on screen: 81% against the 75% rule could still be chance (p = 0.2). Do not say it beats the rule.]
-
-## 2:50 to 3:00: close
-
-[Front page with the live link.]
-
-**Narration:** "MelaSafe. Check the crowd before you sign the permission."
+| Time | Screen | Narration |
+| --- | --- | --- |
+| 0:00 to 0:18 | Black screen, one line at a time: "Hathras, 2024. Permission for 80,000. 2.5 lakh came. 121 died." / "Varanasi, 2016. Permission for 3,000. About 50,000 came. 24 died." | "The permission says one number. The crowd brings another. And the officer who signs has no way to test it against the place. MelaSafe is that test." |
+| 0:18 to 0:30 | `public/backtests/chinnaswamy-3-lakh.mp4`, caption "Simulation, not footage" | "This is a simulation of the crowd around Chinnaswamy Stadium in 2025, with our assumption of which gates were open." |
+| 0:30 to 0:55 | [/check](https://melasafe-woad.vercel.app/check): search a ground, tap where people go, mark it, set the crowd, result | "Four questions, on a phone or a laptop: where, where people go, where they come from, how many." |
+| 0:55 to 1:20 | [Pushkar](https://melasafe-woad.vercel.app/plan?demo=pushkar), Result | "Pushkar, as a planning example. 6,700 people claimed. The place holds about 1,700: the sanctum lets in 40 a minute, which is our assumption. Crush risk from 5:51." |
+| 1:20 to 1:40 | Make it safer, "Check and compare" on the pen: the two maps side by side | "Hold people in a pen and let 130 in every five minutes. Crush time falls from 99 minutes to 36. Better, still not safe." |
+| 1:40 to 2:02 | Papers: the annexure's first page, then Hindi volunteer cards, one read aloud | "The officer gets an annexure that says approve up to 1,700. Volunteers get cards in Hindi that read themselves aloud, and are in place by 4:30." |
+| 2:02 to 2:20 | Share, "For visitors", then the visitor page on a phone; On the day, "If it gets crowded", "Send on WhatsApp" | "Visitors get a link: when to come, the way in, where to meet if lost. If a gate gets packed, the organiser sends a ready alert on WhatsApp, tried in the simulator first." |
+| 2:20 to 2:32 | [Elphinstone](https://melasafe-woad.vercel.app/plan?demo=backtest-elphinstone), Result, the stairs red | "A real crush, rebuilt from public reports. The model puts it on the exit stairs, where it was reported." |
+| 2:32 to 2:45 | Example temple, Make it safer, the trained model's suggestion, checked live; then the link | "A small model we trained with Adaption suggests a first fix, and the simulator checks it. In our test it lowered the risk in 84% of runs. MelaSafe: check the crowd before you sign the permission." |

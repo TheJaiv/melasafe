@@ -2,7 +2,7 @@
 
 **Check the crowd before you sign the permission.** MelaSafe lets the organiser of a mela, temple event or pandal (and the officer who approves it) test the event on a map before it happens. It simulates people walking and cars driving on the real roads around the venue, says how many people the place can safely take, shows where a crush or a traffic jam would start, tries fixes, and writes the plan in Hindi or English: where cars park, where banners, barricades and volunteers go, and when. Plans print and share on WhatsApp.
 
-Built at Rack It Up 2026 (11 to 13 Dec).
+Built at Rack It Up 2026 (11 to 13 Dec, with the semi-final changes of 16 and 17 Dec).
 **Live site: https://melasafe-woad.vercel.app** (no login). Demo video: [2 min 44 s on YouTube](https://youtu.be/kX4sFcTfvbU). How close the model is to lab data: [/validation](https://melasafe-woad.vercel.app/validation).
 
 ![The same temple ground filling from 05:00 to 07:30: with 6,700 people a dark red crush forms at the sanctum, with 1,600 it does not](docs/pushkar-crowds.gif)
@@ -21,7 +21,7 @@ Open [/demos](https://melasafe-woad.vercel.app/demos): each card shows where its
 
 | Demo | What the model says (with its stated inputs) |
 | --- | --- |
-| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,700. Make it safer: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen at the parking ground takes it to about 35, not gone |
+| Pushkar Mela, Kartik Purnima morning | 6,700 claimed, the layout holds about 1,700. Make it safer: letting people in over 4 hours takes crush risk from 99 minutes to 0; holding them in a pen before the entrance takes it to about 36, not gone |
 | Kashi Vishwanath Dham, record day | 8,200 in the busiest 10 minutes against a safe range of 2,600 to 2,900. Darshan rate from the published day count ([docs](docs/kashi-vishwanath.md)) |
 | Back-test: Elphinstone Road bridge, Mumbai, 2017 | A real crush rebuilt from public reports ([docs](docs/backtest.md)). The model flags crush risk on the exit stairs where the reports place it. Wider stairs or holding people on the platforms alone do not clear it; both together might have lowered it, in the model |
 | Back-test: Chinnaswamy Stadium, Bengaluru, 2025 | A second rebuild, approximate ([docs](docs/backtest-chinnaswamy.md)). With 40,000 people and slow ticket checks the model puts crush density at 13 of its 14 gates: it shows the whole frontage at risk, but cannot say which gate, so we do not count it as a match |
@@ -37,13 +37,13 @@ You can also search any place (a misspelt name still finds it), start from where
 2. **Simulation:** runs in your browser in a Web Worker. People walk on a 1 m grid with speed falling with density, cars drive the real road network (roads from OpenStreetMap, read from the map's own vector tiles, so any place works). The same layout, event and seed always give the same result. Crush risk means 5 people per m² or more, the Fruin and Still bands.
 3. **The plan:** the safe limit as a range with its reason, what happens at 1.5, 2 and 3 times the claimed crowd, parking and cars that will not fit, banners and arrows, barricades, volunteer posts (gate cards say by what time how many may have gone in), a timeline, an annexure laid out under NDMA's plan headings.
 4. **Make it safer:** the simulator tries stagger arrivals, holding areas, metered entry, wider or extra gates, one-way roads and moving parking, re-runs each in full, and marks a fix Safer only if the full run says so.
-5. **For visitors, and if it gets crowded:** a visitor link, QR poster and WhatsApp text, and ready-made alerts for each packed gate with one instruction each for people who have not left, are on the way, or are there. For crowds up to 20,000, the simulator tries each gate's advice before it can be sent. The organiser says there is a crowd; the app does not see one.
+5. **For visitors, and if it gets crowded:** a visitor link, QR poster and WhatsApp text, and ready-made alerts for each packed gate with one instruction each for people who have not left, are on the way, or are there. For crowds up to 20,000, the simulator tries each gate's advice before it can be sent. On the day the organiser taps "Send on WhatsApp" on the On the day page and picks the group. The organiser says there is a crowd; the app does not see one.
 
 **The simulation finds the risks and the AI only explains them.** No density number ever comes from a language model.
 
 ## Tech
 
-Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vercel hosting. About 650 Vitest tests and 100 Python tests. The simulator is our own (`src/sim/`). Two Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it`, one for the written plan and one for reading a photo of a paper plan; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
+Vite, React 19, TypeScript, MapLibre GL with OpenFreeMap tiles, OpenStreetMap data, Vercel hosting. About 780 Vitest tests and 160 Python tests. The simulator is our own (`src/sim/`). Two Python functions on Vercel (`api/`) call Adaption's hosted `gemma-4-31b-it`, one for the written plan and one for reading a photo of a paper plan; if the model is slow, fails or the hourly cap is hit, the plan comes from a template, so the main flow never dead-ends. Only the AI text is optional: every number is simulated.
 
 ```mermaid
 flowchart TB
@@ -86,7 +86,7 @@ flowchart TB
 | The trained model's pick for each demo | `scripts/trained-picks/`, `src/demos/trainedPicks.ts` |
 | Back-tests | `src/shared/backtest.ts`, `docs/backtest.md`, `docs/backtest-chinnaswamy.md` |
 
-**Measured run times** (16 Dec, live site in Chrome on a 10-core Apple M5 laptop, Pushkar demo with 6,700 people): the verdict after about 10 s, the safe limit after about 33 s, and Make it safer's search for changes about 1.5 minutes. In Node, one fast run of Pushkar takes about 19 s and of the example temple about 2 s. The trained model answers one demo in about 35 s on the same laptop.
+**Measured run times** (16 Dec, a 10-core Apple M5 laptop, Pushkar demo with 6,700 people): the safe limit about 17 s after the click, and Make it safer's search for changes about 47 s. The demos open with saved results, so nobody has to wait to see them. In Node, one fast run of Pushkar takes about 19 s and of the example temple about 2 s. The trained model answers one demo in about 35 s on the same laptop.
 
 ## How we used Adaption
 
@@ -104,7 +104,7 @@ flowchart TB
   | `gemma-4-31b-it`, a general model | 56% (49 to 63%) |
   | The same Qwen3.5-4B before training | 27% (20 to 33%) |
 
-  Each fix is run on the venue's own random crowd (the one the full search optimised for) and 4 more, so the full search no longer gets 100%. Against "always widen a gate" the difference could still be chance (paired sign test p = 0.08), so we do not say the model beats the rule. Widening a gate wins in 65% of rows because our gates are slower than lab data. **What the trained model is for:** a fast first guess that the simulator then checks with one run, where the full search tries every change (about 1.5 minutes on Pushkar). Adaption does not host fine-tuned models and a 4B model does not run in a browser, so its pick for each demo is made ahead of time on a laptop and shipped as data (`src/demos/trainedPicks.json`); it helps most on the example temple (score 93% lower) and does not fit Pushkar.
+  Each fix is run on the venue's own random crowd (the one the full search optimised for) and 4 more, so the full search no longer gets 100%. Against "always widen a gate" the difference could still be chance (paired sign test p = 0.08), so we do not say the model beats the rule. Widening a gate wins in 65% of rows because our gates are slower than lab data. **What the trained model is for:** a fast first guess that the simulator then checks with one run, where the full search tries every change (about 47 s on Pushkar). Adaption does not host fine-tuned models and a 4B model does not run in a browser, so its pick for each demo is made ahead of time on a laptop and shipped as data (`src/demos/trainedPicks.json`); it helps most on the example temple (score 93% lower) and does not fit Pushkar.
 - **Hosted model:** `gemma-4-31b-it` writes the plan text in Hindi and English; a template takes over if it is down.
 
 ## Limits, said plainly
@@ -113,7 +113,7 @@ flowchart TB
 - Compared with lab data ([/validation](https://melasafe-woad.vercel.app/validation)), our walkers move too fast in dense crowds and our gates pass 26 to 46% fewer people than experiments show. So queues at gates are overstated and packed areas clear too soon.
 - Some inputs are assumptions and are labelled as such, for example the sanctum letting in 40 people a minute at Pushkar, and the gate widths at Kashi Vishwanath. The Elphinstone back-test is an approximate reconstruction.
 - Pushkar is not a crush site; no crush is recorded there. It is a large venue with a known approach, used to show the tool at mela scale.
-- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 1.5 minutes on a 10-core laptop, longer on a smaller one.
+- Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 47 s on a 10-core laptop, longer on a smaller one.
 
 ## Run locally
 
