@@ -1,20 +1,6 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { densityBand } from '../scenario'
 import type { Copy } from './copy'
-
-/** Wide and tall enough to hold the list and a preview on one screen. */
-const ONE_SCREEN = '(min-width: 900px) and (min-height: 600px)'
-
-function useOneScreen() {
-  return useSyncExternalStore(
-    (changed) => {
-      const query = window.matchMedia(ONE_SCREEN)
-      query.addEventListener('change', changed)
-      return () => query.removeEventListener('change', changed)
-    },
-    () => window.matchMedia(ONE_SCREEN).matches,
-  )
-}
 
 export function Key({ bands }: { bands: string[] }) {
   return (
@@ -171,26 +157,40 @@ function steps(t: Copy): Step[] {
 }
 
 /**
- * What a check gives back, from the Pushkar example. On a wide screen the section holds still for one screen while the
- * scroll walks down its list, and the preview beside it changes; elsewhere each preview follows its words.
+ * What a check gives back, from the Pushkar example. The page scrolls as any page does: the previews go by one under
+ * another, and on a wide screen the list beside them stays put and marks how far down you are.
  */
 export function Story({ t }: { t: Copy }) {
   const all = steps(t)
-  const total = all.length
-  const pinned = useOneScreen()
-  const track = useRef<HTMLDivElement>(null)
+  const titles = [...all.map((step) => step.title), t.moreTitle]
+  const tour = useRef<HTMLElement>(null)
   const [at, setAt] = useState(0)
+  // The previews that have been on screen: their lines arrive once and then stay.
+  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set())
 
   useEffect(() => {
-    const el = track.current
-    if (!pinned || !el) return
+    const el = tour.current
+    if (!el) return
+    const parts = [...el.querySelectorAll('[data-step]')]
+    const arrive = new IntersectionObserver(
+      (entries) => {
+        const here = entries.filter((e) => e.isIntersecting).map((e) => parts.indexOf(e.target))
+        if (here.length) setSeen((old) => new Set([...old, ...here]))
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    parts.forEach((part) => arrive.observe(part))
+
     let waiting = 0
     const update = () => {
       waiting = 0
-      const room = el.offsetHeight - window.innerHeight
-      const place = Math.min(0.999, Math.max(0, -el.getBoundingClientRect().top / room)) * total
-      setAt(Math.floor(place))
-      el.style.setProperty('--part', String(place % 1))
+      const middle = window.innerHeight * 0.55
+      const now = Math.max(0, parts.findLastIndex((part) => part.getBoundingClientRect().top < middle))
+      setAt(now)
+      // The line down the list: a whole item for each part passed, and the share of this one that is above the mark.
+      const box = parts[now].getBoundingClientRect()
+      const within = Math.min(1, Math.max(0, (middle - box.top) / box.height))
+      el.style.setProperty('--done', String((now + within) / parts.length))
     }
     const moved = () => {
       waiting ||= requestAnimationFrame(update)
@@ -199,27 +199,13 @@ export function Story({ t }: { t: Copy }) {
     window.addEventListener('scroll', moved, { passive: true })
     window.addEventListener('resize', moved)
     return () => {
+      arrive.disconnect()
       cancelAnimationFrame(waiting)
       window.removeEventListener('scroll', moved)
       window.removeEventListener('resize', moved)
     }
-  }, [pinned, total])
+  }, [])
 
-  /** To a little way into a step, so the list and the preview both show it. */
-  const go = (i: number) => {
-    const el = track.current
-    if (!el) return
-    const room = el.offsetHeight - window.innerHeight
-    const top = window.scrollY + el.getBoundingClientRect().top + (room * (i + 0.2)) / total
-    window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
-
-  const head = (
-    <>
-      <h2>{t.storyTitle}</h2>
-      <p className="ld-lead">{t.storyIntro}</p>
-    </>
-  )
   const more: [string, string[]][] = [
     [t.siteTitle, t.site],
     [t.paperTitle, t.paper],
@@ -227,58 +213,42 @@ export function Story({ t }: { t: Copy }) {
   ]
 
   return (
-    <section className="ld-story">
-      {pinned ? (
-        <div className="ld-track" ref={track} style={{ '--steps': total } as CSSProperties}>
-          <div className="ld-screen">
-            <div className="ld-list">
-              {head}
-              <ol>
-                {all.map((step, i) => (
-                  <li key={i} className={at === i ? 'ld-tab ld-tab-on' : i < at ? 'ld-tab ld-tab-done' : 'ld-tab'}>
-                    <button type="button" aria-current={at === i ? 'step' : undefined} onClick={() => go(i)}>
-                      {step.title}
-                    </button>
-                    {at === i && <p>{step.text}</p>}
-                    <span className="ld-progress" aria-hidden="true" />
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="ld-stage">
-              {all.map((step, i) => (
-                <div key={i} className={at === i ? 'ld-scene ld-scene-on' : 'ld-scene'} inert={at !== i}>
-                  {step.show}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="ld-stacked">
-          {head}
-          {all.map((step, i) => (
-            <article key={i}>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-              <div className="ld-stage">{step.show}</div>
-            </article>
+    <section className="ld-tour" ref={tour}>
+      <div className="ld-rail">
+        <h2>{t.storyTitle}</h2>
+        <p className="ld-lead">{t.storyIntro}</p>
+        <ol>
+          {titles.map((title, i) => (
+            <li key={title}>
+              <a href={`#tour-${i + 1}`} aria-current={at === i ? 'location' : undefined}>
+                {title}
+              </a>
+            </li>
           ))}
-        </div>
-      )}
+        </ol>
+      </div>
 
-      <div className="ld-section">
-        <h3>{t.moreTitle}</h3>
-        <div className="ld-more">
-          {more.map(([title, lines]) => (
-            <details key={title} name="ld-more">
-              <summary>{title}</summary>
-              {lines.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </details>
-          ))}
-        </div>
+      <div className="ld-frames">
+        {all.map((step, i) => (
+          <article key={step.title} id={`tour-${i + 1}`} data-step className={seen.has(i) ? 'ld-frame ld-seen' : 'ld-frame'}>
+            <h3>{step.title}</h3>
+            <p className="ld-frame-text">{step.text}</p>
+            <div className="ld-stage">{step.show}</div>
+          </article>
+        ))}
+        <article id={`tour-${all.length + 1}`} data-step className="ld-frame">
+          <h3>{t.moreTitle}</h3>
+          <div className="ld-more">
+            {more.map(([title, lines]) => (
+              <details key={title} name="ld-more">
+                <summary>{title}</summary>
+                {lines.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </details>
+            ))}
+          </div>
+        </article>
       </div>
     </section>
   )

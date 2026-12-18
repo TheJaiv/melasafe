@@ -30,11 +30,13 @@ export function Finale({ t, lang }: { t: Copy; lang: Lang }) {
       <div className="ld-finale-say">
         <h2>{t.finaleTitle}</h2>
         <p className="ld-lead">{t.finaleText}</p>
-        <p className="ld-clock">{clockText(minuteAt(row), lang === 'hi')}</p>
-        <p className="ld-count">
-          <strong>{count(RUN.outside[row])}</strong> {t.outside}
-        </p>
-        <p className="ld-full">{row * RUN.stepSec >= RUN.fullAtSec ? t.full : ' '}</p>
+        <div className="ld-readout">
+          <p className="ld-clock">{clockText(minuteAt(row), lang === 'hi')}</p>
+          <p className="ld-count">
+            <strong>{count(RUN.outside[row])}</strong> {t.outside}
+          </p>
+          <p className="ld-full">{row * RUN.stepSec >= RUN.fullAtSec ? t.full : ' '}</p>
+        </div>
         <div className="ld-scrub">
           <button type="button" className="ld-button" onClick={() => setWanted(!wanted)}>
             {wanted ? t.pause : t.play}
