@@ -283,11 +283,23 @@ export default function SimpleFlow() {
           </div>
           <section className="simple-gets">
             <h2>Four questions, then this</h2>
-            {/* The example's own result page, so nobody has to read what they will get. Made by scripts/start-picture.mjs. */}
+            {/* What the example finds, in words that can be read at this size, over its own map (scripts/home-sim.py). */}
             <button type="button" className="simple-picture" onClick={() => void example()}>
-              <img className="simple-picture-dark" src="/home/result-dark.jpg" alt="The result for our example: not safe for 6,700 people, with the crowd on the map and a page each for fixes, bigger crowds, the day, papers, sharing and the numbers." />
-              <img className="simple-picture-light" src="/home/result-light.jpg" alt="" />
-              <span className="btn btn-main">Open this example</span>
+              <img className="simple-picture-dark" src="/home/sim-hero-dark.jpg" alt="" width={1440} height={900} />
+              <img className="simple-picture-light" src="/home/sim-hero-light.jpg" alt="" width={1440} height={900} />
+              <span className="simple-picture-say">
+                <strong>Not safe</strong>
+                <span>Brahma Temple, Pushkar Mela, 6,700 people (an estimate).</span>
+                <span>
+                  Holds safely <b>about 1,700</b>.
+                </span>
+                <span>
+                  Crush risk <b>5:51 to 7:30 AM</b> near the sanctum.
+                </span>
+              </span>
+              <span className="simple-picture-open">
+                Open this example <span aria-hidden="true">→</span>
+              </span>
             </button>
             <ul>
               {PAGES.map((p) => (

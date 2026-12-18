@@ -6,7 +6,7 @@
     color-scheme: dark;
     --ground: #131311; --surface: #1b1b18; --raised: #262622; --active: #32312c;
     --border: #33322d; --rule: #2a2925; --control: #55534c; --text: #f3f1ea; --muted: #c6c3b9;
-    --accent: #f3f1ea; --accent-hover: #d6d4cc; --accent-tint: #32312c;
+    --accent: #d8d5cc; --accent-hover: #c6c3ba; --accent-tint: #32312c;
     color: var(--text); background: var(--ground);
   }
   :root.look-dark.look-new { --accent: #7cc4d4; --accent-hover: #9ad3e0; --accent-tint: #1d3a42; }
@@ -63,6 +63,10 @@
   :root.look-dark .change-better { color: #7ecf9c; }
   :root.look-dark .change-worse { color: #ff9a9a; }
   :root.look-dark .crowd-key-danger { outline: 1px solid var(--muted); }
+
+  /* The front page's solid button and picked language, a step down from white so they do not glare. */
+  :root.look-dark .landing a.ld-primary, :root.look-dark .landing .ld-lang button[aria-pressed='true'] { background: #d8d5cc; }
+  :root.look-dark .landing a.ld-primary:hover { background: #c6c3ba; }
 
   /* The map itself: a light dim, so it does not glare next to the dark panel. */
   :root.look-dark :where(.map-area, .compare-pane, .simple-map) { background: var(--ground); }
