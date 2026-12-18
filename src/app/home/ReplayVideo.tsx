@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 const FILE = '/backtests/chinnaswamy-3-lakh'
 
 /**
- * The 3 lakh Chinnaswamy run as a short silent video (C19), on the front page and on /validation: a browser cannot run that many
+ * The 3 lakh Chinnaswamy run as a short silent video (C19), on /validation: a browser cannot run that many
  * people. scripts/backtest-chinnaswamy/make_video.py makes it from the run. The poster shows at once, and the video loads only
  * once the page has loaded and the picture is on screen. It plays by itself, except for people who ask for less motion.
  */
-export function ReplayVideo({ link = false }: { link?: boolean }) {
+export function ReplayVideo() {
   const ref = useRef<HTMLVideoElement>(null)
   const [wanted, setWanted] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [pageLoaded, setPageLoaded] = useState(document.readyState === 'complete')
@@ -55,12 +55,7 @@ export function ReplayVideo({ link = false }: { link?: boolean }) {
         </button>
         <p>
           <strong>Simulation, not footage.</strong> 3 lakh people around Chinnaswamy Stadium, Bengaluru, 4 June 2025, with three gates open. Which
-          three is our assumption.{link && (
-            <>
-              {' '}
-              <a href="/validation">How we ran it</a>
-            </>
-          )}
+          three is our assumption.
         </p>
       </figcaption>
     </figure>

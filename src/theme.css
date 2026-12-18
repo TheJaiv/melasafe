@@ -137,20 +137,11 @@
 
 
 :root.look-new .home .home-name { font-size: 18px; }
-:root.look-new .home-head h1 { letter-spacing: -0.02em; }
-:root.look-new .home-for, :root.look-new .home-note, :root.look-new .home-gets dd { color: var(--muted); }
+:root.look-new .home-for, :root.look-new .home-note { color: var(--muted); }
 :root.look-new .home-section, :root.look-new .home-foot { border-top-color: var(--border); }
-:root.look-new .home-pair img { border-color: var(--border); border-radius: var(--radius-card); }
 :root.look-new .home a:not(.btn) { color: var(--accent); }
 :root.look-new .home-foot nav a { color: var(--accent); }
 @media screen and (prefers-reduced-motion: no-preference) {
-  :root.look-new .home-head > * { animation: ms-rise 0.6s var(--ease) backwards; }
-  :root.look-new .home-head > :nth-child(2) { animation-delay: 70ms; }
-  :root.look-new .home-head > :nth-child(3) { animation-delay: 140ms; }
-  :root.look-new .home-head > :nth-child(4) { animation-delay: 210ms; }
-  :root.look-new .home-top .home-section { animation: ms-rise 0.7s var(--ease) 0.25s backwards; }
-  :root.look-new .home-pair img { transition: transform 0.4s var(--ease); }
-  :root.look-new .home-pair figure:hover img { transform: scale(1.015); }
 }/* Demos */
 
 
@@ -169,8 +160,6 @@
 
 @media (min-width: 1100px) {
   :root.look-new .home, :root.look-new .demos { margin-left: auto; margin-right: auto; }
-  :root.look-new .home-top { align-items: center; }
-  :root.look-new .home-gets { max-width: none; grid-template-columns: repeat(4, 1fr); }
 }/* An odd one out at the end of the print grid takes the full row instead of leaving half a row empty. */
 
 

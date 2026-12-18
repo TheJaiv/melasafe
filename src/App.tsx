@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { savedLang } from './app/home/lang'
 import { EditorLayer } from './app/editor/EditorLayer'
 import { DrawingWarnings } from './app/DrawingWarnings'
 import { EditorPanel } from './app/editor/EditorPanel'
@@ -90,7 +91,7 @@ export default function App() {
   const sim = useSimulation()
   const fixit = useFixIt()
   const plan = usePlan()
-  const [language, setLanguage] = useState<Language>('en')
+  const [language, setLanguage] = useState<Language>(savedLang)
   const [step, setStep] = useState<StepId>('place')
   // Plan view hides the real map for made-up venues (generated and sample demos), whose roads do not match it.
   const [planNote, setPlanNote] = useState<string | undefined>()

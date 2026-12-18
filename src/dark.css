@@ -4,9 +4,9 @@
 @media screen {
   :root.look-dark {
     color-scheme: dark;
-    --ground: #16181a; --surface: #1f2225; --raised: #2a2e32; --active: #353a3f;
-    --border: #363b40; --rule: #2d3135; --control: #4d545a; --text: #e8e8e6; --muted: #c3c8cc;
-    --accent: #e8e8e6; --accent-hover: #cfcfcc; --accent-tint: #353a3f;
+    --ground: #131311; --surface: #1b1b18; --raised: #262622; --active: #32312c;
+    --border: #33322d; --rule: #2a2925; --control: #55534c; --text: #f3f1ea; --muted: #c6c3b9;
+    --accent: #f3f1ea; --accent-hover: #d6d4cc; --accent-tint: #32312c;
     color: var(--text); background: var(--ground);
   }
   :root.look-dark.look-new { --accent: #7cc4d4; --accent-hover: #9ad3e0; --accent-tint: #1d3a42; }
@@ -22,23 +22,23 @@
   :root.look-dark .chart { padding: 8px; }
 
   :root.look-dark :where(.muted, .status-muted, .disclaimer, .demo-kind, .demo-source, .demos-lead, .home-for, .home-note,
-    .home-feature h3 + p, .how > summary, .score-line dt, .verdict-card dt, .tool-group, .plan-guide-item span, .change,
+    .how > summary, .score-line dt, .verdict-card dt, .tool-group, .plan-guide-item span, .change,
     .traffic-table th, .chart-key, .map-key .key-head, .step-num) { color: var(--muted); }
 
   :root.look-dark .side { background: var(--surface); }
-  :root.look-dark :where(.step-nav, .home-sample, .demo-card, .slot, .fix-item, .plan-guide, .plan-warn, .mock-label,
+  :root.look-dark :where(.step-nav, .demo-card, .slot, .fix-item, .plan-guide, .plan-warn, .mock-label,
     .map-key, .map-note, .timeline, .compare-label) { background: var(--surface); }
   :root.look-dark .editor-box { background: var(--ground); }
   :root.look-dark :where(.side, .steps, .side-foot, .step-nav, .editor-box, .example, .sketch, .score-line, .plan-group, .fix-item,
     .plan-guide, .map-key, .map-note, .timeline, .compare-label, .verdict-card, .home-section, .home-bar, .home-foot,
-    .home-sample, .demo-card, .slot, .traffic-table th, .traffic-table td, .ladder th, .ladder td, .status-table td,
-    .home-pair img, .backtest-map img, .replay video) { border-color: var(--border); }
+    .demo-card, .slot, .traffic-table th, .traffic-table td, .ladder th, .ladder td, .status-table td,
+    .backtest-map img, .replay video) { border-color: var(--border); }
   /* The band colour on the left of a verdict card is kept. */
   :root.look-dark .verdict-card.verdict-safer { border-left-color: #2e8540; }
   :root.look-dark .verdict-card.verdict-small { border-left-color: #e8a400; }
   :root.look-dark .verdict-card.verdict-worse { border-left-color: #d0021b; }
   :root.look-dark .plan-warn { border-left-color: #e8a400; }
-  :root.look-dark :where(.fix-open, .home-banner, .traffic-headline) { border-color: var(--text); }
+  :root.look-dark :where(.fix-open, .traffic-headline) { border-color: var(--text); }
 
   /* Controls */
   :root.look-dark :where(.tool, .btn, .place-search input, .place-search button, .place-results button, .field input,
@@ -47,19 +47,19 @@
     background: var(--raised);
   }
   :root.look-dark .step-current, :root.look-dark .step-current:hover:not(:disabled) { background: var(--active); }
-  :root.look-dark :where(.btn:disabled, .place-search button:disabled) { color: #7d8489; }
+  :root.look-dark :where(.btn:disabled, .place-search button:disabled) { color: #86847c; }
   :root.look-dark .btn-main, :root.look-dark .btn-main:hover:not(:disabled), :root.look-dark .tool-on, :root.look-dark .tool-on:hover:not(:disabled),
   :root.look-dark .simple a.btn-main {
     background: var(--accent); border-color: var(--accent); color: var(--surface);
   }
-  :root.look-dark .btn-main:disabled { background: #6b7277; border-color: #6b7277; }
+  :root.look-dark .btn-main:disabled { background: #716f68; border-color: #716f68; }
   :root.look-dark .app .step-current .step-num { color: var(--surface); }
   :root.look-dark .progress { background: var(--active); }
   :root.look-dark .progress-bar { background: var(--accent); }
   :root.look-dark input { accent-color: var(--accent); }
   :root.look-dark :where(.btn, .tool, .step, .plan-item, .link-button, .plan-guide-item, a, summary, .side *):focus-visible { outline-color: var(--text); }
 
-  :root.look-dark .spot-num { background: #5a6268; }
+  :root.look-dark .spot-num { background: #5f5d56; }
   :root.look-dark .change-better { color: #7ecf9c; }
   :root.look-dark .change-worse { color: #ff9a9a; }
   :root.look-dark .crowd-key-danger { outline: 1px solid var(--muted); }

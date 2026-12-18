@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { savedLang } from '../home/lang'
 import { demoLayout } from '../../demos/demoBuildings'
 import { DemoMap } from '../../demos/DemoMap'
 import { SavedNote } from '../../demos/SavedNote'
@@ -54,7 +55,7 @@ export function Answer({
   const sim = useSimulation()
   const [note, setNote] = useState('')
   // B47: the papers' language, from the results header's English / हिंदी switch.
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
+  const [language, setLanguage] = useState(savedLang)
   const fixit = useFixIt()
   const waiting = buildings === 'loading'
   // As the Expert view does (B30): the run sees the map's buildings; the drawing that is kept and shared does not.

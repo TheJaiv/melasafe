@@ -2,9 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MelaSafe</title>
+    <title>MelaSafe: check the crowd before you sign the permission</title>
+    <meta name="description" content="See on a map how many people your mela, temple event or pandal can safely hold, where a crush would start, and what to do about it. No sign-up." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fbfbf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)" />
+    <!-- The card shown when the link is shared, on WhatsApp and elsewhere. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MelaSafe" />
+    <meta property="og:title" content="MelaSafe: check the crowd before you sign the permission" />
+    <meta property="og:description" content="See on a map how many people your mela, temple event or pandal can safely hold, where a crush would start, and what to do about it. No sign-up." />
+    <meta property="og:url" content="https://melasafe-woad.vercel.app/" />
+    <meta property="og:image" content="https://melasafe-woad.vercel.app/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="MelaSafe: a simulated temple morning, with the crowd packed at the sanctum" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The front page's type (landing.css). Loaded without holding the page back; system fonts until it arrives. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..100,400..800&family=Anek+Latin:wdth,wght@75..100,400..800&display=swap" media="print" onload="this.media='all'" />
     <script>
       // Light or dark as the system has it, until one is picked with the switch (src/app/dark.ts).
       var dark = null

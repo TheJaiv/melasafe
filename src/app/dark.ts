@@ -15,7 +15,8 @@ function picked(): boolean | null {
 }
 
 export function getDark(): boolean {
-  return picked() ?? window.matchMedia(SYSTEM_DARK).matches
+  // Tests render the pages with no window at all.
+  return picked() ?? (typeof window !== 'undefined' && window.matchMedia(SYSTEM_DARK).matches)
 }
 
 /** Follows the system while nothing is picked. Returns a function that stops following. */
