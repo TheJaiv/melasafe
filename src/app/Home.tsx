@@ -85,7 +85,9 @@ export function Home() {
         <nav aria-label="More on MelaSafe">
           <a href="/demos">Example events</a>
           <a href="/validation">How accurate is it?</a>
-          <a href={PLAN_HREF}>Full planner</a>
+          <a className="home-nav-btn" href={PLAN_HREF}>
+            Full planner
+          </a>
         </nav>
         <DarkSwitch />
       </header>
@@ -97,18 +99,16 @@ export function Home() {
             MelaSafe simulates your event on a map and says how many people the place can safely hold. For the officer who approves a mela, temple
             event or pandal, and the organiser who applies.
           </p>
-          <div className="home-modes">
-            <a className="home-mode home-mode-main" href={CHECK_HREF}>
-              <strong>Quick check</strong>
-              <span>Four questions. Is it safe, and how many fit.</span>
+          <div className="home-cta">
+            <a className="btn home-primary" href={CHECK_HREF}>
+              Start a quick check <span aria-hidden="true">→</span>
             </a>
-            <a className="home-mode" href={PLAN_HREF}>
-              <strong>Full planner</strong>
-              <span>Draw walls, gates and parking, watch the crowd, try fixes.</span>
+            <a className="home-quiet" href={PLAN_HREF}>
+              Full planner
             </a>
           </div>
           <p className="home-note small">
-            No sign-up. <a href={EXAMPLE_HREF}>See an example plan</a>
+            Four questions. Is it safe, and how many fit. No sign-up. <a href={EXAMPLE_HREF}>See an example plan</a>
           </p>
         </div>
         <ReplayVideo link />
@@ -230,11 +230,11 @@ export function Home() {
           </a>
           )
         </p>
-        <div className="row home-actions">
-          <a className="btn btn-main home-create" href={CHECK_HREF}>
-            Start a quick check
+        <div className="home-cta">
+          <a className="btn home-primary" href={CHECK_HREF}>
+            Start a quick check <span aria-hidden="true">→</span>
           </a>
-          <a className="btn" href={PLAN_HREF}>
+          <a className="home-quiet" href={PLAN_HREF}>
             Open the full planner
           </a>
         </div>

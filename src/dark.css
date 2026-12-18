@@ -49,7 +49,7 @@
   :root.look-dark .step-current, :root.look-dark .step-current:hover:not(:disabled) { background: var(--active); }
   :root.look-dark :where(.btn:disabled, .place-search button:disabled) { color: #7d8489; }
   :root.look-dark .btn-main, :root.look-dark .btn-main:hover:not(:disabled), :root.look-dark .tool-on, :root.look-dark .tool-on:hover:not(:disabled),
-  :root.look-dark .home-actions .btn-main, :root.look-dark .simple a.btn-main {
+  :root.look-dark .simple a.btn-main {
     background: var(--accent); border-color: var(--accent); color: var(--surface);
   }
   :root.look-dark .btn-main:disabled { background: #6b7277; border-color: #6b7277; }
