@@ -8,7 +8,7 @@
 body { margin: 0; }
 h1 { margin: 0 0 4px; font-size: 22px; }
 h2 { margin: 0 0 4px; font-size: 17px; }
-.muted { color: #666; }
+.muted { color: #555; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
 
@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; }
 .btn-main:disabled { background: #666; border-color: #666; color: #fff; }
 .progress { height: 8px; background: #e8e8e2; border-radius: 4px; overflow: hidden; margin: 4px 0 12px; }
 .progress-bar { height: 100%; background: #1a1a1a; transition: width 0.2s; }
-.band { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.band { display: inline-block; width: 14px; height: 14px; border-radius: 2px; vertical-align: middle; }
 .mock-label { background: #fff; border: 1px dashed #999; padding: 6px 8px; border-radius: 4px; font-size: 14px; }
 
 /* Playback (B05) */
@@ -177,11 +177,11 @@ button { font: inherit; color: inherit; }
 .map-key .key-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .map-key .key-head { margin: 8px 0 0; color: #555; }
 .key-swatch { display: inline-block; vertical-align: middle; margin-right: 4px; flex: none; }
-.key-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
-.key-ring { width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #c9c9c2; }
+.key-dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.key-ring { width: 12px; height: 12px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #c9c9c2; }
 .key-line { width: 18px; height: 4px; border-radius: 2px; background: currentColor; }
 .key-dashed { width: 18px; height: 0; border-top: 2px dashed currentColor; }
-.key-area { width: 14px; height: 10px; background: currentColor; border: 1px solid #55554f; }
+.key-area { width: 18px; height: 13px; background: currentColor; border: 1px solid #55554f; }
 .key-square { width: 6px; height: 6px; background: currentColor; }
 .spawn-tag {
   pointer-events: none; padding: 1px 6px; background: #fff; border: 1px solid #1a1a1a; border-radius: 3px;

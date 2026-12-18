@@ -142,7 +142,8 @@ export function Home() {
         <ul className="home-key">
           {KEY.map(([density, label]) => (
             <li key={label}>
-              <span className="band" style={{ background: densityBand(density).color }} /> {label}
+              <span className="band" style={{ background: densityBand(density).color }} />
+              {label}
             </li>
           ))}
         </ul>
