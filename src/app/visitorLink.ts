@@ -1,5 +1,5 @@
 // A43: the link for the people who come (/go#v=...). Much smaller than the organiser's plan link: the places a visitor needs and when
-// it is crowded; no walls, roads or fixes, and never a photo. The hash never reaches the server. The visitor page loads this file on a
+// it is crowded; no walls, roads or fixes, and never a photo. The hash never reaches the server (unless a short link is made, shortLink.ts). The visitor page loads this file on a
 // cheap phone, so it must not import the simulator; making the payload is visitorPayload.ts.
 import { toLatLng } from '../shared/geo'
 import type { LatLng, Vec2 } from '../shared/types'

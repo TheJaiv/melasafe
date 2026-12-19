@@ -1,6 +1,8 @@
 // B24: the plan as a link (/plan#p=...), so the officer opens the organiser's plan and can run it again. Pure apart from
-// CompressionStream, which browsers and Node 18+ both have. The hash never reaches the server.
+// CompressionStream, which browsers and Node 18+ both have. The hash never reaches the server; a short link (shortLink.ts, C26) is the
+// one case where a copy is kept there, and only when it is made.
 import type { Layout, Scenario } from '../shared/types'
+import { shortIdFromHash } from './shortLink'
 
 /** Where the roads come from when the link is opened: a demo's own roads by id, or the map tiles around the origin. */
 export type RoadsFrom = { demo: string } | 'tiles'
@@ -106,7 +108,7 @@ export function codeFromHash(hash: string): string | null {
 export const dayLink = (link: string): string => `${link}&day`
 
 /** Does this hash ask for the day page (B44)? */
-export const opensDay = (hash: string): boolean => codeFromHash(hash) !== null && hash.endsWith('&day')
+export const opensDay = (hash: string): boolean => (codeFromHash(hash) !== null || shortIdFromHash(hash) !== null) && hash.endsWith('&day')
 /** Where a plan link that opens the day page lands: the results' day page, on the volunteers list. */
 export const VOLUNTEERS_HASH = '#volunteers'
 

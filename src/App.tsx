@@ -23,6 +23,7 @@ import { Shell } from './app/Shell'
 import { SketchUpload } from './app/SketchUpload'
 import type { StepId } from './app/Steps'
 import { codeFromHash, decodePlan, opensDay, VOLUNTEERS_HASH, type PlanPayload, type RoadsFrom } from './app/planLink'
+import { expandShort, shortIdFromHash } from './app/shortLink'
 import { fetchTileMap, withRoads } from './app/tileRoads'
 import { isMapBuilding, withBuildings, withoutBuildings } from './app/tileBuildings'
 import { bakedBuildings } from './demos/demoBuildings'
@@ -256,7 +257,8 @@ export default function App() {
     })
   }, [])
 
-  // /plan#p=<code>, a plan link (B24): open the organiser's plan with its roads and run it. The hash is cleared first.
+  // /plan#p=<code>, a plan link (B24), or /plan#s=<id> (C26, the same text kept by /api/short): open the organiser's plan with its
+  // roads and run it. The hash is cleared first.
   function openPlan(p: PlanPayload) {
     const map: Promise<{ roads: RoadNetwork; found?: Around }> =
       p.roads === 'tiles'
@@ -273,9 +275,12 @@ export default function App() {
   }
   useEffect(() => {
     const code = codeFromHash(location.hash)
-    if (!code) return
+    const id = shortIdFromHash(location.hash)
+    if (!code && !id) return
     history.replaceState(null, '', opensDay(location.hash) ? '/plan' + VOLUNTEERS_HASH : '/plan')
-    void decodePlan(code).then((p) => p && openPlan(p))
+    void (code ? Promise.resolve(code) : expandShort(id!))
+      .then((text) => (text ? decodePlan(text) : null))
+      .then((p) => p && openPlan(p))
   }, [])
 
   useEffect(() => {

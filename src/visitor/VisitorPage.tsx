@@ -5,6 +5,7 @@ import { DarkSwitch } from '../app/DarkSwitch'
 import { formatEventDateHindi } from '../app/hindi'
 import { clockAt } from '../app/scenario'
 import { createReader, type SpeakLang } from '../app/speak'
+import { expandShort, shortIdFromHash } from '../app/shortLink'
 import { decodeVisitor, visitorCode, visitorLatLng, type VisitorPayload } from '../app/visitorLink'
 import { visitorTexts, type VisitorLang } from '../app/visitorText'
 import type { LatLng } from '../shared/types'
@@ -17,9 +18,12 @@ type Loaded = { state: 'loading' } | { state: 'broken' } | { state: 'ok'; payloa
 export function VisitorPage() {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
   useEffect(() => {
+    // /go#v=<the whole plan> (A43) or /go#s=<id> (C26: the same text, kept by /api/short).
     const code = visitorCode(location.hash)
-    if (!code) return setLoaded({ state: 'broken' })
-    decodeVisitor(code)
+    const id = shortIdFromHash(location.hash)
+    if (!code && !id) return setLoaded({ state: 'broken' })
+    ;(code ? Promise.resolve(code) : expandShort(id!))
+      .then((text) => (text ? decodeVisitor(text) : null))
       .then((payload) => setLoaded(payload ? { state: 'ok', payload } : { state: 'broken' }))
       .catch(() => setLoaded({ state: 'broken' }))
   }, [])

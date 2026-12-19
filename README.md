@@ -38,6 +38,7 @@ You can also search any place (a misspelt name still finds it), start from where
 3. **The plan:** the safe limit as a range with its reason, what happens at 1.5, 2 and 3 times the claimed crowd, parking and cars that will not fit, banners and arrows, barricades, volunteer posts (gate cards say by what time how many may have gone in), a timeline, an annexure laid out under NDMA's plan headings.
 4. **Make it safer:** the simulator tries stagger arrivals, holding areas, metered entry, wider or extra gates, one-way roads and moving parking, re-runs each in full, and marks a fix Safer only if the full run says so.
 5. **For visitors, and if it gets crowded:** a visitor link, QR poster and WhatsApp text, and ready-made alerts for each packed gate with one instruction each for people who have not left, are on the way, or are there. For crowds up to 20,000, the simulator tries each gate's advice before it can be sent. On the day the organiser taps "Send on WhatsApp" on the On the day page and picks the group. The organiser says there is a crowd; the app does not see one.
+6. **Short links, for small QR codes:** a visitor or plan link holds the whole plan, so its QR code was about 100 squares wide. When a link is made, the app also asks `/api/short` to keep a copy and gets an 11-character id, so the link is `/go#s=<id>` and the QR code is about 30 squares wide and scans from further away (a Pushkar plan link goes from 1,379 characters to 51). If the store is off or slow, the long link stays and works as before.
 
 **The simulation finds the risks and the AI only explains them.** No density number ever comes from a language model.
 
@@ -113,6 +114,7 @@ flowchart TB
 - Compared with lab data ([/validation](https://melasafe-woad.vercel.app/validation)), our walkers move too fast in dense crowds and our gates pass 26 to 46% fewer people than experiments show. So queues at gates are overstated and packed areas clear too soon.
 - Some inputs are assumptions and are labelled as such, for example the sanctum letting in 40 people a minute at Pushkar, and the gate widths at Kashi Vishwanath. The Elphinstone back-test is an approximate reconstruction.
 - Pushkar is not a crush site; no crush is recorded there. It is a large venue with a known approach, used to show the tool at mela scale.
+- Plans stay in the browser until a short link is made; then a copy (the drawn places and the crowd, never a photo or a map picture, plus the helpline number typed for a poster) is kept on our server for 400 days under a random id, and only people with the link can open it. Nothing else about the person is stored.
 - Walk area up to 300 x 300 m, roads within about 1.5 km. The simulation is browser-side: Make it safer on Pushkar takes about 47 s on a 10-core laptop, longer on a smaller one.
 
 ## Run locally
@@ -122,6 +124,8 @@ npm install
 npm run dev     # http://localhost:5173
 npm run check   # build + tests
 ```
+
+Short links and live alerts need an Upstash Redis store (`KV_REST_API_URL` and `KV_REST_API_TOKEN` in Vercel; alerts also need `ALERT_SECRET`). Locally, `python api/short.py` keeps short links in memory and `npm run dev` proxies to it. Without the store the app keeps the long links.
 
 The AI functions need `ADAPTION_API_KEY` (copy `.env.example` to `.env`; never commit it). Without it the app still works and uses template text.
 

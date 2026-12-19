@@ -2,10 +2,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { copyText } from './copyText'
 import { parsePlanFile, planLink, QR_MAX_CHARS, type PlanPayload } from './planLink'
+import { isShortLink } from './shortLink'
+import { useShortLink } from './useShortLink'
 
-/** The link for this payload, made again whenever the plan changes (compressing is async). */
+/** The link for this payload, made again whenever the plan changes (compressing is async). It is the long link at once and the short
+ * one (C26) a moment later, when the store keeps a copy; if it cannot, the long one stays. */
 export function usePlanLink(payload: PlanPayload): string | null {
-  const [link, setLink] = useState<string | null>(null)
+  const [long, setLink] = useState<string | null>(null)
   const key = JSON.stringify(payload)
   useEffect(() => {
     let live = true
@@ -17,7 +20,7 @@ export function usePlanLink(payload: PlanPayload): string | null {
     }
     // The key is the payload's content.
   }, [key])
-  return link
+  return useShortLink(long)
 }
 
 export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; payload: PlanPayload; onOpen?: (p: PlanPayload) => void }) {
@@ -66,7 +69,9 @@ export function PlanLinkBox({ link, payload, onOpen }: { link: string | null; pa
         {note ||
           (long
             ? 'This plan is too big for a QR code, so the annexure prints the link only; send the plan file as well.'
-            : 'The link holds the drawn plan and the crowd, never a photo or map picture. The annexure prints it with a QR code.')}
+            : isShortLink(link ?? '')
+              ? 'This is a short link: the drawn plan and the crowd (never a photo or map picture) are kept on our server for a year, and only people with the link can open them. The annexure prints it with a QR code.'
+              : 'The link holds the drawn plan and the crowd, never a photo or map picture. The annexure prints it with a QR code.')}
       </p>
     </>
   )

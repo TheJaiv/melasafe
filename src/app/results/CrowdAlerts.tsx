@@ -8,6 +8,7 @@ import { SENDING_PAGE, sendingLink, toldFor } from '../liveEvent'
 import { whatsappUrl } from '../printText'
 import { clockValue } from '../scenario'
 import { useAlertCards, useLive } from '../useAlerts'
+import { useShortLink } from '../useShortLink'
 import { visitorLink, type VisitorPayload } from '../visitorLink'
 import { visitorPayload } from '../visitorPayload'
 import type { VisitorLang } from '../visitorText'
@@ -51,6 +52,8 @@ export function CrowdAlerts({
     }
   }, [cards, live, layout, scenario, result, plan, event, key])
 
+  // C26: the WhatsApp message carries the short link once it is ready.
+  const shortLink = useShortLink(made?.link ?? null)
   if (result.frames.length === 0) return <p className="muted">The alerts are made from the check running on your device. They show here when that check is done.</p>
   if (cards === null) return <p>There is nothing to send for this run.</p>
   if (cards.length === 0) return <p>No gate gets packed in this run, so there is no alert to send.</p>
@@ -59,7 +62,7 @@ export function CrowdAlerts({
   // The time in the message is the time it is sent, so the text is made at the tap.
   const send = (card: (typeof cards)[number] | 'clear') => {
     if (!made) return
-    window.open(whatsappUrl(alertMessage(made.payload, card, Date.now(), made.link, language)), '_blank', 'noopener')
+    window.open(whatsappUrl(alertMessage(made.payload, card, Date.now(), shortLink ?? made.link, language)), '_blank', 'noopener')
   }
   async function copy() {
     if (!made?.go) return

@@ -35,3 +35,4 @@ For C25 (crowd alerts). In the Vercel dashboard for the melasafe project:
 2. Add an environment variable `ALERT_SECRET`: a random value made on your own machine with `openssl rand -base64 32`. Production and Preview. Never paste it or the store token in chat, git or a board file.
 3. If the H09 Firewall rule is set and matches every `/api/` path, change it to match only `/api/advise` and `/api/sketch`, or visitor pages checking for alerts every 15 s will be blocked.
 4. Redeploy (or wait for the next deploy) and tell lane C.
+5. The same store also keeps short links (C26, `/api/short`): they need only the two store variables from step 1, not `ALERT_SECRET`. Until step 1 is done the app keeps the long links.

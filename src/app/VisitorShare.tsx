@@ -1,5 +1,6 @@
 // B52: "For visitors" on the Share page: the visitor link (A43) with its QR code, a WhatsApp text for the people who come, and an A4
-// poster to put up. Made in the organiser's browser from the run on screen; nothing is sent anywhere.
+// poster to put up. Made in the organiser's browser from the run on screen. The link is the whole page at first; a moment later it is a
+// short one (C26), which keeps a copy of what the visitor page shows on our server, so the QR code is small and easy to scan.
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { EventPlan, Layout, Scenario, SimResult } from '../shared/types'
@@ -7,6 +8,8 @@ import { copyText } from './copyText'
 import { qrPath } from './planQr'
 import { useAlertCards, useLive } from './useAlerts'
 import { whatsappUrl } from './printText'
+import { isShortLink } from './shortLink'
+import { useShortLink } from './useShortLink'
 import { visitorLink, type VisitorPayload } from './visitorLink'
 import { visitorPayload } from './visitorPayload'
 import { visitorMessage, visitorTexts, type VisitorLang, type VisitorTexts } from './visitorText'
@@ -79,7 +82,9 @@ export function VisitorShare({
   const made = useVisitor(layout, scenario, result, plan, date, fields)
   const [note, setNote] = useState('')
   const [poster, setPoster] = useState(false)
-  const ready = made !== 'waiting' && made !== null ? made : null
+  const madeNow = made !== 'waiting' && made !== null ? made : null
+  const link = useShortLink(madeNow?.link ?? null)
+  const ready = useMemo(() => (madeNow ? { ...madeNow, link: link ?? madeNow.link } : null), [madeNow, link])
   const texts = useMemo(() => (ready ? visitorTexts(ready.payload, dateText, language) : null), [ready, dateText, language])
   const message = ready && texts ? visitorMessage(texts, ready.link, language) : ''
   const qr = useMemo(() => (ready ? qrPath(ready.link) : null), [ready])
@@ -170,7 +175,10 @@ export function VisitorShare({
             </div>
           </div>
           <p className="muted small" aria-live="polite">
-            {note || (qr ? 'The poster prints this QR code large. Visitors scan it; the page opens on their phone.' : 'This plan is too big for a QR code: send the link instead.')}
+            {note ||
+              (qr
+                ? `The poster prints this QR code large. Visitors scan it; the page opens on their phone.${ready && isShortLink(ready.link) ? ' The link is short because a copy of what the page shows (no photo, no map picture) is kept on our server for a year; only people with the link can open it.' : ''}`
+                : 'This plan is too big for a QR code: send the link instead.')}
           </p>
           <p className="rs-message" lang={language}>
             {message}
