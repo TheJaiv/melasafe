@@ -3,7 +3,9 @@
   color: #1a1a1a;
   background: #fafaf7;
   line-height: 1.5;
+  --logo: #1b6c80; /* the mark's teal, everywhere the mark shows; dark.css has the lighter one */
 }
+.mark { color: var(--logo); flex: none; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1 { margin: 0 0 4px; font-size: 22px; }

@@ -9,6 +9,7 @@
     --accent: #f3f1ea; --accent-hover: #d6d4cc; --accent-tint: #32312c;
     color: var(--text); background: var(--ground);
   }
+  :root.look-dark { --logo: #7cc4d4; }
   :root.look-dark.look-new { --accent: #7cc4d4; --accent-hover: #9ad3e0; --accent-tint: #1d3a42; }
 
   /* Sheets that stay light: they sit on the map or hold a drawing with dark lines. */
