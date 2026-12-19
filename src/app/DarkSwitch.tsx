@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react'
-import { followSystem, getDark, setDark } from './dark'
+import { useState } from 'react'
+import { getDark, setDark } from './dark'
 import './darkSwitch.css'
 
 /** A sun-and-moon slider that turns dark mode on and off (remembered in this browser). One per page. */
 export function DarkSwitch() {
   const [dark, set] = useState(getDark)
-  useEffect(() => followSystem(set), [])
   return (
     <button
       type="button"
