@@ -2,6 +2,7 @@
    Indian foundry to sit the same in Latin and Devanagari (loaded in index.html; system fonts until it arrives). */
 .landing {
   --accent: #1b6c80; --paper: #fbfbf9; --panel: #fff; --ink: #151513; --soft: #46453f; --line: #deddd6; --strong: #8b8a82;
+  --edge: color-mix(in srgb, var(--accent) 45%, transparent); /* the outer boxes only */
   --pad: clamp(16px, 4vw, 56px);
   min-height: 100vh; background: var(--paper); color: var(--ink);
   font-family: 'Anek Latin', 'Anek Devanagari', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -62,7 +63,7 @@
 .ld-intro { margin-top: 18px !important; font-size: 20px; color: var(--soft); max-width: 31em; }
 .ld-note { font-size: 16px; color: var(--soft); }
 .ld-trust { margin-top: 22px !important; padding-top: 16px; border-top: 1px solid var(--line); font-size: 16px; color: var(--soft); max-width: 36em; }
-.ld-hud { position: absolute; right: 20px; bottom: 20px; width: 300px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; }
+.ld-hud { position: absolute; right: 20px; bottom: 20px; width: 300px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; }
 .ld-hud-time { font-size: 52px; font-weight: 700; font-stretch: 80%; line-height: 1; font-variant-numeric: tabular-nums; }
 .ld-hud-count { margin-top: 4px !important; font-size: 18px; }
 .ld-hud-count strong { display: block; font-size: 34px; font-stretch: 80%; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -92,7 +93,7 @@
 .ld-frame { min-width: 0; scroll-margin-top: 12px; }
 .ld-frame h3 { margin-bottom: 2px; }
 .ld-frame-text { color: var(--soft); margin-bottom: 14px !important; }
-.ld-stage { position: relative; display: flex; align-items: center; min-height: min(56vh, 520px); padding: clamp(14px, 2.4vw, 32px); border: 1px solid var(--accent); border-radius: 16px; overflow: hidden; background: url('/home/sim-hero-light.jpg') center / cover; container-type: inline-size; }
+.ld-stage { position: relative; display: flex; align-items: center; min-height: min(56vh, 520px); padding: clamp(14px, 2.4vw, 32px); border: 1px solid var(--edge); border-radius: 16px; overflow: hidden; background: url('/home/sim-hero-light.jpg') center / cover; container-type: inline-size; }
 :root.look-dark .ld-stage { background-image: url('/home/sim-hero-dark.jpg'); }
 /* A flat veil, so the map is there without competing with the sheet on it. */
 .ld-stage::before { content: ''; position: absolute; inset: 0; background: var(--paper); opacity: 0.55; }
@@ -102,7 +103,7 @@
   .ld-frame .ld-in { opacity: 0.15; transform: translateY(14px); }
   .ld-frame.ld-seen .ld-in { opacity: 1; transform: none; transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: calc(var(--in) * 70ms); }
 }
-.ld-board { padding: clamp(16px, 3cqw, 32px) clamp(18px, 3.5cqw, 40px); background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; max-width: 100%; }
+.ld-board { padding: clamp(16px, 3cqw, 32px) clamp(18px, 3.5cqw, 40px); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; }
 
 .ld-verdict { font-size: clamp(40px, 6.4cqw, 88px); font-weight: 700; font-stretch: 80%; line-height: 1; border-left: 10px solid #d0021b; padding-left: 16px; }
 .ld-figures { display: flex; flex-wrap: wrap; gap: 8px 48px; margin-top: clamp(8px, 2cqw, 20px); }
@@ -111,7 +112,7 @@
 .ld-crush { margin-top: 12px !important; font-weight: 600; }
 .ld-pair { display: flex; gap: 14px; margin-top: clamp(8px, 1.6cqw, 18px); max-width: clamp(520px, 58cqw, 800px); }
 .ld-pair figure { flex: 1 1 0; min-width: 0; }
-.ld-pair img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--accent); border-radius: 6px; }
+.ld-pair img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
 .ld-pair figcaption { margin-top: 6px; font-size: 15px; line-height: 1.3; }
 .ld-key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px !important; font-size: 16px; }
 .ld-key li { display: inline-flex; align-items: center; gap: 8px; }
@@ -140,7 +141,7 @@
 .ld-tally span { width: 96px; height: 24px; border: 1px solid #000; }
 
 .ld-message { display: grid; justify-items: start; gap: clamp(8px, 1.6cqw, 20px); max-width: max(560px, 54cqw); }
-.ld-message p { display: inline-block; padding: 12px 20px; background: var(--panel); border: 1px solid var(--accent); border-radius: 4px 18px 18px 18px; font-size: clamp(17px, 2.5cqw, 32px); line-height: 1.4; }
+.ld-message p { display: inline-block; padding: 12px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px 18px 18px 18px; font-size: clamp(17px, 2.5cqw, 32px); line-height: 1.4; }
 
 .ld-more { border-top: 1px solid var(--line); max-width: 760px; }
 .ld-more details { border-bottom: 1px solid var(--line); }
@@ -161,7 +162,7 @@
 .ld-scrub input { flex: 1; min-width: 0; height: 44px; accent-color: var(--ink); }
 .ld-key-title { font-weight: 600; }
 .ld-small { margin-top: 12px !important; font-size: 15px; color: var(--soft); max-width: 30em; }
-.ld-finale-map { position: relative; justify-self: end; width: 100%; max-width: calc((100vh - 64px) * 1.075); border: 1px solid var(--accent); border-radius: 10px; overflow: hidden; container-type: inline-size; }
+.ld-finale-map { position: relative; justify-self: end; width: 100%; max-width: calc((100vh - 64px) * 1.075); border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; container-type: inline-size; }
 .ld-finale-map video { display: block; width: 100%; height: auto; }
 /* A gate: a ring where it is, its name beside it. */
 .ld-gate { position: absolute; width: 0; height: 0; }
@@ -172,7 +173,7 @@
 .ld-osm { position: absolute; right: 0; bottom: 0; padding: 2px 8px; background: var(--panel); font-size: 12px; color: var(--soft); }
 
 .ld-why { padding-bottom: clamp(40px, 6vw, 80px); }
-.ld-numbers { display: flex; flex-wrap: wrap; margin: 20px 0 16px; border-block: 1px solid var(--accent); }
+.ld-numbers { display: flex; flex-wrap: wrap; margin: 20px 0 16px; border-block: 1px solid var(--edge); }
 .ld-numbers p { flex: 1 1 220px; padding: 20px 24px 20px 0; }
 .ld-numbers strong { display: block; font-size: clamp(52px, 7vw, 112px); font-weight: 700; font-stretch: 76%; line-height: 1; font-variant-numeric: tabular-nums; }
 .ld-numbers span { color: var(--soft); }
