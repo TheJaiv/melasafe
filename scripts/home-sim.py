@@ -32,7 +32,7 @@ while i < len(raw):
 
 W, H, FPS, KBPS = 1440, 900, 30, 1500
 # Metres: the temple stands right of centre, clear of the words on the left.
-WEST, NORTH, WIDE = -148.0, 74.0, 232.0
+WEST, NORTH, WIDE = -191.0, 94.0, 300.0
 S = W / WIDE
 HOLD_FIRST, HOLD_LAST = 45, 75
 # People per m² and colours: densityBand() in src/app/scenario.ts.
@@ -120,7 +120,7 @@ out = ROOT / "public/home"
 order = [len(frames) - 1] * HOLD_FIRST + list(range(len(frames))) + [len(frames) - 1] * HOLD_LAST
 for tone, theme in THEMES.items():
     ground = base(theme)
-    sprites = [dot(1.15 * S, c) for c in theme["crowd"]]
+    sprites = [dot(1.3 * S, c) for c in theme["crowd"]]
     car = square(2.6 * S, theme["car"])
     name = out / f"sim-hero-{tone}"
     picture(frames[-1], ground, sprites, car).save(name.with_suffix(".jpg"), quality=80, optimize=True, progressive=True)
